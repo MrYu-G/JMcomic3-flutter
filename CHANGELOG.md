@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- History deletion handles storage failures and ignores updates after leaving the screen.
+
 - Manual WebDAV synchronization ignores feedback after its settings screen is closed.
 
 - Cancelling manual API entry preserves the routing chooser without an asynchronous type error.
