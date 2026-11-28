@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject malformed login responses before saving credentials or publishing signed-in account state.
+
 - Preserve existing pictures by atomically choosing unused filenames for repeated and concurrent saves.
 
 - Clear account state reliably when leaving Settings during logout; prevent repeated requests and allow retry after failure.

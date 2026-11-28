@@ -124,10 +124,14 @@ Future initLogin(BuildContext context) async {
     if (!preLogin.preSet) {
       _loginState = _guestMode ? LoginStatus.guest : LoginStatus.notSet;
     } else if (preLogin.preLogin) {
+      final info = preLogin.selfInfo;
+      if (info == null || info.uid <= 0) {
+        throw const FormatException('Invalid response: missing login identity');
+      }
       _guestMode = false;
       await methods.saveProperty(_guestModePropertyName, "false");
       if (generation != _sessionGeneration) return;
-      _selfInfo = preLogin.selfInfo!;
+      _selfInfo = info;
       _loginState = LoginStatus.loginSuccess;
       fav(context);
     } else {
@@ -294,6 +298,9 @@ Future login(String username, String password, BuildContext context) async {
     _loginState = LoginStatus.logging;
     final selfInfo = await methods.login(username, password);
     if (generation != _sessionGeneration) return;
+    if (selfInfo.uid <= 0) {
+      throw const FormatException('Invalid response: missing login identity');
+    }
     _guestMode = false;
     await methods.saveProperty(_guestModePropertyName, "false");
     if (generation != _sessionGeneration) return;
