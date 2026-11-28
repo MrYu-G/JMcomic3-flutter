@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show comment likes as a count and preserve the row action for opening replies.
+
 - Keep desktop app-lock credentials local during WebDAV sync and sanitize legacy remote snapshots.
 
 - Reconcile synced download completion against image files actually present on this device.
