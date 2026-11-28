@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Requests and authentication recovery remain bound to their initiating account; stale responses cannot restore logout cookies or act as a new account.
+
 - Search history deletion refreshes mounted panels and handles late failures safely.
 
 - History deletion handles storage failures and ignores updates after leaving the screen.
