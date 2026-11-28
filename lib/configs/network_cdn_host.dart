@@ -101,7 +101,10 @@ Future<T?> chooseCdnDialog<T>(BuildContext buildContext) async {
               child: Text(context.l10n.tr("手动输入", en: "Manual input")),
             ),
             onPressed: () async {
-              Navigator.of(context).pop(await _manualInputApiHost(context));
+              final host = await _manualInputApiHost(context);
+              if (host != null && context.mounted) {
+                Navigator.of(context).pop(host);
+              }
             },
           ),
           SimpleDialogOption(
@@ -121,9 +124,9 @@ Future<T?> chooseCdnDialog<T>(BuildContext buildContext) async {
 
 final TextEditingController _controller = TextEditingController();
 
-Future<String> _manualInputApiHost(BuildContext context) async {
+Future<String?> _manualInputApiHost(BuildContext context) async {
   _controller.text = _cdnHost;
-  return await showDialog(
+  return await showDialog<String>(
     context: context,
     builder: (BuildContext context) {
       return AlertDialog(

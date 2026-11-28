@@ -1,5 +1,9 @@
 # 更新记录
 
+## Unreleased
+
+- Cancelling manual CDN entry now preserves the routing chooser and saved host.
+
 ## v1.7.45+74 — 2026-11-24
 
 - 漫画详情进入后立即显示封面、已有标题、分页与操作区，加载失败时保留页面框架并可重试。
