@@ -41,9 +41,11 @@ if (Test-Path (Join-Path $repoRoot 'ci/version.code.txt')) {
   [System.IO.File]::WriteAllText((Join-Path $repoRoot 'ci/version.code.txt'), "$txtVersion`n", $utf8)
 }
 
-# ci version.info.txt (update first line only)
+# Current release draft: update its heading and package examples together.
+# Historical versions in compatibility notes and changelog text stay intact.
 if (Test-Path (Join-Path $repoRoot 'ci/version.info.txt')) {
   Replace-Line 'ci/version.info.txt' '\A[^\r\n]*' $txtVersion | Out-Null
+  Replace-Line 'ci/version.info.txt' '(Jmcomic3-(?:arm64-v8a|armeabi-v7a|universal|windows-x64)-)v\d+\.\d+\.\d+\+\d+(\.(?:apk|zip))' ('${1}' + $txtVersion + '${2}') | Out-Null
 }
 
 # Android local builds read versionName/versionCode from android/local.properties.
