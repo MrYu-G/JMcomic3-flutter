@@ -85,7 +85,7 @@ Future<String> cachedJm3x4CoverPath(int comicId, {bool forceRefresh = false}) {
   return _cachePathFuture(
     cache: _jm3x4CoverPathFutureCache,
     key: comicId,
-    loader: () => methods.jm3x4Cover(comicId),
+    loader: () => methods.jm3x4Cover(comicId, forceRefresh: forceRefresh),
     limit: _coverPathCacheLimit,
   );
 }
@@ -100,7 +100,7 @@ Future<String> cachedJmSquareCoverPath(
   return _cachePathFuture(
     cache: _jmSquareCoverPathFutureCache,
     key: comicId,
-    loader: () => methods.jmSquareCover(comicId),
+    loader: () => methods.jmSquareCover(comicId, forceRefresh: forceRefresh),
     limit: _coverPathCacheLimit,
   );
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bypass both cover caches on an explicit retry so missing local covers can be fetched again.
+
 - Ignore comment UI completions after leaving the comment or reply screen.
 
 - Prevent parallel unfinished-download exports while the folder picker is open.
