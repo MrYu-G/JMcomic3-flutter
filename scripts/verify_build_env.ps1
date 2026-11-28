@@ -12,7 +12,7 @@ function Show-Tool {
         return $false
     }
     Write-Host "[ OK ] $Name -> $($command.Source)"
-    & $command.Source @Arguments 2>&1 | Select-Object -First 3 | ForEach-Object { "       $_" }
+    & $command.Source @Arguments 2>&1 | Select-Object -First 3 | ForEach-Object { Write-Host "       $_" }
     return ($LASTEXITCODE -eq 0)
 }
 
