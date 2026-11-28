@@ -1,4 +1,4 @@
-v1.7.89+118
+v1.7.90+119
 
 ## Android 安装兼容性
 
@@ -27,11 +27,11 @@ v1.7.89+118
 
 ## 下载
 
-- Android ARM64：`Jmcomic3-arm64-v8a-v1.7.89+118.apk`，适用于大多数手机。
-- Android ARM32：`Jmcomic3-armeabi-v7a-v1.7.89+118.apk`，适用于 32 位设备。
-- Android 通用包：`Jmcomic3-universal-v1.7.89+118.apk`，同时包含以上两种架构，
+- Android ARM64：`Jmcomic3-arm64-v8a-v1.7.90+119.apk`，适用于大多数手机。
+- Android ARM32：`Jmcomic3-armeabi-v7a-v1.7.90+119.apk`，适用于 32 位设备。
+- Android 通用包：`Jmcomic3-universal-v1.7.90+119.apk`，同时包含以上两种架构，
   体积更大，不确定架构时使用。
-- Windows x64：`Jmcomic3-windows-x64-v1.7.89+118.zip`，完整解压后运行 jmcomic3.exe。
+- Windows x64：`Jmcomic3-windows-x64-v1.7.90+119.zip`，完整解压后运行 jmcomic3.exe。
 - SHA256SUMS.txt 用于校验附件；build-info.json 记录源码、工具链和验证结果。
 
 Windows 可执行文件未做代码签名。

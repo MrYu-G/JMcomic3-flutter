@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore clear disabled and selected color states for buttons and selection controls.
+
 - Restore validated page files from ZIP download backups for offline reading.
 
 - Record repeated comic visits and restore deleted history when reopening cached details.
