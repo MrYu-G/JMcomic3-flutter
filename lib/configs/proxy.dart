@@ -16,15 +16,27 @@ Future<String?> initProxy() async {
 }
 
 String currentProxyName(BuildContext context) {
-  return _currentProxy == ""
-      ? context.l10n.tr("未设置", en: "Not set")
-      : _currentProxy;
+  if (_currentProxy.isEmpty) {
+    return context.l10n.tr("未设置", en: "Not set");
+  }
+  final uri = Uri.tryParse(_currentProxy);
+  if (uri != null && uri.hasAuthority && uri.userInfo.isNotEmpty) {
+    return uri.replace(userInfo: '').toString();
+  }
+  // Historical malformed values can still contain credentials. Conceal them
+  // when the authority cannot be safely separated from its user information.
+  if (_currentProxy.contains('@')) {
+    return context.l10n.tr("已设置（凭据已隐藏）",
+        en: "Configured (credentials hidden)");
+  }
+  return _currentProxy;
 }
 
 Future<dynamic> inputProxy(BuildContext context) async {
   String? input = await displayTextInputDialog(
     context,
     src: _currentProxy,
+    isPasswd: true,
     title: context.l10n.tr('代理服务器', en: 'Proxy server'),
     hint: context.l10n.tr('请输入代理服务器', en: 'Enter proxy server'),
     desc: context.l10n.tr(
