@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Resolve Android Rust staging directories before entering the backend crate.
+
 - Keep environment probe output separate from its Boolean result so failed tools cannot pass validation.
 
 - Keep downloads incomplete until every selected chapter has image metadata.
