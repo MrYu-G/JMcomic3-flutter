@@ -857,28 +857,12 @@ class Methods {
   }
 
   Future<String> getProServerName() async {
-    try {
-      final name = await _invoke("get_pro_server_name", "");
-      if (name == "HK" || name == "US") {
-        return name;
-      }
-    } catch (e, s) {
-      debugPrient(
-        "get_pro_server_name fallback HK: ${e.runtimeType}/${s.runtimeType}",
-      );
-    }
-    return "HK";
+    final name = await _invoke("get_pro_server_name", "");
+    return name.isEmpty ? "HK" : name;
   }
 
-  Future setProServerName(String serverName) async {
-    try {
-      return await _invoke("set_pro_server_name", serverName);
-    } catch (e, s) {
-      debugPrient(
-        "set_pro_server_name ignored: ${e.runtimeType}/${s.runtimeType}",
-      );
-      return "";
-    }
+  Future setProServerName(String serverName) {
+    return _invoke("set_pro_server_name", serverName);
   }
 
   Future<bool> verifyAuthentication({

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make support and access-key screens retryable, localized and safe when requests finish after navigation.
+
 - Reject malformed login responses before saving credentials or publishing signed-in account state.
 
 - Preserve existing pictures by atomically choosing unused filenames for repeated and concurrent saves.
