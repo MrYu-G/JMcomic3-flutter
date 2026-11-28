@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep card layout regression fixtures localized so translated publication and update labels remain covered.
+
 - Report image-save permission and file failures with localized feedback; safely handle cancelled pickers and closed previews.
 
 - Make support and access-key screens retryable, localized and safe when requests finish after navigation.
