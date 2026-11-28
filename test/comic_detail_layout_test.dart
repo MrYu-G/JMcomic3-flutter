@@ -146,6 +146,7 @@ class _Fixture {
   ViewLog? viewLog;
   bool signedIn = false;
   int albumFailures = 0;
+  int viewLogFailures = 0;
   String? favoriteError;
   String favoriteType = 'add';
   Completer<void>? favoriteGate;
@@ -234,6 +235,10 @@ class _Fixture {
         return _response(albumResponse);
       case 'find_view_log':
         if (viewLogGate != null) await viewLogGate!.future;
+        if (viewLogFailures > 0) {
+          viewLogFailures--;
+          return _response('', error: 'Synthetic history read failure');
+        }
         return _response(viewLog?.toJson());
       case 'album_listing_date':
         await listingDateGate?.future;
@@ -544,6 +549,28 @@ double _minimumChapterButtonHeight(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('failed reading history requires retry before resuming', (tester) async {
+    final fixture = await _prepare(tester);
+    fixture.viewLog = _viewLog(page: 14);
+    fixture.viewLogFailures = 1;
+    await _mount(tester, fixture);
+    expect(_key('read'), findsNothing);
+    expect(find.text('Start reading'), findsNothing);
+    expect(_key('history-retry'), findsOneWidget);
+    await _capture(tester, 'history-retry');
+    fixture.viewLogGate = Completer<void>();
+    await tester.tap(_key('history-retry'));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(_key('read')).onPressed, isNull);
+    fixture.viewLogGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Continue reading'), findsOneWidget);
+    expect(find.text('P15'), findsOneWidget);
+    expect(fixture.calls('find_view_log'), hasLength(2));
+    expect(fixture.calls('chapter'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('detail reading target', () {
