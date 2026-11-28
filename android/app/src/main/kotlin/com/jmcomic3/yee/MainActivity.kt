@@ -270,8 +270,8 @@ class MainActivity : FlutterActivity() {
 
     private fun androidMkdirs(path: String) {
         val dir = File(path)
-        if (!dir.exists()) {
-            dir.mkdirs()
+        if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+            throw java.io.IOException("Unable to create export directory")
         }
     }
     private fun auth(): Boolean {

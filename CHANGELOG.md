@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report Android export-directory creation failures instead of returning success.
+
 - Refresh posted replies and their parent discussion, with a separate retry if refresh fails.
 
 - Resolve Android Rust staging directories before entering the backend crate.
