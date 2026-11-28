@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report image-save permission and file failures with localized feedback; safely handle cancelled pickers and closed previews.
+
 - Make support and access-key screens retryable, localized and safe when requests finish after navigation.
 
 - Reject malformed login responses before saving credentials or publishing signed-in account state.

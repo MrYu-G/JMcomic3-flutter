@@ -40,10 +40,11 @@ class FilePhotoViewScreen extends StatelessWidget {
                     saveToFile,
                   ],
                 );
+                if (!context.mounted) return;
                 if (choose == saveToGallery) {
-                  saveImageFileToGallery(context, filePath);
+                  await saveImageFileToGallery(context, filePath);
                 } else if (choose == saveToFile) {
-                  saveImageFileToFile(context, filePath);
+                  await saveImageFileToFile(context, filePath);
                 }
               },
               child: PhotoView(
