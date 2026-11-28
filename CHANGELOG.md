@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Password verification and setup now prevent duplicate submissions and handle navigation and storage failures safely.
+
 - Cancelling manual CDN entry now preserves the routing chooser and saved host.
 
 ## v1.7.45+74 — 2026-11-24
