@@ -120,15 +120,16 @@ class Methods {
     bool includeListingDate = true,
   }) async {
     final cacheKey = "$id|$ignoreViewLog|$includeListingDate";
-    final rsp = await _albumCache.load(
-      cacheKey,
-      () => _invoke("album", {
+    Future<String> fetch() => _invoke("album", {
         "id": id,
         "ignore_view_log": ignoreViewLog,
         if (!includeListingDate) "include_listing_date": false,
-      }),
-      allowStaleOnError: true,
-    );
+      });
+    // A real visit updates backend history and clears deletion tombstones.
+    // Only callers which explicitly opt out of history may reuse cached data.
+    final rsp = ignoreViewLog
+        ? await _albumCache.load(cacheKey, fetch, allowStaleOnError: true)
+        : await fetch();
     return decodeEntityResponse(rsp, "album", AlbumResponse.fromJson);
   }
 
