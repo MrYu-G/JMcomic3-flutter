@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record repeated comic visits and restore deleted history when reopening cached details.
+
 - Use the app language for Android biometric prompt labels.
 
 - Synchronize release-draft package filenames when updating the project version.
