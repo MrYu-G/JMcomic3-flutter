@@ -31,8 +31,8 @@ var categoriesSortEvent = Event();
 Future<dynamic> saveCategoriesSort(List<int> categories) async {
   // 排序配置会被写入本地属性和 WebDAV 快照；保存前统一去重/过滤，避免脏值长期传播。
   final normalized = _normalizeCategoriesSortValues(categories);
-  _categoriesSort = List<int>.unmodifiable(normalized);
   await methods.saveProperty(_propertyName, jsonEncode(normalized));
+  _categoriesSort = List<int>.unmodifiable(normalized);
   categoriesSortEvent.broadcast();
 }
 
@@ -218,6 +218,7 @@ class CategoriesSortPanel extends StatefulWidget {
 
 class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
   late final List<int> _categoriesSort;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -232,6 +233,32 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
     } else {
       _categoriesSort.add(value);
     }
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final selection = List<int>.of(_categoriesSort);
+    setState(() => _saving = true);
+    try {
+      await saveCategoriesSort(selection);
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+        return;
+      }
+    } catch (_) {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.tr(
+              "无法保存分类排序，请重试",
+              en: "Unable to save category order. Please try again.",
+            )),
+          ),
+        );
+      }
+    }
+    if (mounted) setState(() => _saving = false);
   }
 
   @override
@@ -290,7 +317,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
       final selected = selectedIndex != null;
       list.add(
         GestureDetector(
-          onTap: onTap,
+          onTap: _saving ? null : onTap,
           child: SizedBox(
             width: blockSize,
             child: Column(
@@ -373,6 +400,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
         value.name,
         selectedIndexById[id],
         () {
+          if (_saving) return;
           setState(() {
             _switch(id);
           });
@@ -385,11 +413,17 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
 
   Widget _saveIcon() {
     return IconButton(
-      onPressed: () async {
-        await saveCategoriesSort(_categoriesSort);
-        Navigator.of(context).pop();
-      },
-      icon: const Icon(Icons.save),
+      tooltip: _saving
+          ? context.l10n.tr("保存中…", en: "Saving…")
+          : context.l10n.tr("保存", en: "Save"),
+      onPressed: _saving ? null : _save,
+      icon: _saving
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.save),
     );
   }
 }

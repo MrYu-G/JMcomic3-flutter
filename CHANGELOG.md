@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prevent duplicate category saves and preserve the previous order after a failed save.
+
 - Hide proxy credentials in settings summaries and mask the proxy editor.
 
 - Finish every duplicate image row for one download job so completed tasks leave the queue.
