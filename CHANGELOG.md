@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hide proxy credentials in settings summaries and mask the proxy editor.
+
 - Finish every duplicate image row for one download job so completed tasks leave the queue.
 
 - Requests and authentication recovery remain bound to their initiating account; stale responses cannot restore logout cookies or act as a new account.
