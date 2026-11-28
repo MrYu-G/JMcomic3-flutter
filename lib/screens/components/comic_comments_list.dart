@@ -260,7 +260,7 @@ Widget _buildPostComment(
   );
 }
 
-class _ComicCommentItem extends StatefulWidget {
+class _ComicCommentItem extends StatelessWidget {
   // 清除缓存使用mode和aid
   final String? mode;
   final int? aid;
@@ -275,19 +275,11 @@ class _ComicCommentItem extends StatefulWidget {
   });
 
   @override
-  State<StatefulWidget> createState() => _ComicCommentItemState();
-}
-
-class _ComicCommentItemState extends State<_ComicCommentItem> {
-  var likeLoading = false;
-
-  @override
   Widget build(BuildContext context) {
     final contentFontSize = (Theme.of(context).textTheme.bodyMedium?.fontSize ??
             14) +
         currentFontSizeAdjust(FontSizeAdjustType.fontSizeAdjustCommentContent);
 
-    var comment = widget.comment;
     var theme = Theme.of(context);
     var nameStyle = const TextStyle(fontWeight: FontWeight.w500);
     var levelStyle = TextStyle(
@@ -380,12 +372,6 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                   : const TextSpan(),
                               WidgetSpan(child: Container(width: 12)),
                               WidgetSpan(
-                                  child: GestureDetector(
-                                onTap: () async {
-                                  setState(() {
-                                    likeLoading = true;
-                                  });
-                                },
                                 child: Text.rich(
                                   TextSpan(style: levelStyle, children: [
                                     WidgetSpan(
@@ -403,7 +389,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                     ),
                                   ]),
                                 ),
-                              )),
+                              ),
                             ],
                           )),
                         ],
@@ -456,7 +442,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                     ),
                   ),
                 ),
-                ...widget.gotoComic
+                ...gotoComic
                     ? [
                         Container(height: 8),
                         GestureDetector(
