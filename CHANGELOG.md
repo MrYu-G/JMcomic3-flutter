@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Retry empty download metadata while preserving a concurrent successful metadata response.
+
 - Bypass both cover caches on an explicit retry so missing local covers can be fetched again.
 
 - Ignore comment UI completions after leaving the comment or reply screen.
