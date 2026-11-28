@@ -96,6 +96,15 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
     });
   }
 
+  Future<void> _refreshAfterChildRoute() async {
+    if (!mounted) return;
+    setState(() {
+      _future = methods.downloadById(_album.id);
+      _viewFuture = methods.findViewLog(_album.id);
+    });
+    await _refreshAlbum();
+  }
+
   @override
   Widget build(BuildContext context) {
     return rightClickPop(child: buildScreen(context), context: context);
@@ -107,8 +116,8 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
         title: Text(_album.name),
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (BuildContext context) {
@@ -116,6 +125,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                   },
                 ),
               );
+              await _refreshAfterChildRoute();
             },
             icon: const Icon(Icons.settings_ethernet_outlined),
           ),
@@ -298,17 +308,17 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
     return Container(padding: const EdgeInsets.all(10), child: list);
   }
 
-  void _push(
+  Future<void> _push(
     DownloadCreate create,
     int seriesId,
     int initRank,
-  ) {
+  ) async {
     if (!create.hasChapters || !create.containsChapterId(seriesId)) {
       // Never use an album id as a chapter id when an imported task has no
       // chapters or a stale view-log points outside this task.
       return;
     }
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => ComicReaderScreen(
@@ -328,6 +338,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
         ),
       ),
     );
+    await _refreshAfterChildRoute();
   }
 
   Future<ChapterResponse> _loadChapter(
