@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Application passwords are concealed by default with explicit localized visibility controls.
+
 - WebDAV merge preserves remote data and cached snapshots when reads fail or return malformed data.
 
 - Image downloads send session cookies only to trusted HTTPS origins and strip them across redirects.

@@ -17,6 +17,7 @@ class VerifyPassword extends StatefulWidget {
 
 class _VerifyPasswordState extends State<VerifyPassword> {
   String _password = "";
+  bool _passwordVisible = false;
   bool _busy = false;
 
   Future<void> _verify() async {
@@ -63,8 +64,21 @@ class _VerifyPasswordState extends State<VerifyPassword> {
               Expanded(child: Container()),
               TextField(
                 enabled: !_busy,
+                obscureText: !_passwordVisible,
+                autocorrect: false,
+                enableSuggestions: false,
                 decoration: InputDecoration(
                   labelText: context.l10n.tr("当前密码", en: "Current password"),
+                  suffixIcon: IconButton(
+                    tooltip: _passwordVisible
+                        ? context.l10n.tr("隐藏密码", en: "Hide password")
+                        : context.l10n.tr("显示密码", en: "Show password"),
+                    onPressed: () => setState(
+                        () => _passwordVisible = !_passwordVisible),
+                    icon: Icon(_passwordVisible
+                        ? Icons.visibility_off
+                        : Icons.visibility),
+                  ),
                 ),
                 onChanged: (value) {
                   _password = value;
@@ -96,6 +110,8 @@ class SetPassword extends StatefulWidget {
 class _SetPasswordState extends State<SetPassword> {
   String _password = "";
   String _password2 = "";
+  bool _passwordVisible = false;
+  bool _repeatPasswordVisible = false;
   bool _busy = false;
 
   Future<void> _save() async {
@@ -156,8 +172,21 @@ class _SetPasswordState extends State<SetPassword> {
                 ),
                 TextField(
                   enabled: !_busy,
+                  obscureText: !_passwordVisible,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: InputDecoration(
                     labelText: context.l10n.password,
+                    suffixIcon: IconButton(
+                      tooltip: _passwordVisible
+                          ? context.l10n.tr("隐藏密码", en: "Hide password")
+                          : context.l10n.tr("显示密码", en: "Show password"),
+                      onPressed: () => setState(
+                          () => _passwordVisible = !_passwordVisible),
+                      icon: Icon(_passwordVisible
+                          ? Icons.visibility_off
+                          : Icons.visibility),
+                    ),
                   ),
                   onChanged: (value) {
                     _password = value;
@@ -168,9 +197,22 @@ class _SetPasswordState extends State<SetPassword> {
                 ),
                 TextField(
                   enabled: !_busy,
+                  obscureText: !_repeatPasswordVisible,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: InputDecoration(
                     labelText:
                         context.l10n.tr("再次输入密码", en: "Enter password again"),
+                    suffixIcon: IconButton(
+                      tooltip: _repeatPasswordVisible
+                          ? context.l10n.tr("隐藏密码", en: "Hide password")
+                          : context.l10n.tr("显示密码", en: "Show password"),
+                      onPressed: () => setState(
+                          () => _repeatPasswordVisible = !_repeatPasswordVisible),
+                      icon: Icon(_repeatPasswordVisible
+                          ? Icons.visibility_off
+                          : Icons.visibility),
+                    ),
                   ),
                   onChanged: (value) {
                     _password2 = value;
