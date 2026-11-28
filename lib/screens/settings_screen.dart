@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/configs/app_font_size.dart';
 import 'package:jmcomic3/configs/app_locale.dart';
 import 'package:jmcomic3/configs/app_orientation.dart';
@@ -9,6 +8,7 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/download_export_selection_screen.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/screens/components/login_agreement.dart';
 
 import '../basic/web_dav_sync.dart';
@@ -50,6 +50,39 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsState extends State<SettingsScreen> {
+  bool _clearingAccount = false;
+
+  Future<void> _clearAccount() async {
+    if (_clearingAccount) return;
+    final l10n = context.l10n;
+    final route = ModalRoute.of(context);
+    setState(() => _clearingAccount = true);
+    try {
+      if (!await confirmDialog(
+        context,
+        l10n.clearAccount,
+        l10n.clearAccountConfirm,
+      )) {
+        return;
+      }
+      await logout();
+      if (!mounted || route?.isCurrent != true) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const InitScreen()),
+        (route) => false,
+      );
+    } catch (_) {
+      if (mounted && route?.isCurrent == true) {
+        defaultToast(
+          context,
+          l10n.tr('清除账号失败，请重试', en: 'Unable to clear the account. Retry.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _clearingAccount = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return rightClickPop(child: buildScreen(context), context: context);
@@ -105,24 +138,12 @@ class _SettingsState extends State<SettingsScreen> {
                         renameFavoriteFolderItemTile(context),
                         const Divider(),
                         ListTile(
-                          onTap: () async {
-                            if (await confirmDialog(
-                              context,
-                              l10n.clearAccount,
-                              l10n.clearAccountConfirm,
-                            )) {
-                              await methods.logout();
-                              if (!context.mounted) return;
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (BuildContext context) =>
-                                      const InitScreen(),
-                                ),
-                                (route) => false,
-                              );
-                            }
-                          },
+                          enabled: !_clearingAccount,
+                          onTap: _clearingAccount ? null : _clearAccount,
                           title: Text(l10n.clearAccount),
+                          subtitle: _clearingAccount
+                              ? Text(l10n.tr('处理中…', en: 'Processing…'))
+                              : null,
                         ),
                       ],
                     ),

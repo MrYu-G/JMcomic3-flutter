@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clear account state reliably when leaving Settings during logout; prevent repeated requests and allow retry after failure.
+
 - Translate comic card publication and update labels into the selected app language.
 
 - Reject unreadable image payloads and failed page transforms before marking downloads complete.
