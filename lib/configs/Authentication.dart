@@ -33,7 +33,7 @@ bool currentAuthentication() {
 
 Future<bool> verifyAuthentication(BuildContext context) async {
   if (Platform.isIOS || androidVersion >= 29) {
-    return await methods.verifyAuthentication();
+    return await verifyNativeAuthentication(context);
   }
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     return await Navigator.of(context).push(
@@ -81,8 +81,17 @@ Widget authenticationSetting() {
   return Container();
 }
 
+Future<bool> verifyNativeAuthentication(BuildContext context) {
+  final l10n = context.l10n;
+  return methods.verifyAuthentication(
+    title: l10n.tr('验证身份', en: 'Verify identity'),
+    description: l10n.tr('需要验证您的身份', en: 'Please verify your identity'),
+    cancelLabel: l10n.tr('取消', en: 'Cancel'),
+  );
+}
+
 Future<void> _chooseAuthentication(BuildContext context) async {
-  if (await methods.verifyAuthentication()) {
+  if (await verifyNativeAuthentication(context)) {
     if (!context.mounted) return;
     final l10n = context.l10n;
     String? result = await chooseListDialog<String>(

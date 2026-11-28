@@ -880,8 +880,16 @@ class Methods {
     }
   }
 
-  Future<bool> verifyAuthentication() async {
-    return await _transport.invokePlatform("verifyAuthentication");
+  Future<bool> verifyAuthentication({
+    String title = 'Verify identity',
+    String description = 'Please verify your identity',
+    String cancelLabel = 'Cancel',
+  }) async {
+    return await _transport.invokePlatform("verifyAuthentication", {
+      'title': title,
+      'description': description,
+      'cancelLabel': cancelLabel,
+    });
   }
 
   Future<String> daily(int uid) {

@@ -103,7 +103,7 @@ class MainActivity : FlutterActivity() {
                     call.arguments<String>() ?: throw Exception("need arg"),
                 )
                 "picturesDir" -> picturesDir().absolutePath
-                "verifyAuthentication" -> auth()
+                "verifyAuthentication" -> auth(call)
                 else -> notImplementedToken
             }
         }
@@ -329,7 +329,7 @@ class MainActivity : FlutterActivity() {
             throw java.io.IOException("Unable to create export directory")
         }
     }
-    private fun auth(): Boolean {
+    private fun auth(call: MethodCall): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         val request = AuthenticationRequest()
         uiThreadHandler.post {
@@ -342,9 +342,12 @@ class MainActivity : FlutterActivity() {
             request.cancellation.setOnCancelListener { request.complete(false) }
             try {
                 val prompt = BiometricPrompt.Builder(this)
-                    .setTitle("验证身份")
-                    .setDescription("需要验证您的身份")
-                    .setNegativeButton("取消", mainExecutor) { _, _ -> request.complete(false) }
+                    .setTitle(call.argument<String>("title")?.takeIf { it.isNotBlank() } ?: "Verify identity")
+                    .setDescription(call.argument<String>("description") ?: "Please verify your identity")
+                    .setNegativeButton(
+                        call.argument<String>("cancelLabel")?.takeIf { it.isNotBlank() } ?: "Cancel",
+                        mainExecutor
+                    ) { _, _ -> request.complete(false) }
                     .build()
                 val callback = object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
