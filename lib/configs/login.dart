@@ -12,14 +12,16 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 
 enum LoginStatus { notSet, logging, loginField, loginSuccess, guest }
 
-late SelfInfo _selfInfo;
+SelfInfo? _selfInfo;
 LoginStatus _status = LoginStatus.notSet;
 String _loginMessage = "";
 const _guestModePropertyName = "guest_mode";
 bool _guestMode = false;
 final Event _event = Event();
+int _sessionGeneration = 0;
+Future<void>? _logoutFuture;
 
-SelfInfo get selfInfo => _selfInfo;
+SelfInfo get selfInfo => _selfInfo!;
 
 Event get loginEvent => _event;
 
@@ -34,6 +36,32 @@ bool get isGuestMode => _status == LoginStatus.guest;
 set _loginState(LoginStatus value) {
   _status = value;
   _event.broadcast();
+}
+
+Future<void> _waitForLogout() async {
+  try {
+    await _logoutFuture;
+  } catch (_) {
+    // The logout caller reports its failure. A new sign-in can still proceed.
+  }
+}
+
+Future<void> logout() {
+  return _logoutFuture ??= _clearAccount().whenComplete(() {
+    _logoutFuture = null;
+  });
+}
+
+Future<void> _clearAccount() async {
+  await methods.logout();
+  // Account ownership outlives Settings. Older requests may still finish, but
+  // cannot restore identity or favorites after the backend accepted logout.
+  _sessionGeneration++;
+  _selfInfo = null;
+  _guestMode = false;
+  _loginMessage = '';
+  favData = [];
+  _loginState = LoginStatus.notSet;
 }
 
 String _loginFailureMessage(AppLocalizations l10n, Object error) {
@@ -83,19 +111,22 @@ String _loginFailureMessage(AppLocalizations l10n, Object error) {
 
 Future initLogin(BuildContext context) async {
   final l10n = context.l10n;
+  await _waitForLogout();
+  final generation = ++_sessionGeneration;
   _loginMessage = '';
   try {
-    _guestMode = parseBoolPropertyValue(
-      await methods.loadProperty(_guestModePropertyName),
-      fallback: false,
-    );
+    final guestMode = await methods.loadProperty(_guestModePropertyName);
+    if (generation != _sessionGeneration) return;
+    _guestMode = parseBoolPropertyValue(guestMode, fallback: false);
     _loginState = LoginStatus.logging;
     final preLogin = await methods.preLogin();
+    if (generation != _sessionGeneration) return;
     if (!preLogin.preSet) {
       _loginState = _guestMode ? LoginStatus.guest : LoginStatus.notSet;
     } else if (preLogin.preLogin) {
       _guestMode = false;
       await methods.saveProperty(_guestModePropertyName, "false");
+      if (generation != _sessionGeneration) return;
       _selfInfo = preLogin.selfInfo!;
       _loginState = LoginStatus.loginSuccess;
       fav(context);
@@ -104,11 +135,12 @@ Future initLogin(BuildContext context) async {
       _loginState = _guestMode ? LoginStatus.guest : LoginStatus.loginField;
     }
   } catch (e) {
+    if (generation != _sessionGeneration) return;
     _loginMessage = _loginFailureMessage(l10n, e);
     debugPrient('Pre-login failed: $_loginMessage');
     _loginState = _guestMode ? LoginStatus.guest : LoginStatus.loginField;
   } finally {
-    reloadIsPro();
+    if (generation == _sessionGeneration) reloadIsPro();
   }
 }
 
@@ -119,13 +151,19 @@ Future<void> _performFolderAction(
   Future<dynamic> Function() action,
   String success,
 ) async {
+  if (!hasJwtAccess || _logoutFuture != null) return;
+  final generation = _sessionGeneration;
   try {
     await action();
+    if (generation != _sessionGeneration) return;
     // Refresh only after the server accepted the operation, so the next menu
     // never uses a removed/renamed folder from the previous session snapshot.
-    favData = (await methods.favorite()).folderList;
+    final folders = (await methods.favorite()).folderList;
+    if (generation != _sessionGeneration) return;
+    favData = folders;
     if (context.mounted) defaultToast(context, success);
   } catch (error) {
+    if (generation != _sessionGeneration) return;
     if (context.mounted) defaultToast(context, '$error');
   }
 }
@@ -232,10 +270,15 @@ Widget renameFavoriteFolderItemTile(BuildContext context) {
 }
 
 Future<bool> fav(BuildContext buildContext) async {
+  if (!hasJwtAccess || _logoutFuture != null) return false;
+  final generation = _sessionGeneration;
   try {
-    favData = (await methods.favorite()).folderList;
+    final folders = (await methods.favorite()).folderList;
+    if (generation != _sessionGeneration) return false;
+    favData = folders;
     return true;
   } catch (e, st) {
+    if (generation != _sessionGeneration) return false;
     debugPrient("$e\n$st");
     if (buildContext.mounted) defaultToast(buildContext, "$e");
     return false;
@@ -244,16 +287,21 @@ Future<bool> fav(BuildContext buildContext) async {
 
 Future login(String username, String password, BuildContext context) async {
   final l10n = context.l10n;
+  await _waitForLogout();
+  final generation = ++_sessionGeneration;
   _loginMessage = '';
   try {
     _loginState = LoginStatus.logging;
     final selfInfo = await methods.login(username, password);
+    if (generation != _sessionGeneration) return;
     _guestMode = false;
     await methods.saveProperty(_guestModePropertyName, "false");
+    if (generation != _sessionGeneration) return;
     _selfInfo = selfInfo;
     _loginState = LoginStatus.loginSuccess;
     fav(context);
   } catch (e) {
+    if (generation != _sessionGeneration) return;
     _loginMessage = _loginFailureMessage(l10n, e);
     debugPrient('Login failed: $_loginMessage');
     _loginState = LoginStatus.loginField;
@@ -261,8 +309,11 @@ Future login(String username, String password, BuildContext context) async {
 }
 
 Future<void> enterGuestMode() async {
-  _guestMode = true;
+  await _waitForLogout();
+  final generation = ++_sessionGeneration;
   await methods.saveProperty(_guestModePropertyName, "true");
+  if (generation != _sessionGeneration) return;
+  _guestMode = true;
   _loginMessage = "";
   _loginState = LoginStatus.guest;
 }
