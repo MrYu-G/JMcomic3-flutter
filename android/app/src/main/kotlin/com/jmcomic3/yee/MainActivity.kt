@@ -139,7 +139,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun saveImageFileToGallery(path: String) {
-        BitmapFactory.decodeFile(path)?.let { bitmap ->
+        val bitmap = BitmapFactory.decodeFile(path)
+            ?: throw java.io.IOException("Unable to decode image")
+        var inserted: android.net.Uri? = null
+        try {
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, System.currentTimeMillis().toString())
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -148,17 +151,35 @@ class MainActivity : FlutterActivity() {
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
             }
-            contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                ?.let { uri ->
-                    contentResolver.openOutputStream(uri)?.use { fos ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { //this one
-                        contentValues.clear()
-                        contentValues.put(MediaStore.Video.Media.IS_PENDING, 0)
-                        contentResolver.update(uri, contentValues, null, null)
-                    }
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw java.io.IOException("Unable to create gallery entry")
+            inserted = uri
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw java.io.IOException("Unable to open gallery output")
+            output.use {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)) {
+                    throw java.io.IOException("Unable to encode gallery image")
                 }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                contentValues.clear()
+                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                if (contentResolver.update(uri, contentValues, null, null) != 1) {
+                    throw java.io.IOException("Unable to publish gallery image")
+                }
+            }
+        } catch (error: Exception) {
+            // Failed writes must not leave an empty or permanently pending row.
+            inserted?.let { uri ->
+                try {
+                    contentResolver.delete(uri, null, null)
+                } catch (cleanup: Exception) {
+                    error.addSuppressed(cleanup)
+                }
+            }
+            throw error
+        } finally {
+            bitmap.recycle()
         }
     }
 
