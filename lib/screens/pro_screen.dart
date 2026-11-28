@@ -1,344 +1,404 @@
 import 'package:flutter/material.dart';
 
+import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
-import 'package:jmcomic3/basic/log.dart';
+
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'access_key_replace_screen.dart';
 import 'components/right_click_pop.dart';
 
 class ProScreen extends StatefulWidget {
-  const ProScreen({Key? key}) : super(key: key);
+  const ProScreen({super.key, this.showPatActions = true});
+  final bool showPatActions;
 
   @override
-  State<StatefulWidget> createState() => _ProScreenState();
+  State<ProScreen> createState() => _ProScreenState();
 }
 
 class _ProScreenState extends State<ProScreen> {
-  String _username = "";
+  String _username = '';
+  bool _loadingAccount = false;
+  bool _accountFailed = false;
+  bool _busy = false;
 
   @override
   void initState() {
-    methods.loadLastLoginUsername().then((value) {
-      setState(() {
-        _username = value;
-      });
-    });
-    proEvent.subscribe(_setState);
     super.initState();
+    _loadAccount();
+    proEvent.subscribe(_refresh);
   }
 
   @override
   void dispose() {
-    proEvent.unsubscribe(_setState);
+    proEvent.unsubscribe(_refresh);
     super.dispose();
   }
 
-  void _setState(_) {
-    setState(() {});
+  void _refresh(_) {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadAccount() async {
+    if (_loadingAccount) return;
+    setState(() {
+      _loadingAccount = true;
+      _accountFailed = false;
+    });
+    try {
+      final username = await methods.loadLastLoginUsername();
+      if (mounted) setState(() => _username = username);
+    } catch (_) {
+      if (mounted) setState(() => _accountFailed = true);
+    } finally {
+      if (mounted) setState(() => _loadingAccount = false);
+    }
+  }
+
+  Future<void> _runAction(Future<bool> Function() action) async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final route = ModalRoute.of(context);
+    setState(() => _busy = true);
+    try {
+      final changed = await action();
+      if (!changed) return;
+      // Accepted operations refresh shared state even after this page closes.
+      await reloadIsPro();
+      if (mounted && route?.isCurrent == true) {
+        defaultToast(context, l10n.tr('操作成功', en: 'Operation complete'));
+      }
+    } catch (_) {
+      if (mounted && route?.isCurrent == true) {
+        defaultToast(
+          context,
+          l10n.tr('操作失败，请重试', en: 'Operation failed. Retry.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _redeem() async {
+    final code = await displayTextInputDialog(
+      context,
+      title: context.l10n.tr('输入代码', en: 'Enter gift code'),
+    );
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        code == null ||
+        code.trim().isEmpty) {
+      return false;
+    }
+    await methods.inputCdKey(code);
+    return true;
+  }
+
+  Future<bool> _addPatAccount() async {
+    final key = await displayTextInputDialog(
+      context,
+      title: context.l10n.tr('输入PAT授权码', en: 'Enter PAT access key'),
+      isPasswd: true,
+    );
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        key == null ||
+        key.trim().isEmpty) {
+      return false;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AccessKeyReplaceScreen(accessKey: key)),
+    );
+    await reloadIsPro();
+    return false;
+  }
+
+  Future<bool> _choosePatAction() async {
+    final l10n = context.l10n;
+    final choice = await chooseMapDialog<int>(
+      context,
+      title: l10n.tr('选择操作', en: 'Choose an action'),
+      values: {
+        l10n.tr('更新PAT状态', en: 'Refresh PAT status'): 2,
+        if (!_loadingAccount && !_accountFailed && _username.isNotEmpty)
+          l10n.tr('绑定到当前账号', en: 'Bind to current account'): 3,
+        l10n.tr('更换PAT密钥', en: 'Replace PAT key'): 1,
+        l10n.tr('清除PAT信息', en: 'Clear PAT information'): 4,
+      },
+    );
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+    switch (choice) {
+      case 1:
+        return _addPatAccount();
+      case 2:
+        await methods.reloadPatAccount();
+        return true;
+      case 3:
+        await methods.bindPatAccount(proInfoPat.accessKey, _username);
+        await methods.reloadPatAccount();
+        return true;
+      case 4:
+        await methods.clearPat();
+        return true;
+      default:
+        return false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return rightClickPop(child: buildScreen(context), context: context);
-  }
-
-  Widget buildScreen(BuildContext context) {
-    var size = MediaQuery.of(context).size;
-    var min = size.width < size.height ? size.width : size.height;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("发电中心"),
-      ),
-      body: ListView(
-        children: [
-          SizedBox(
-            width: min / 2,
-            height: min / 2,
-            child: Center(
-              child: Icon(
-                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
-                size: min / 3,
-                color: Colors.grey.shade500,
+    final l10n = context.l10n;
+    return rightClickPop(
+      context: context,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.tr('发电中心', en: 'Support center'))),
+        body: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Icon(
+                      isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+                      size: 112,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  if (_loadingAccount)
+                    Center(
+                      child: Text(l10n.tr('加载账号…', en: 'Loading account…')),
+                    )
+                  else if (_accountFailed)
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _loadAccount,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(
+                          l10n.tr(
+                            '账号加载失败，重试',
+                            en: 'Account unavailable. Retry',
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(
+                        _username.isEmpty
+                            ? l10n.tr('未登录', en: 'Not signed in')
+                            : _username,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  if (_busy) const LinearProgressIndicator(),
+                  if (_busy)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(l10n.tr('处理中…', en: 'Processing…')),
+                    ),
+                  const Divider(),
+                  if (widget.showPatActions) ...[
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        l10n.tr(
+                          '登录账号才能确认发电状态\n点击“我曾经发过电”同步发电状态\n点击“我刚才发了电”兑换礼物卡\n更换“发电方式”可尝试解决连接失败\n在“关于”中查看维护地址',
+                          en: 'Sign in to check support status.\nUse “Sync support status” to refresh it.\nUse “Redeem gift code” to redeem a gift card.\nTry another support server if a connection fails.\nSee About for the maintenance page.',
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+                  ],
+                  ListTile(
+                    title: Text(l10n.tr('发电详情', en: 'Support details')),
+                    subtitle: Text(
+                      isPro
+                          ? l10n.tr(
+                              '发电中 (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
+                              en: 'Active (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
+                            )
+                          : l10n.tr('未发电', en: 'Inactive'),
+                    ),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    enabled: !_busy,
+                    title: Text(l10n.tr('我曾经发过电', en: 'Sync support status')),
+                    onTap: _busy
+                        ? null
+                        : () => _runAction(() async {
+                            await methods.reloadPro();
+                            return true;
+                          }),
+                  ),
+                  if (widget.showPatActions) ...[
+                    const Divider(),
+                    ListTile(
+                      enabled: !_busy,
+                      title: Text(l10n.tr('我刚才发了电', en: 'Redeem gift code')),
+                      onTap: _busy ? null : () => _runAction(_redeem),
+                    ),
+                  ],
+                  const Divider(),
+                  ProServerNameWidget(enabled: !_busy),
+                  if (widget.showPatActions) ...[const Divider(), _patTile()],
+                  const Divider(),
+                ],
               ),
             ),
           ),
-          Center(child: Text(_username)),
-          Container(height: 20),
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text(
-              "登录账号才能确认发电状态\n"
-              "点击\"我曾经发过电\"进同步发电状态\n"
-              "点击\"我刚才发了电\"兑换作者给您的礼物卡\n"
-              "更换\"发电方式\"可能解决FAIL问题\n"
-              "去\"关于\"界面找到维护地址用爱发电",
-            ),
-          ),
-          const Divider(),
-          Row(
-            children: [
-              Expanded(
-                child: ListTile(
-                  title: const Text("登录兑换"),
-                  subtitle: Text(
-                    proInfoAf.isPro
-                        ? "发电中 (${DateTime.fromMillisecondsSinceEpoch(1000 * proInfoAf.expire).toString()})"
-                        : "未发电",
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListTile(
-                  title: const Text("PAT会员"),
-                  subtitle: Text(
-                    proInfoPat.isPro ? "发电中" : "未发电",
-                  ),
-                  onTap: () {
-                    defaultToast(context, "点击下方PAT会员进行设置");
-                  },
-                ),
-              ),
-            ],
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text("我曾经发过电"),
-            onTap: () async {
-              try {
-                await methods.reloadPro();
-                defaultToast(context, "SUCCESS");
-              } catch (e, s) {
-                debugPrient("$e\n$s");
-                defaultToast(context, "FAIL");
-              }
-              await reloadIsPro();
-              setState(() {});
-            },
-          ),
-          const Divider(),
-          ListTile(
-            title: const Text("我刚才发了电"),
-            onTap: () async {
-              final code = await displayTextInputDialog(context, title: "输入代码");
-              if (code != null && code.isNotEmpty) {
-                try {
-                  await methods.inputCdKey(code);
-                  defaultToast(context, "SUCCESS");
-                } catch (e, s) {
-                  debugPrient("$e\n$s");
-                  defaultToast(context, "FAIL");
-                }
-              }
-              await reloadIsPro();
-              setState(() {});
-            },
-          ),
-          const Divider(),
-          const ProServerNameWidget(),
-          const Divider(),
-          ...patProWidgets(),
-          const Divider(),
-        ],
+        ),
       ),
     );
   }
 
-  List<Widget> patProWidgets() {
-    List<Widget> widgets = [];
-    if (proInfoPat.accessKey.isNotEmpty) {
-      var text = "已记录密钥";
-      if (proInfoPat.patId.isNotEmpty) {
-        text += "\nPAT账号: ${proInfoPat.patId}";
-      }
-      if (proInfoPat.bindUid.isNotEmpty) {
-        text += "\n绑定账号: ${proInfoPat.bindUid}";
-      }
-      if (proInfoPat.requestDelete > 0) {
-        DateTime dateTime = DateTime.fromMillisecondsSinceEpoch(
-          proInfoPat.requestDelete * 1000,
-          isUtc: true,
-        );
-        text += "\n解绑时间: ${dateTime.toLocal()}";
-      }
-      if (proInfoPat.reBind > 0) {
-        DateTime dateTime = DateTime.fromMillisecondsSinceEpoch(
-          proInfoPat.reBind * 1000,
-          isUtc: true,
-        );
-        text += "\n可重绑时间: ${dateTime.toLocal()}";
-      }
-
-      List<TextSpan> append = [];
-      if (proInfoPat.bindUid == "") {
-        append.add(const TextSpan(
-          text: "\n(点击绑定到当前账号)",
-          style: TextStyle(color: Colors.blue),
-        ));
-      } else if (proInfoPat.bindUid != _username) {
-        append.add(const TextSpan(
-          text: "\n(已绑定到其他账号，点击重新绑定)",
-          style: TextStyle(color: Colors.red),
-        ));
-      } else if (proInfoPat.isPro == false) {
-        append.add(const TextSpan(
-          text: "\n(未检测到发电状态)",
-          style: TextStyle(color: Colors.orange),
-        ));
-      } else {
-        append.add(const TextSpan(
-          text: "\n(正常)",
-          style: TextStyle(color: Colors.green),
-        ));
-      }
-
-      widgets.add(ListTile(
-        onTap: () async {
-          var choose = await chooseMapDialog<int>(
-            context,
-            title: "选择操作",
-            values: {
-              "更新PAT状态": 2,
-              "绑定到当前账号": 3,
-              "更换PAT密钥": 1,
-              "清除PAT信息": 4,
-            },
-          );
-          switch (choose) {
-            case 1:
-              addPatAccount();
-              break;
-            case 2:
-              reloadPatAccount();
-              break;
-            case 3:
-              bindThisAccount();
-              break;
-            case 4:
-              clearPatInfo();
-              break;
-          }
-        },
-        title: const Text("PAT会员"),
-        subtitle: Text.rich(TextSpan(children: [
-          TextSpan(text: text),
-          ...append,
-        ])),
-      ));
+  Widget _patTile() {
+    final l10n = context.l10n;
+    final pat = proInfoPat;
+    final details = <String>[];
+    if (pat.accessKey.isEmpty) {
+      details.add(l10n.tr('点击绑定PAT会员', en: 'Tap to connect PAT membership'));
     } else {
-      widgets.add(ListTile(
-        onTap: () {
-          addPatAccount();
-        },
-        title: const Text("PAT会员"),
-        subtitle: const Text("点击绑定PAT会员"),
-      ));
-    }
-    return widgets;
-  }
-
-  void addPatAccount() async {
-    String? key = await displayTextInputDialog(context, title: "输入PAT授权码");
-    if (key != null && key.isNotEmpty) {
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (BuildContext context) {
-            return AccessKeyReplaceScreen(accessKey: key);
-          },
-        ),
+      details.add(l10n.tr('已记录密钥', en: 'Access key saved'));
+      if (pat.patId.isNotEmpty) {
+        details.add(
+          l10n.tr('PAT账号: ${pat.patId}', en: 'PAT account: ${pat.patId}'),
+        );
+      }
+      if (pat.bindUid.isNotEmpty) {
+        details.add(
+          l10n.tr('绑定账号: ${pat.bindUid}', en: 'Bound account: ${pat.bindUid}'),
+        );
+      }
+      if (pat.requestDelete > 0) {
+        final date = DateTime.fromMillisecondsSinceEpoch(
+          pat.requestDelete * 1000,
+        );
+        details.add(l10n.tr('解绑时间: $date', en: 'Unbind time: $date'));
+      }
+      if (pat.reBind > 0) {
+        final date = DateTime.fromMillisecondsSinceEpoch(pat.reBind * 1000);
+        details.add(l10n.tr('可重绑时间: $date', en: 'Rebind available: $date'));
+      }
+      details.add(
+        pat.bindUid.isEmpty
+            ? l10n.tr('未绑定到账号', en: 'No account bound')
+            : pat.bindUid != _username
+            ? l10n.tr('已绑定到其他账号', en: 'Bound to another account')
+            : l10n.tr('已绑定到当前账号', en: 'Bound to current account'),
       );
-      await reloadIsPro();
-      setState(() {});
+      details.add(
+        pat.isPro
+            ? l10n.tr('发电中', en: 'Active')
+            : l10n.tr('未发电', en: 'Inactive'),
+      );
     }
-  }
-
-  void reloadPatAccount() async {
-    defaultToast(context, "请稍候");
-    try {
-      await methods.reloadPatAccount();
-      await reloadIsPro();
-      defaultToast(context, "SUCCESS");
-    } catch (e) {
-      defaultToast(context, "FAIL : $e");
-    }
-    setState(() {});
-  }
-
-  void bindThisAccount() async {
-    defaultToast(context, "请稍候");
-    try {
-      await methods.bindPatAccount(proInfoPat.accessKey, _username);
-      await methods.reloadPatAccount();
-      await reloadIsPro();
-      defaultToast(context, "SUCCESS");
-    } catch (e) {
-      defaultToast(context, "FAIL : $e");
-    }
-    setState(() {});
-  }
-
-  void clearPatInfo() async {
-    await methods.clearPat();
-    await reloadIsPro();
-    defaultToast(context, "已清除");
-    setState(() {});
+    return ListTile(
+      enabled: !_busy,
+      title: Text(l10n.tr('PAT会员', en: 'PAT membership')),
+      subtitle: Text(details.join('\n')),
+      onTap: _busy
+          ? null
+          : () => _runAction(
+              pat.accessKey.isEmpty ? _addPatAccount : _choosePatAction,
+            ),
+    );
   }
 }
 
 class ProServerNameWidget extends StatefulWidget {
-  const ProServerNameWidget({Key? key}) : super(key: key);
+  const ProServerNameWidget({super.key, this.enabled = true});
+  final bool enabled;
 
   @override
-  State<StatefulWidget> createState() => _ProServerNameWidgetState();
+  State<ProServerNameWidget> createState() => _ProServerNameWidgetState();
 }
 
 class _ProServerNameWidgetState extends State<ProServerNameWidget> {
-  String _serverName = "";
+  String _serverName = '';
+  bool _loading = false;
+  bool _failed = false;
+  bool _busy = false;
 
   @override
   void initState() {
-    methods.getProServerName().then((value) {
-      setState(() {
-        _serverName = value;
-      });
-    });
     super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (_busy || _loading) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final name = await methods.getProServerName();
+      if (mounted) setState(() => _serverName = name);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _choose() async {
+    if (_busy || _loading || !widget.enabled) return;
+    if (_failed) return _load();
+    final l10n = context.l10n;
+    final route = ModalRoute.of(context);
+    setState(() => _busy = true);
+    try {
+      final name = await chooseMapDialog<String>(
+        context,
+        title: l10n.tr('选择发电方式', en: 'Choose support server'),
+        values: {
+          l10n.tr('风力发电', en: 'Wind power (HK)'): 'HK',
+          l10n.tr('水力发电', en: 'Hydropower (US)'): 'US',
+        },
+      );
+      if (!mounted || route?.isCurrent != true || name == null) return;
+      await methods.setProServerName(name);
+      if (mounted) setState(() => _serverName = name);
+    } catch (_) {
+      if (mounted && route?.isCurrent == true) {
+        defaultToast(
+          context,
+          l10n.tr('保存失败，请重试', en: 'Unable to save. Retry.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final subtitle = _loading
+        ? l10n.tr('加载中…', en: 'Loading…')
+        : _busy
+        ? l10n.tr('保存中…', en: 'Saving…')
+        : _failed
+        ? l10n.tr('加载失败，点击重试', en: 'Unable to load. Tap to retry')
+        : _serverName == 'HK'
+        ? l10n.tr('风力发电', en: 'Wind power (HK)')
+        : _serverName == 'US'
+        ? l10n.tr('水力发电', en: 'Hydropower (US)')
+        : l10n.tr('未选择', en: 'Not selected');
     return ListTile(
-      title: const Text("发电方式"),
-      subtitle: Text(_loadServerName()),
-      onTap: () async {
-        final serverName = await chooseMapDialog(
-          context,
-          title: "选择发电方式",
-          values: {
-            "风力发电": "HK",
-            "水力发电": "US",
-          },
-        );
-        if (serverName != null && serverName.isNotEmpty) {
-          await methods.setProServerName(serverName);
-          setState(() {
-            _serverName = serverName;
-          });
-        }
-      },
+      enabled: widget.enabled && !_busy && !_loading,
+      title: Text(l10n.tr('发电方式', en: 'Support server')),
+      subtitle: Text(subtitle),
+      onTap: widget.enabled && !_busy && !_loading ? _choose : null,
     );
-  }
-
-  String _loadServerName() {
-    switch (_serverName) {
-      case "HK":
-        return "风力发电";
-      case "US":
-        return "水力发电";
-      default:
-        return "";
-    }
   }
 }
