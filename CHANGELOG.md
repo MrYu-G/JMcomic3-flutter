@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep desktop app-lock credentials local during WebDAV sync and sanitize legacy remote snapshots.
+
 - Reconcile synced download completion against image files actually present on this device.
 
 - Report Android export-directory creation failures instead of returning success.
