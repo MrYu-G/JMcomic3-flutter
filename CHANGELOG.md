@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reconcile synced download completion against image files actually present on this device.
+
 - Report Android export-directory creation failures instead of returning success.
 
 - Refresh posted replies and their parent discussion, with a separate retry if refresh fails.
