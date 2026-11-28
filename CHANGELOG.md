@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use the app language for Android biometric prompt labels.
+
 - Synchronize release-draft package filenames when updating the project version.
 
 - Refresh daily sign-in state when the local day or account changes and ignore stale results.
