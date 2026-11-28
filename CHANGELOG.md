@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep downloads incomplete until every selected chapter has image metadata.
+
 - Show a reading-history retry action instead of silently starting at page one after a history read failure.
 
 - Refresh offline chapters and reading history after returning from a reader or online detail page.
