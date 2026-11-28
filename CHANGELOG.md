@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Translate comic card publication and update labels into the selected app language.
+
 - Reject unreadable image payloads and failed page transforms before marking downloads complete.
 
 - Restore clear disabled and selected color states for buttons and selection controls.

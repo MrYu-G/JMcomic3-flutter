@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/screens/comic_search_screen.dart';
@@ -177,12 +178,12 @@ class ComicInfoCard extends StatelessWidget {
         children: [
           if (published != null)
             Text(
-              "发布: $published",
+              context.l10n.tr("发布: $published", en: "Published: $published"),
               style: style,
             ),
           if (updated != null)
             Text(
-              "更新: $updated",
+              context.l10n.tr("更新: $updated", en: "Updated: $updated"),
               style: style,
             ),
         ],
