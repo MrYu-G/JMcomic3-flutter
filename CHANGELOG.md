@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore validated page files from ZIP download backups for offline reading.
+
 - Record repeated comic visits and restore deleted history when reopening cached details.
 
 - Use the app language for Android biometric prompt labels.
