@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cancelling manual API entry preserves the routing chooser without an asynchronous type error.
+
 - WebDAV settings conceal stored passwords in both the summary and editor.
 
 - Application passwords are concealed by default with explicit localized visibility controls.
