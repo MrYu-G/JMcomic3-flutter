@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reconnect each Windows console stream only after its reopen succeeds.
+
 - Pass Windows application storage paths to Rust as validated UTF-8.
 
 - Report Android gallery write failures and clean up incomplete MediaStore entries.
