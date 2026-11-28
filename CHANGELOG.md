@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- WebDAV merge preserves remote data and cached snapshots when reads fail or return malformed data.
+
 - Image downloads send session cookies only to trusted HTTPS origins and strip them across redirects.
 
 - Password verification and setup now prevent duplicate submissions and handle navigation and storage failures safely.
