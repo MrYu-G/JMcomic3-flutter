@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh offline chapters and reading history after returning from a reader or online detail page.
+
 - Retry empty download metadata while preserving a concurrent successful metadata response.
 
 - Bypass both cover caches on an explicit retry so missing local covers can be fetched again.
