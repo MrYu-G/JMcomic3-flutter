@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- WebDAV settings conceal stored passwords in both the summary and editor.
+
 - Application passwords are concealed by default with explicit localized visibility controls.
 
 - WebDAV merge preserves remote data and cached snapshots when reads fail or return malformed data.
