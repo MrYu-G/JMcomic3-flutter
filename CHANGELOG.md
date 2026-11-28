@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh daily sign-in state when the local day or account changes and ignore stale results.
+
 - Keep Android biometric verification pending after a nonmatching attempt and cancel prompts on timeout or teardown.
 
 - Resolve Windows portable storage beside the executable regardless of shortcut working directory.
