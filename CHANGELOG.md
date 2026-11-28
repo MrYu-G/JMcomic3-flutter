@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reserve batch exports before confirmation to prevent duplicate exports and preserve the submitted selection.
+
 - Ignore authentication-setting UI completions after the settings control is disposed.
 
 - Prevent duplicate category saves and preserve the previous order after a failed save.
