@@ -113,31 +113,35 @@ class _IncompleteDownloadExportScreenState
           ? await methods.iosGetDocumentDir()
           : await chooseFolder(context);
     } catch (e) {
-      defaultToast(context, '$e');
+      if (mounted) defaultToast(context, '$e');
       return null;
     }
   }
 
   Future<void> _runBatchExport({
-    required Future<void> Function(String path) exporter,
+    required Future<void> Function(String path, List<int> ids, bool delete)
+    exporter,
   }) async {
-    if (!await ensureProAccess()) {
-      defaultToast(
-        context,
-        context.l10n.tr('请先发电鸭', en: 'Please activate Pro first'),
-      );
-      return;
-    }
-    final path = await _pickPath();
-    debugPrient('path $path');
-    if (path == null) {
-      return;
-    }
+    if (exporting) return;
+    final l10n = context.l10n;
+    final ids = List<int>.of(widget.idList);
+    final delete = deleteExport;
+    setState(() => exporting = true);
     try {
-      setState(() {
-        exporting = true;
-      });
-      await exporter(path);
+      if (!await ensureProAccess()) {
+        if (mounted) {
+          defaultToast(
+            context,
+            l10n.tr('请先发电鸭', en: 'Please activate Pro first'),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      final path = await _pickPath();
+      debugPrient('path $path');
+      if (path == null || !mounted) return;
+      await exporter(path, ids, delete);
       exported = true;
     } catch (err) {
       e = err;
@@ -153,16 +157,16 @@ class _IncompleteDownloadExportScreenState
 
   Future<void> _exportJpegs() {
     return _runBatchExport(
-      exporter: (path) =>
-          methods.export_jm_jpegs(widget.idList, path, deleteExport),
+      exporter: (path, ids, delete) =>
+          methods.export_jm_jpegs(ids, path, delete),
     );
   }
 
   Future<void> _exportPdf2() {
     return _runBatchExport(
-      exporter: (path) async {
-        for (var id in widget.idList) {
-          await methods.export_jm_pdf2(id, path, deleteExport);
+      exporter: (path, ids, delete) async {
+        for (var id in ids) {
+          await methods.export_jm_pdf2(id, path, delete);
         }
       },
     );
@@ -170,8 +174,8 @@ class _IncompleteDownloadExportScreenState
 
   Future<void> _exportEpub() {
     return _runBatchExport(
-      exporter: (path) =>
-          methods.export_jm_epub(widget.idList, path, deleteExport),
+      exporter: (path, ids, delete) =>
+          methods.export_jm_epub(ids, path, delete),
     );
   }
 

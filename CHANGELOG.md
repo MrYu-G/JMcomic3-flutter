@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prevent parallel unfinished-download exports while the folder picker is open.
+
 - Reserve batch exports before confirmation to prevent duplicate exports and preserve the submitted selection.
 
 - Ignore authentication-setting UI completions after the settings control is disposed.
