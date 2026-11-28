@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Manual WebDAV synchronization ignores feedback after its settings screen is closed.
+
 - Cancelling manual API entry preserves the routing chooser without an asynchronous type error.
 
 - WebDAV settings conceal stored passwords in both the summary and editor.
