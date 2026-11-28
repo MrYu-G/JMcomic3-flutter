@@ -655,9 +655,9 @@ Widget _buildFile(
           MaterialPageRoute(builder: (context) => FilePhotoViewScreen(file)),
         );
       } else if (choose == saveToGalleryText) {
-        saveImageFileToGallery(context, file);
+        await saveImageFileToGallery(context, file);
       } else if (choose == saveToFileText) {
-        saveImageFileToFile(context, file);
+        await saveImageFileToFile(context, file);
       } else {
         for (var item in longPressMenuItems ?? []) {
           if (item.title == choose) {
