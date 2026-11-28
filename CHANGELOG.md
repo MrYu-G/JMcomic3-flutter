@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pass Windows application storage paths to Rust as validated UTF-8.
+
 - Report Android gallery write failures and clean up incomplete MediaStore entries.
 
 - Show comment likes as a count and preserve the row action for opening replies.

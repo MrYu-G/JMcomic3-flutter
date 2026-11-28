@@ -15,10 +15,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
         wcscat_s(awBuffer, 2048, L"\\");
     }
     wcscat_s(awBuffer, 2048, L"data/application");
-    char buffer[4096];
-    size_t i;
-    wcstombs_s(&i,buffer,4096, awBuffer,2048 );
-    init_ffi(buffer);
+    const auto storage_path_utf8 = Utf8FromUtf16(awBuffer);
+    if (storage_path_utf8.empty()) {
+      MessageBoxW(nullptr, L"Unable to encode the application data directory.",
+                  L"JMcomic3", MB_OK | MB_ICONERROR);
+      return EXIT_FAILURE;
+    }
+    init_ffi(storage_path_utf8.c_str());
 
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
