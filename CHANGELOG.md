@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject unreadable image payloads and failed page transforms before marking downloads complete.
+
 - Restore clear disabled and selected color states for buttons and selection controls.
 
 - Restore validated page files from ZIP download backups for offline reading.
