@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report Android gallery write failures and clean up incomplete MediaStore entries.
+
 - Show comment likes as a count and preserve the row action for opening replies.
 
 - Keep desktop app-lock credentials local during WebDAV sync and sanitize legacy remote snapshots.
