@@ -243,7 +243,10 @@ class Methods {
     _clearResponseCaches();
   }
 
-  Future<String> jm3x4Cover(int comicId) {
+  Future<String> jm3x4Cover(int comicId, {bool forceRefresh = false}) {
+    if (forceRefresh) {
+      _coverCache.removeWhere((key) => key == '3x4|$comicId');
+    }
     return _coverCache.load(
       "3x4|$comicId",
       () => _invoke("jm_3x4_cover", comicId),
@@ -251,7 +254,10 @@ class Methods {
     );
   }
 
-  Future<String> jmSquareCover(int comicId) {
+  Future<String> jmSquareCover(int comicId, {bool forceRefresh = false}) {
+    if (forceRefresh) {
+      _coverCache.removeWhere((key) => key == 'square|$comicId');
+    }
     return _coverCache.load(
       "square|$comicId",
       () => _invoke("jm_square_cover", comicId),
