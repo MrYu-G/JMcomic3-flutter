@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep Android biometric verification pending after a nonmatching attempt and cancel prompts on timeout or teardown.
+
 - Resolve Windows portable storage beside the executable regardless of shortcut working directory.
 
 - Avoid recursively locking stored settings when WebDAV reconciles AVIF downloads.
