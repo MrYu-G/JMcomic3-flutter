@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Resolve Windows portable storage beside the executable regardless of shortcut working directory.
+
 - Avoid recursively locking stored settings when WebDAV reconciles AVIF downloads.
 
 - Reconnect each Windows console stream only after its reopen succeeds.
