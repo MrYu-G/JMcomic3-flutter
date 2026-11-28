@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Image downloads send session cookies only to trusted HTTPS origins and strip them across redirects.
+
 - Password verification and setup now prevent duplicate submissions and handle navigation and storage failures safely.
 
 - Cancelling manual CDN entry now preserves the routing chooser and saved host.
