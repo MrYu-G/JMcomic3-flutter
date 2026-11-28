@@ -4,6 +4,7 @@ import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+import 'package:jmcomic3/screens/components/feedback.dart';
 import 'floating_search_bar.dart';
 import 'search_history_shared.dart';
 
@@ -57,7 +58,7 @@ class _ComicFloatingSearchBarScreenState
   }
 
   void _setState(_) {
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
@@ -109,9 +110,15 @@ class _ComicFloatingSearchBarScreenState
         title: l10n.tr("清除所有历史记录?", en: "Clear all history?"),
       );
       if (yes == choose) {
-        await methods.clearAllSearchLog();
-        _histories.clear();
-        _setState(null);
+        try {
+          await methods.clearAllSearchLog();
+          _histories.clear();
+          _event.broadcast();
+        } catch (error) {
+          if (mounted) {
+            defaultToast(context, l10n.tr('清除失败', en: 'Clear failed'));
+          }
+        }
       }
     }));
     widgets.add(Wrap(
@@ -132,9 +139,15 @@ class _ComicFloatingSearchBarScreenState
               ),
             );
             if (yes == choose) {
-              await methods.clearASearchLog(e.searchQuery);
-              _histories.remove(e);
-              _setState(null);
+              try {
+                await methods.clearASearchLog(e.searchQuery);
+                _histories.removeWhere((entry) => entry.searchQuery == e.searchQuery);
+                _event.broadcast();
+              } catch (error) {
+                if (mounted) {
+                  defaultToast(context, l10n.tr('删除失败', en: 'Delete failed'));
+                }
+              }
             }
           },
         );
