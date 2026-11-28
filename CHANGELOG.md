@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make large-text download layout checks wait for lazy chapter rows to render before comparing positions.
+
 - Keep card layout regression fixtures localized so translated publication and update labels remain covered.
 
 - Report image-save permission and file failures with localized feedback; safely handle cancelled pickers and closed previews.
