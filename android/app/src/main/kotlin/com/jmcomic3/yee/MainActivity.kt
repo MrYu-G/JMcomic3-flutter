@@ -29,14 +29,29 @@ import java.util.concurrent.LinkedBlockingQueue
 import android.hardware.biometrics.BiometricPrompt
 import java.util.concurrent.TimeUnit
 import android.os.CancellationSignal
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
+
+    private var activeAuthentication: AuthenticationRequest? = null
+    @Volatile private var engineActive = false
+
+    private class AuthenticationRequest {
+        val results = LinkedBlockingQueue<Boolean>(1)
+        val completed = AtomicBoolean(false)
+        val cancellation = CancellationSignal()
+
+        fun complete(value: Boolean) {
+            if (completed.compareAndSet(false, true)) results.offer(value)
+        }
+    }
 
     private val uiThreadHandler = Handler(Looper.getMainLooper())
     private val pool =
         Executors.newCachedThreadPool { runnable -> Thread(runnable).also { it.isDaemon = true } }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        engineActive = true
         // 初始化
         Jni.init(context.filesDir.absolutePath)
         // channel
@@ -48,6 +63,25 @@ class MainActivity : FlutterActivity() {
             .setStreamHandler(volumeStreamHandler)
         // super
         super.configureFlutterEngine(flutterEngine)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        engineActive = false
+        cancelAuthentication()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onDestroy() {
+        engineActive = false
+        cancelAuthentication()
+        super.onDestroy()
+    }
+
+    private fun cancelAuthentication() {
+        val request = activeAuthentication ?: return
+        activeAuthentication = null
+        request.complete(false)
+        request.cancellation.cancel()
     }
 
     private fun methods(call: MethodCall, result: MethodChannel.Result) {
@@ -296,50 +330,46 @@ class MainActivity : FlutterActivity() {
         }
     }
     private fun auth(): Boolean {
-        var queue = LinkedBlockingQueue<Boolean>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            var mBiometricPrompt = BiometricPrompt.Builder(this)
-                .setTitle("验证身份")
-                .setDescription("需要验证您的身份")
-                .setNegativeButton(
-                    "取消", mainExecutor
-                ) { _, _ -> queue.add(false) }
-                .build()
-
-
-            var mCancellationSignal = CancellationSignal()
-            mCancellationSignal.setOnCancelListener {
-                queue.add(false)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        val request = AuthenticationRequest()
+        uiThreadHandler.post {
+            if (request.completed.get()) return@post
+            if (!engineActive || isFinishing || isDestroyed || activeAuthentication != null) {
+                request.complete(false)
+                return@post
             }
+            activeAuthentication = request
+            request.cancellation.setOnCancelListener { request.complete(false) }
+            try {
+                val prompt = BiometricPrompt.Builder(this)
+                    .setTitle("验证身份")
+                    .setDescription("需要验证您的身份")
+                    .setNegativeButton("取消", mainExecutor) { _, _ -> request.complete(false) }
+                    .build()
+                val callback = object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        request.complete(false)
+                    }
 
-            var mAuthenticationCallback = object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                    super.onAuthenticationError(errorCode, errString)
-                    queue.add(false)
+                    // A nonmatching attempt is not terminal: Android keeps the
+                    // prompt open and may subsequently report success.
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                        request.complete(true)
+                    }
                 }
-
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    queue.add(false)
-                }
-
-                override fun onAuthenticationSucceeded(result1: BiometricPrompt.AuthenticationResult?) {
-                    super.onAuthenticationSucceeded(result1)
-                    queue.add(true)
-                }
+                prompt.authenticate(request.cancellation, mainExecutor, callback)
+            } catch (_: Exception) {
+                request.complete(false)
             }
-
-            mBiometricPrompt.authenticate(
-                mCancellationSignal,
-                mainExecutor,
-                mAuthenticationCallback
-            )
-
-        } else {
-            queue.add(false)
         }
-
-        return queue.poll(5, TimeUnit.MINUTES) ?: false
+        try {
+            return request.results.poll(5, TimeUnit.MINUTES) ?: false
+        } finally {
+            request.complete(false)
+            uiThreadHandler.post {
+                if (activeAuthentication === request) cancelAuthentication()
+            }
+        }
     }
 
 }
