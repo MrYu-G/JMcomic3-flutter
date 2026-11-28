@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Avoid recursively locking stored settings when WebDAV reconciles AVIF downloads.
+
 - Reconnect each Windows console stream only after its reopen succeeds.
 
 - Pass Windows application storage paths to Rust as validated UTF-8.
