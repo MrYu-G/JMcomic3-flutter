@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ignore authentication-setting UI completions after the settings control is disposed.
+
 - Prevent duplicate category saves and preserve the previous order after a failed save.
 
 - Hide proxy credentials in settings summaries and mask the proxy editor.

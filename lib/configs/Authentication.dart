@@ -56,6 +56,7 @@ Widget authenticationSetting() {
           subtitle: Text(l10n.boolLabel(_authentication)),
           onTap: () async {
             await _chooseAuthentication(context);
+            if (!context.mounted) return;
             setState(() {});
           },
         );
@@ -82,12 +83,14 @@ Widget authenticationSetting() {
 
 Future<void> _chooseAuthentication(BuildContext context) async {
   if (await methods.verifyAuthentication()) {
+    if (!context.mounted) return;
     final l10n = context.l10n;
     String? result = await chooseListDialog<String>(
       context,
       title: l10n.tr("进入APP时验证身份？", en: "Verify identity when entering app?"),
       values: [l10n.yes, l10n.no],
     );
+    if (!context.mounted) return;
     if (result != null) {
       var target = result == l10n.yes;
       await methods.saveProperty(_propertyName, "$target");
