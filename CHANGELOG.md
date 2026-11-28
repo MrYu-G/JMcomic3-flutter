@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ignore comment UI completions after leaving the comment or reply screen.
+
 - Prevent parallel unfinished-download exports while the folder picker is open.
 
 - Reserve batch exports before confirmation to prevent duplicate exports and preserve the submitted selection.

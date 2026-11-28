@@ -88,6 +88,7 @@ class _ComicCommentsListState extends State<ComicCommentsList> {
                       null,
                       widget.aid!,
                       () {
+                        if (!mounted) return;
                         setState(() {
                           _future = _loadPage();
                         });
@@ -179,36 +180,41 @@ Widget _buildPostComment(
     BuildContext context, int? parentId, int aid, Function? f) {
   return InkWell(
     onTap: () async {
+      final l10n = context.l10n;
       if (!await ensureJwtAccess(
         context,
-        feature: context.l10n.tr("发表评论", en: "Post comment"),
+        feature: l10n.tr("发表评论", en: "Post comment"),
       )) {
         return;
       }
+      if (!context.mounted) return;
       String? text = await displayTextInputDialog(
         context,
-        title: context.l10n.tr('请输入评论内容', en: 'Enter your comment'),
+        title: l10n.tr('请输入评论内容', en: 'Enter your comment'),
       );
+      if (!context.mounted) return;
       if (text != null && text.isNotEmpty) {
         try {
           final data = await (parentId == null
               ? methods.comment(aid, text)
               : methods.childComment(aid, text, parentId));
+          if (!context.mounted) return;
           if (!data.isSuccess) {
             defaultToast(
               context,
               data.msg.isNotEmpty
                   ? data.msg
-                  : context.l10n.tr("评论失败", en: "Comment failed"),
+                  : l10n.tr("评论失败", en: "Comment failed"),
             );
           } else {
             defaultToast(
-                context, context.l10n.tr("评论成功", en: "Comment posted"));
+                context, l10n.tr("评论成功", en: "Comment posted"));
             f?.call();
           }
         } catch (e, st) {
           debugPrient("$e\n$st");
-          defaultToast(context, context.l10n.tr("评论失败", en: "Comment failed"));
+          if (!context.mounted) return;
+          defaultToast(context, l10n.tr("评论失败", en: "Comment failed"));
         }
       }
     },
