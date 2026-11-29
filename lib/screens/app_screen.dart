@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/configs/daily_sign.dart';
+import 'package:jmcomic3/configs/login.dart';
 import 'package:jmcomic3/configs/versions.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/browser_screen.dart';
@@ -17,8 +20,9 @@ class AppScreen extends StatefulWidget {
   State<StatefulWidget> createState() => _AppScreenState();
 }
 
-class _AppScreenState extends State<AppScreen> {
+class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
   final _searchBarController = FloatingSearchBarController();
+  Timer? _dailySignTimer;
 
   List<AppScreenData> _screens(BuildContext context) {
     final l10n = context.l10n;
@@ -41,6 +45,9 @@ class _AppScreenState extends State<AppScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    loginEvent.subscribe(_dailySignAccountChanged);
+    _scheduleDailySignReset();
     Future.delayed(Duration.zero, () async {
       if (!mounted) return;
       versionPop(context);
@@ -52,9 +59,46 @@ class _AppScreenState extends State<AppScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    loginEvent.unsubscribe(_dailySignAccountChanged);
+    _dailySignTimer?.cancel();
     versionEvent.unsubscribe(_versionSub);
     _pageController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _dailySignTimer?.cancel();
+    if (state == AppLifecycleState.resumed) {
+      _refreshDailySign();
+      _scheduleDailySignReset();
+    }
+  }
+
+  void _dailySignAccountChanged(_) {
+    refreshDailySignScope();
+    // Login broadcasts can run while another widget is completing its build.
+    scheduleMicrotask(_refreshDailySign);
+  }
+
+  void _refreshDailySign() {
+    if (!mounted) return;
+    refreshDailySignScope();
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) {
+      unawaited(checkDailySignStatus(context));
+    }
+  }
+
+  void _scheduleDailySignReset() {
+    _dailySignTimer?.cancel();
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    _dailySignTimer = Timer(tomorrow.difference(now), () {
+      _refreshDailySign();
+      if (mounted) _scheduleDailySignReset();
+    });
   }
 
   _versionSub(_) {

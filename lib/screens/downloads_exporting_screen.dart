@@ -6,6 +6,7 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
+
 import '../configs/export_path.dart';
 import '../configs/export_rename.dart';
 import '../configs/is_pro.dart';
@@ -16,7 +17,7 @@ class DownloadsExportingScreen extends StatefulWidget {
   final List<int> idList;
 
   const DownloadsExportingScreen({Key? key, required this.idList})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _DownloadsExportingScreenState();
@@ -32,8 +33,9 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
 
   Widget _body() {
     final l10n = context.l10n;
-    final proSuffix =
-        !hasProAccess ? '\n${l10n.tr('(发电后使用)', en: '(Pro required)')}' : '';
+    final proSuffix = !hasProAccess
+        ? '\n${l10n.tr('(发电后使用)', en: '(Pro required)')}'
+        : '';
     if (exporting) {
       return ContentLoading(
         label: exportMessage.isEmpty
@@ -119,10 +121,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
             color:
                 (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
                     .withOpacity(.05),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(text, textAlign: TextAlign.center),
           );
         },
       ),
@@ -132,30 +131,45 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _runSingleExport({
     required String confirmContent,
     required bool allowRename,
-    required Future<void> Function(int id, String path, String? rename)
-        exporter,
+    required Future<void> Function(
+      int id,
+      String path,
+      String? rename,
+      bool delete,
+    )
+    exporter,
   }) async {
+    if (exporting) return;
     final l10n = context.l10n;
-    if (!await ensureProAccess()) {
-      defaultToast(context, l10n.tr('请先发电鸭', en: 'Please activate Pro first'));
-      return;
-    }
-    if (Platform.isMacOS) {
-      await chooseEx(context);
-    }
-    if (!await confirmDialog(
-      context,
-      l10n.tr('导出确认', en: 'Export confirmation'),
-      confirmContent + showExportPath(context),
-    )) {
-      return;
-    }
+    final ids = List<int>.of(widget.idList);
+    final delete = deleteExport;
+    setState(() => exporting = true);
     try {
-      setState(() {
-        exporting = true;
-      });
+      if (!await ensureProAccess()) {
+        if (mounted) {
+          defaultToast(
+            context,
+            l10n.tr('请先发电鸭', en: 'Please activate Pro first'),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      if (Platform.isMacOS) {
+        await chooseEx(context);
+        if (!mounted) return;
+      }
+      if (!await confirmDialog(
+            context,
+            l10n.tr('导出确认', en: 'Export confirmation'),
+            confirmContent + showExportPath(context),
+          ) ||
+          !mounted) {
+        return;
+      }
       final path = await attachExportPath(context);
-      for (var value in widget.idList) {
+      if (!mounted) return;
+      for (var value in ids) {
         final ab = await methods.downloadById(value);
         final albumName = ab?.album.name ?? '';
         if (!mounted) {
@@ -171,8 +185,9 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
             title: l10n.tr('导出重命名', en: 'Export rename'),
             src: albumName,
           );
+          if (!mounted) return;
         }
-        await exporter(value, path, rename);
+        await exporter(value, path, rename, delete);
       }
       exported = true;
     } catch (err) {
@@ -194,12 +209,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as JMI',
       ),
       allowRename: true,
-      exporter: (id, path, rename) => methods.export_jm_jmi_single(
-        id,
-        path,
-        rename,
-        deleteExport,
-      ),
+      exporter: (id, path, rename, delete) =>
+          methods.export_jm_jmi_single(id, path, rename, delete),
     );
   }
 
@@ -210,11 +221,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as PDF',
       ),
       allowRename: false,
-      exporter: (id, path, _) => methods.export_jm_pdf(
-        id,
-        path,
-        deleteExport,
-      ),
+      exporter: (id, path, _, delete) =>
+          methods.export_jm_pdf(id, path, delete),
     );
   }
 
@@ -225,12 +233,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as cbzs.zip',
       ),
       allowRename: true,
-      exporter: (id, path, rename) => methods.export_cbzs_zip_single(
-        id,
-        path,
-        rename,
-        deleteExport,
-      ),
+      exporter: (id, path, rename, delete) =>
+          methods.export_cbzs_zip_single(id, path, rename, delete),
     );
   }
 
@@ -241,12 +245,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as ZIP',
       ),
       allowRename: true,
-      exporter: (id, path, rename) => methods.export_jm_zip_single(
-        id,
-        path,
-        rename,
-        deleteExport,
-      ),
+      exporter: (id, path, rename, delete) =>
+          methods.export_jm_zip_single(id, path, rename, delete),
     );
   }
 
@@ -257,12 +257,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as JPEGS.ZIP',
       ),
       allowRename: true,
-      exporter: (id, path, rename) => methods.export_jm_jpegs_zip_single(
-        id,
-        path,
-        rename,
-        deleteExport,
-      ),
+      exporter: (id, path, rename, delete) =>
+          methods.export_jm_jpegs_zip_single(id, path, rename, delete),
     );
   }
 
@@ -273,12 +269,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         en: 'Export selected comics as EPUB',
       ),
       allowRename: true,
-      exporter: (id, path, rename) => methods.export_jm_epub_single(
-        id,
-        path,
-        rename,
-        deleteExport,
-      ),
+      exporter: (id, path, rename, delete) =>
+          methods.export_jm_epub_single(id, path, rename, delete),
     );
   }
 

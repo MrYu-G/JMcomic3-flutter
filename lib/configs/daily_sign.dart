@@ -6,23 +6,26 @@ import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/configs/login.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
-enum DailySignStatus {
-  unchecked,
-  checking,
-  signed,
-  error,
+import 'daily_sign_state.dart';
+
+export 'daily_sign_state.dart' show DailySignStatus;
+
+final _dailySignState = DailySignState();
+int? get _currentUid => hasJwtAccess ? selfInfo.uid : null;
+
+DailySignStatus get dailySignStatus {
+  _dailySignState.synchronize(_currentUid);
+  return _dailySignState.status;
 }
 
-DailySignStatus dailySignStatus = DailySignStatus.unchecked;
-const _dailySignCheckCooldown = Duration(minutes: 5);
-DateTime? _lastDailySignCheckAt;
-int? _lastDailySignCheckUid;
+set dailySignStatus(DailySignStatus status) {
+  _dailySignState.replaceStatus(_currentUid, status);
+}
 
 final dailySignEvent = Event();
 
-void _setDailySignStatus(DailySignStatus status) {
-  dailySignStatus = status;
-  dailySignEvent.broadcast();
+void refreshDailySignScope() {
+  if (_dailySignState.synchronize(_currentUid)) dailySignEvent.broadcast();
 }
 
 String dailySignStatusLabel(BuildContext context) {
@@ -38,41 +41,41 @@ String dailySignStatusLabel(BuildContext context) {
   }
 }
 
-Future<void> checkDailySignStatus(BuildContext context,
-    {bool toast = false}) async {
-  if (loginStatus != LoginStatus.loginSuccess) {
-    _lastDailySignCheckAt = null;
-    _lastDailySignCheckUid = null;
-    _setDailySignStatus(DailySignStatus.unchecked);
-    return;
-  }
-  if (!toast &&
-      _lastDailySignCheckUid == selfInfo.uid &&
-      _lastDailySignCheckAt != null &&
-      DateTime.now().difference(_lastDailySignCheckAt!) <
-          _dailySignCheckCooldown &&
-      dailySignStatus != DailySignStatus.unchecked) {
-    return;
-  }
-  _setDailySignStatus(DailySignStatus.checking);
+Future<void> checkDailySignStatus(
+  BuildContext context, {
+  bool toast = false,
+}) async {
+  refreshDailySignScope();
+  final uid = _currentUid;
+  if (uid == null || !context.mounted) return;
+  final l10n = context.l10n;
+  final attempt = _dailySignState.begin(uid, force: toast);
+  if (attempt == null) return;
+  dailySignEvent.broadcast();
   try {
-    final msg = await methods.daily(selfInfo.uid);
-    _lastDailySignCheckUid = selfInfo.uid;
-    _lastDailySignCheckAt = DateTime.now();
-    if (toast) {
+    final msg = await methods.daily(uid);
+    final accepted = _dailySignState.complete(
+      attempt,
+      _currentUid,
+      DailySignStatus.signed,
+    );
+    dailySignEvent.broadcast();
+    if (accepted && toast && context.mounted) {
       defaultToast(
         context,
-        msg.isNotEmpty ? msg : context.l10n.tr("已签到", en: "Signed in"),
+        msg.isNotEmpty ? msg : l10n.tr("已签到", en: "Signed in"),
       );
     }
-    _setDailySignStatus(DailySignStatus.signed);
   } catch (e, st) {
     debugPrient("$e\n$st");
-    _lastDailySignCheckUid = selfInfo.uid;
-    _lastDailySignCheckAt = DateTime.now();
-    if (toast) {
+    final accepted = _dailySignState.complete(
+      attempt,
+      _currentUid,
+      DailySignStatus.error,
+    );
+    dailySignEvent.broadcast();
+    if (accepted && toast && context.mounted) {
       defaultToast(context, "$e");
     }
-    _setDailySignStatus(DailySignStatus.error);
   }
 }

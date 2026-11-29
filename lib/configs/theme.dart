@@ -192,8 +192,10 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: MaterialStatePropertyAll(scheme.secondary),
-        foregroundColor: MaterialStatePropertyAll(scheme.onSecondary),
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled) ? null : scheme.secondary),
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled) ? null : scheme.onSecondary),
         shape: MaterialStatePropertyAll<RoundedRectangleBorder>(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -202,8 +204,10 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: MaterialStatePropertyAll(scheme.primary),
-        foregroundColor: MaterialStatePropertyAll(scheme.onPrimary),
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled) ? null : scheme.primary),
+        foregroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.disabled) ? null : scheme.onPrimary),
         shape: MaterialStatePropertyAll<RoundedRectangleBorder>(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -212,16 +216,13 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: MaterialStatePropertyAll(scheme.primary),
         shape: MaterialStatePropertyAll<RoundedRectangleBorder>(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
-        overlayColor: MaterialStatePropertyAll(scheme.primary.withOpacity(.12)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: MaterialStatePropertyAll(scheme.primary),
         textStyle: MaterialStatePropertyAll(textTheme.labelLarge),
       ),
     ),
@@ -241,17 +242,8 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
       overlayColor: scheme.primary.withOpacity(.16),
       trackHeight: 3,
     ),
-    switchTheme: SwitchThemeData(
-      thumbColor: MaterialStatePropertyAll(scheme.primary),
-      trackColor: MaterialStatePropertyAll(scheme.primary.withOpacity(.5)),
-    ),
-    checkboxTheme: CheckboxThemeData(
-      fillColor: MaterialStatePropertyAll(scheme.primary),
-      checkColor: MaterialStatePropertyAll(scheme.onPrimary),
-    ),
-    radioTheme: RadioThemeData(
-      fillColor: MaterialStatePropertyAll(scheme.primary),
-    ),
+    // Material resolves selected, unselected, disabled and hovered colors from
+    // this color scheme. Fixed colors hide those interaction states.
     dividerTheme: DividerThemeData(
       color: scheme.outlineVariant,
       thickness: 0.8,

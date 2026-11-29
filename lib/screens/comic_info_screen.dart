@@ -676,6 +676,23 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     child: FutureBuilder<ViewLog?>(
                       future: _viewFuture,
                       builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.done &&
+                            snapshot.hasError) {
+                          return OutlinedButton.icon(
+                            key: const ValueKey('comic-detail-history-retry'),
+                            onPressed: () => setState(() {
+                              _viewFuture = methods.findViewLog(widget.comicId);
+                            }),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(
+                              context.l10n.tr(
+                                '阅读记录加载失败，重试',
+                                en: 'Retry reading history',
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          );
+                        }
                         final ready =
                             album != null &&
                             snapshot.connectionState == ConnectionState.done;

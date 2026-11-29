@@ -120,15 +120,16 @@ class Methods {
     bool includeListingDate = true,
   }) async {
     final cacheKey = "$id|$ignoreViewLog|$includeListingDate";
-    final rsp = await _albumCache.load(
-      cacheKey,
-      () => _invoke("album", {
+    Future<String> fetch() => _invoke("album", {
         "id": id,
         "ignore_view_log": ignoreViewLog,
         if (!includeListingDate) "include_listing_date": false,
-      }),
-      allowStaleOnError: true,
-    );
+      });
+    // A real visit updates backend history and clears deletion tombstones.
+    // Only callers which explicitly opt out of history may reuse cached data.
+    final rsp = ignoreViewLog
+        ? await _albumCache.load(cacheKey, fetch, allowStaleOnError: true)
+        : await fetch();
     return decodeEntityResponse(rsp, "album", AlbumResponse.fromJson);
   }
 
@@ -243,7 +244,10 @@ class Methods {
     _clearResponseCaches();
   }
 
-  Future<String> jm3x4Cover(int comicId) {
+  Future<String> jm3x4Cover(int comicId, {bool forceRefresh = false}) {
+    if (forceRefresh) {
+      _coverCache.removeWhere((key) => key == '3x4|$comicId');
+    }
     return _coverCache.load(
       "3x4|$comicId",
       () => _invoke("jm_3x4_cover", comicId),
@@ -251,7 +255,10 @@ class Methods {
     );
   }
 
-  Future<String> jmSquareCover(int comicId) {
+  Future<String> jmSquareCover(int comicId, {bool forceRefresh = false}) {
+    if (forceRefresh) {
+      _coverCache.removeWhere((key) => key == 'square|$comicId');
+    }
     return _coverCache.load(
       "square|$comicId",
       () => _invoke("jm_square_cover", comicId),
@@ -850,32 +857,24 @@ class Methods {
   }
 
   Future<String> getProServerName() async {
-    try {
-      final name = await _invoke("get_pro_server_name", "");
-      if (name == "HK" || name == "US") {
-        return name;
-      }
-    } catch (e, s) {
-      debugPrient(
-        "get_pro_server_name fallback HK: ${e.runtimeType}/${s.runtimeType}",
-      );
-    }
-    return "HK";
+    final name = await _invoke("get_pro_server_name", "");
+    return name.isEmpty ? "HK" : name;
   }
 
-  Future setProServerName(String serverName) async {
-    try {
-      return await _invoke("set_pro_server_name", serverName);
-    } catch (e, s) {
-      debugPrient(
-        "set_pro_server_name ignored: ${e.runtimeType}/${s.runtimeType}",
-      );
-      return "";
-    }
+  Future setProServerName(String serverName) {
+    return _invoke("set_pro_server_name", serverName);
   }
 
-  Future<bool> verifyAuthentication() async {
-    return await _transport.invokePlatform("verifyAuthentication");
+  Future<bool> verifyAuthentication({
+    String title = 'Verify identity',
+    String description = 'Please verify your identity',
+    String cancelLabel = 'Cancel',
+  }) async {
+    return await _transport.invokePlatform("verifyAuthentication", {
+      'title': title,
+      'description': description,
+      'cancelLabel': cancelLabel,
+    });
   }
 
   Future<String> daily(int uid) {

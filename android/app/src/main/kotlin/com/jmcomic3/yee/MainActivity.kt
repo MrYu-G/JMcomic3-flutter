@@ -29,14 +29,30 @@ import java.util.concurrent.LinkedBlockingQueue
 import android.hardware.biometrics.BiometricPrompt
 import java.util.concurrent.TimeUnit
 import android.os.CancellationSignal
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
+
+    private var updateInstaller: UpdateInstaller? = null
+    private var activeAuthentication: AuthenticationRequest? = null
+    @Volatile private var engineActive = false
+
+    private class AuthenticationRequest {
+        val results = LinkedBlockingQueue<Boolean>(1)
+        val completed = AtomicBoolean(false)
+        val cancellation = CancellationSignal()
+
+        fun complete(value: Boolean) {
+            if (completed.compareAndSet(false, true)) results.offer(value)
+        }
+    }
 
     private val uiThreadHandler = Handler(Looper.getMainLooper())
     private val pool =
         Executors.newCachedThreadPool { runnable -> Thread(runnable).also { it.isDaemon = true } }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        engineActive = true
         // 初始化
         Jni.init(context.filesDir.absolutePath)
         // channel
@@ -46,8 +62,35 @@ class MainActivity : FlutterActivity() {
         //
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "volume_button")
             .setStreamHandler(volumeStreamHandler)
+        updateInstaller = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
         // super
         super.configureFlutterEngine(flutterEngine)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (updateInstaller?.onActivityResult(requestCode) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        engineActive = false
+        cancelAuthentication()
+        updateInstaller?.dispose()
+        updateInstaller = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onDestroy() {
+        engineActive = false
+        cancelAuthentication()
+        super.onDestroy()
+    }
+
+    private fun cancelAuthentication() {
+        val request = activeAuthentication ?: return
+        activeAuthentication = null
+        request.complete(false)
+        request.cancellation.cancel()
     }
 
     private fun methods(call: MethodCall, result: MethodChannel.Result) {
@@ -69,7 +112,7 @@ class MainActivity : FlutterActivity() {
                     call.arguments<String>() ?: throw Exception("need arg"),
                 )
                 "picturesDir" -> picturesDir().absolutePath
-                "verifyAuthentication" -> auth()
+                "verifyAuthentication" -> auth(call)
                 else -> notImplementedToken
             }
         }
@@ -139,7 +182,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun saveImageFileToGallery(path: String) {
-        BitmapFactory.decodeFile(path)?.let { bitmap ->
+        val bitmap = BitmapFactory.decodeFile(path)
+            ?: throw java.io.IOException("Unable to decode image")
+        var inserted: android.net.Uri? = null
+        try {
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, System.currentTimeMillis().toString())
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
@@ -148,17 +194,35 @@ class MainActivity : FlutterActivity() {
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
             }
-            contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                ?.let { uri ->
-                    contentResolver.openOutputStream(uri)?.use { fos ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, fos)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { //this one
-                        contentValues.clear()
-                        contentValues.put(MediaStore.Video.Media.IS_PENDING, 0)
-                        contentResolver.update(uri, contentValues, null, null)
-                    }
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw java.io.IOException("Unable to create gallery entry")
+            inserted = uri
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw java.io.IOException("Unable to open gallery output")
+            output.use {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)) {
+                    throw java.io.IOException("Unable to encode gallery image")
                 }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                contentValues.clear()
+                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                if (contentResolver.update(uri, contentValues, null, null) != 1) {
+                    throw java.io.IOException("Unable to publish gallery image")
+                }
+            }
+        } catch (error: Exception) {
+            // Failed writes must not leave an empty or permanently pending row.
+            inserted?.let { uri ->
+                try {
+                    contentResolver.delete(uri, null, null)
+                } catch (cleanup: Exception) {
+                    error.addSuppressed(cleanup)
+                }
+            }
+            throw error
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -270,55 +334,54 @@ class MainActivity : FlutterActivity() {
 
     private fun androidMkdirs(path: String) {
         val dir = File(path)
-        if (!dir.exists()) {
-            dir.mkdirs()
+        if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+            throw java.io.IOException("Unable to create export directory")
         }
     }
-    private fun auth(): Boolean {
-        var queue = LinkedBlockingQueue<Boolean>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            var mBiometricPrompt = BiometricPrompt.Builder(this)
-                .setTitle("验证身份")
-                .setDescription("需要验证您的身份")
-                .setNegativeButton(
-                    "取消", mainExecutor
-                ) { _, _ -> queue.add(false) }
-                .build()
-
-
-            var mCancellationSignal = CancellationSignal()
-            mCancellationSignal.setOnCancelListener {
-                queue.add(false)
+    private fun auth(call: MethodCall): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        val request = AuthenticationRequest()
+        uiThreadHandler.post {
+            if (request.completed.get()) return@post
+            if (!engineActive || isFinishing || isDestroyed || activeAuthentication != null) {
+                request.complete(false)
+                return@post
             }
+            activeAuthentication = request
+            request.cancellation.setOnCancelListener { request.complete(false) }
+            try {
+                val prompt = BiometricPrompt.Builder(this)
+                    .setTitle(call.argument<String>("title")?.takeIf { it.isNotBlank() } ?: "Verify identity")
+                    .setDescription(call.argument<String>("description") ?: "Please verify your identity")
+                    .setNegativeButton(
+                        call.argument<String>("cancelLabel")?.takeIf { it.isNotBlank() } ?: "Cancel",
+                        mainExecutor
+                    ) { _, _ -> request.complete(false) }
+                    .build()
+                val callback = object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        request.complete(false)
+                    }
 
-            var mAuthenticationCallback = object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                    super.onAuthenticationError(errorCode, errString)
-                    queue.add(false)
+                    // A nonmatching attempt is not terminal: Android keeps the
+                    // prompt open and may subsequently report success.
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                        request.complete(true)
+                    }
                 }
-
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    queue.add(false)
-                }
-
-                override fun onAuthenticationSucceeded(result1: BiometricPrompt.AuthenticationResult?) {
-                    super.onAuthenticationSucceeded(result1)
-                    queue.add(true)
-                }
+                prompt.authenticate(request.cancellation, mainExecutor, callback)
+            } catch (_: Exception) {
+                request.complete(false)
             }
-
-            mBiometricPrompt.authenticate(
-                mCancellationSignal,
-                mainExecutor,
-                mAuthenticationCallback
-            )
-
-        } else {
-            queue.add(false)
         }
-
-        return queue.poll(5, TimeUnit.MINUTES) ?: false
+        try {
+            return request.results.poll(5, TimeUnit.MINUTES) ?: false
+        } finally {
+            request.complete(false)
+            uiThreadHandler.post {
+                if (activeAuthentication === request) cancelAuthentication()
+            }
+        }
     }
 
 }

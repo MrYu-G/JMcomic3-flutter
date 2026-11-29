@@ -3,7 +3,7 @@ description: jmcomic3 comic browser
 
 publish_to: 'none'
 
-version: 1.7.45+74
+version: 1.8.0+129
 
 environment:
   sdk: ">=3.14.0 <4.0.0"
@@ -15,7 +15,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   permission_handler: ^13.0.2
-  flutter_styled_toast: ^2.3.0
   photo_view: ^0.15.0
   event: ^3.1.0
   modal_bottom_sheet: ^3.0.0

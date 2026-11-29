@@ -1331,19 +1331,54 @@ class DownloadCreateChapter {
     required this.id,
     required this.name,
     required this.sort,
+    this.dlStatus,
+    this.dlDownloadedImages,
+    this.dlTotalImages,
   });
 
   late final int id;
   late final String name;
   late final String sort;
+  // Read-only detail status. Older backends/backups omit it; unknown stays null.
+  late final int? dlStatus;
+  late final int? dlDownloadedImages;
+  late final int? dlTotalImages;
+
+  /// Progress requires both counts and a known total, including on paused tasks.
+  double? get dlProgress {
+    final downloaded = dlDownloadedImages;
+    final total = dlTotalImages;
+    if (downloaded == null || downloaded < 0 || total == null || total <= 0) {
+      return null;
+    }
+    return (downloaded / total).clamp(0.0, 1.0);
+  }
 
   DownloadCreateChapter.fromJson(Map<String, dynamic> json) {
     id = _toInt(json['id']);
     name = "${json['name'] ?? ''}";
     sort = "${json['sort'] ?? ''}";
+    final status = int.tryParse('${json['dl_status']}');
+    dlStatus = status != null && status >= 0 && status <= 4 ? status : null;
+    dlDownloadedImages = _parseImageCount(json['downloaded_images']);
+    dlTotalImages = _parseImageCount(json['total_images']);
+  }
+
+  static int? _parseImageCount(dynamic value) {
+    int? count;
+    if (value is int) {
+      count = value;
+    } else if (value is num && value.isFinite) {
+      final integer = value.toInt();
+      if (integer == value) count = integer;
+    } else if (value is String) {
+      count = int.tryParse(value.trim());
+    }
+    return count != null && count >= 0 ? count : null;
   }
 
   Map<String, dynamic> toJson() {
+    // Progress belongs to the backend, not create requests or backup manifests.
     final _data = <String, dynamic>{};
     _data['id'] = id;
     _data['name'] = name;

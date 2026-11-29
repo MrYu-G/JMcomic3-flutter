@@ -48,6 +48,28 @@ Export selection is shared by completed and unfinished downloads. Keep their
 distinct format execution paths: unfinished exports can include partial data,
 while completed exports retain their existing format and rename behavior.
 
+Download chapter selection reads optional per-chapter `dl_status`,
+`downloaded_images` and `total_images` from
+`download_by_id`. An existing chapter without status is already added, not assumed
+complete. Creation/export serialization omits these presentation fields. The page
+rechecks existing tasks before creation and immediately marks accepted chapters
+queued; failed requests retain selection. Pending chapter progress refreshes every
+two seconds while the route and app are visible, stops on errors until retry, and
+ignores reads predating a new submission. Counts come from stored image metadata;
+unknown counts show an empty track, never fabricated progress. Selection uses a
+background/accent and accessibility semantics instead of checkboxes. Compact
+layouts combine the selected count with the action; wide layouts use two columns
+and a bounded action. Large text switches back to one column.
+Shared feedback uses the root navigator
+overlay so modal barriers cannot hide completion and error messages.
+
+Android update installation uses `basic/android_update_installer.dart` and the
+runner's `UpdateInstaller.kt`. Permission is requested only after the user selects
+Install for a verified APK. A narrow FileProvider exposes a staged, rehashed cache
+copy to the system installer; the download dialog owns only its original temporary
+file. Windows retains ZIP saving. Neither flow claims that opening an installer
+means installation has completed.
+
 ## Backend and packaging boundaries
 
 Backend `rust/README.md` documents the router and private domain modules. Default
