@@ -69,3 +69,21 @@ flutter test --no-pub integration_test/comic_detail_layout_test.dart -d windows
 追加 `--dart-define=DETAIL_CAPTURE_DIR=<仓库绝对路径>/build/checks/detail-loading/native`
 可保存检查点截图。紧凑/宽屏和中英文状态由测试设置；Windows 截图不代替 Android
 设备、系统栏或真实服务验收。截图仅保存在本地输出目录。
+
+## Windows 下载选章、通知与更新回归
+
+`download_selection_layout_test.dart` 复用下载选章、API 通知与更新界面的控件回归，
+检查重复提交、失败重试、真实进度与完成状态、后台/遮挡时停止刷新、过期响应竞争，
+以及无复选框选择、固定操作区、弹窗上层反馈和安装授权状态。
+后端与 Android 安装桥接均使用合成夹具，不访问个人数据或在线服务。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/download_selection_layout_test.dart -d windows
+```
+
+追加 `--dart-define=DOWNLOAD_CAPTURE_DIR=<仓库绝对路径>/build/checks/download-feedback/native`
+可保存实际引擎的截图。用例覆盖 320/390 紧凑宽度、700 中等宽度、1100 宽屏、暗色、中英文、
+大字体和滚动后的固定操作；
+Windows 中的安装权限状态是模拟响应，仍需在 Android 设备上验证系统授权页、拒绝后
+重试与安装器交接。APK 仅在用户点击安装后请求权限，已有许可时直接打开系统安装器。

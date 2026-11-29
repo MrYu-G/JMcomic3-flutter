@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.8.0+129 — 2026-11-29
+
 - Make large-text download layout checks wait for lazy chapter rows to render before comparing positions.
 
 - Keep card layout regression fixtures localized so translated publication and update labels remain covered.
@@ -103,6 +105,14 @@
 - Password verification and setup now prevent duplicate submissions and handle navigation and storage failures safely.
 
 - Cancelling manual CDN entry now preserves the routing chooser and saved host.
+
+- 修复 API 分流拉取结果被弹窗遮罩挡住的问题，统一通知为顶层气泡并避免重复拉取。
+- 重做下载选章页：对齐章节列表，固定底部选择与下载操作，适配宽屏、暗色和大字体。
+  明确显示已下载、排队、暂停和失败状态；提交前核对已有任务，开始下载后提示并更新选择。
+- 下载选章使用纯绿色对勾标记完成，原主题色向下箭头配绿灰进度环显示实时图片进度。
+  移除复选框，以背景和侧边色条表示选择；手机使用紧凑单列与合并计数按钮，桌面保留双列和独立计数。
+- Android 更新安装包校验通过后可直接安装，按需请求安装来源权限并打开系统安装器；
+  拒绝授权后可重试，保留保存安装包功能。
 
 ## v1.7.45+74 — 2026-11-24
 

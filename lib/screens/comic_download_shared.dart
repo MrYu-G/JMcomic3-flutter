@@ -1,23 +1,11 @@
 import 'package:jmcomic3/basic/entities.dart';
 
-enum DownloadChapterVisualState {
-  tasked,
-  selected,
-  idle,
-}
-
 /// 单本漫画没有 series 时，下载页仍要提供一个可选章节，和旧页面行为保持一致。
 List<Series> downloadSeriesForAlbum(AlbumResponse album) {
   if (album.series.isNotEmpty) {
     return album.series;
   }
-  return [
-    Series(
-      id: album.id,
-      name: album.name,
-      sort: "1",
-    ),
-  ];
+  return [Series(id: album.id, name: album.name, sort: "1")];
 }
 
 /// 下载章节页会在每个按钮渲染、全选和提交时频繁判断章节 ID。
@@ -49,22 +37,6 @@ void toggleSelectedDownloadChapterId(
   }
 }
 
-/// 下载章节按钮有三种展示状态：已下载、已选中、未选中。
-/// 页面层会在一次构建里复用这个状态，避免同一按钮重复判断多个 Set。
-DownloadChapterVisualState downloadChapterVisualState(
-  Set<int> taskedChapterIds,
-  Set<int> selectedChapterIds,
-  int chapterId,
-) {
-  if (taskedChapterIds.contains(chapterId)) {
-    return DownloadChapterVisualState.tasked;
-  }
-  if (selectedChapterIds.contains(chapterId)) {
-    return DownloadChapterVisualState.selected;
-  }
-  return DownloadChapterVisualState.idle;
-}
-
 /// 提交给后端时按页面章节顺序组装，避免用户点击顺序影响下载任务的阅读顺序。
 List<DownloadCreateChapter> selectedDownloadChapters(
   Iterable<Series> series,
@@ -73,11 +45,13 @@ List<DownloadCreateChapter> selectedDownloadChapters(
   final chapters = <DownloadCreateChapter>[];
   for (final chapter in series) {
     if (selectedChapterIds.contains(chapter.id)) {
-      chapters.add(DownloadCreateChapter(
-        id: chapter.id,
-        name: chapter.name,
-        sort: chapter.sort,
-      ));
+      chapters.add(
+        DownloadCreateChapter(
+          id: chapter.id,
+          name: chapter.name,
+          sort: chapter.sort,
+        ),
+      );
     }
   }
   return chapters;

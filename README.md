@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The stable release is **v1.7.45+74**.
+and local release tools. The stable release is **v1.8.0+129**.
 
 ## Download and Install
 
@@ -23,10 +23,10 @@ Get locally built packages from
 
 - **Windows.** Keep the executable, DLLs, and `data` directory together. The
   executable is not code signed; some systems require the Visual C++ runtime.
-- **Android.** v1.7.43+72 uses a new signing key and cannot be installed over
-  v1.7.26+55 or earlier. Back up your data first (export downloads or WebDAV
-  sync), uninstall the old version, then install this one.
-- **Platforms.** The released and verified targets are **Android ARM64/ARM32
+- **Android.** This release retains the signing identity used since v1.7.43+72.
+  It can update v1.7.43+72 and v1.7.45+74 in place when using the same APK variant.
+  v1.7.26+55 and earlier require a data backup, uninstall, and fresh installation.
+- **Platforms.** The release targets are **Android ARM64/ARM32
   and Windows x64**. Other platforms are not part of this release.
 
 ## Features
@@ -40,26 +40,35 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Upcoming Improvements
+### Version 1.8.0
 
-The current source includes a trusted updater, configurable reader preloading,
-session recovery, folder fixes, and redesigned import/cache controls. These
-changes are under validation and are not included in the stable package above.
+This release adds clearer download selection and progress, notifications above
+modal dialogs, Android installation-permission handling, and fixes for account,
+download, offline import, image-save and WebDAV failures.
 
 - Updates use the official GitHub repository directly. Full notes appear on the
   home notification and About page; downloaded packages must pass size and
-  SHA-256 checks before they can be saved. Open the saved APK or extract the
-  complete Windows ZIP to install it.
+  SHA-256 checks before they can be saved or installed. On Android, Install
+  requests permission to install from this app when needed, then opens the system
+  installer. Windows packages are saved as a ZIP to extract after exiting the app.
 - Reader settings independently select preload count (off, 1, 2, 4, or 6 pages)
   and direction (forward, backward, or both). The default is two pages in each
   direction. Reader images are temporary; downloads remain available offline.
 - Download settings apply the chosen directory to new tasks. The download page
   shows the effective path; long-press or right-click a task to pause or resume.
   Existing tasks retain their original location.
+- Chapter selection uses plain green completion checks and live progress rings,
+  with compact mobile controls and a spacious desktop layout. It excludes existing
+  tasks, and confirms new downloads with a visible notification. API refresh
+  notifications remain visible above open dialogs.
 - Image-cache settings show UTC calendar dates, file counts, and storage usage.
   Select dates or select all to clear cached images while retaining downloads.
 - Compact profile, library, update, and reader controls reduce excess spacing,
   use action-specific icons, and retain large-text wrapping and 48-pixel targets.
+
+Android packages are built and checked for version, signature, ABI and native
+content. Device runtime acceptance was not performed for this release; details
+and Windows verification results are recorded in `build-info.json`.
 
 ## Development and Maintenance
 
