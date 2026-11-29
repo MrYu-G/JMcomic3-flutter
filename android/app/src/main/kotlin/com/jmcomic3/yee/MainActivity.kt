@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
 
+    private var updateInstaller: UpdateInstaller? = null
     private var activeAuthentication: AuthenticationRequest? = null
     @Volatile private var engineActive = false
 
@@ -61,13 +62,21 @@ class MainActivity : FlutterActivity() {
         //
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "volume_button")
             .setStreamHandler(volumeStreamHandler)
+        updateInstaller = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
         // super
         super.configureFlutterEngine(flutterEngine)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (updateInstaller?.onActivityResult(requestCode) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         engineActive = false
         cancelAuthentication()
+        updateInstaller?.dispose()
+        updateInstaller = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
