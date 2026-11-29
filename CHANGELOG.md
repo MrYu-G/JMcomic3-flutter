@@ -1,5 +1,119 @@
 # 更新记录
 
+## Unreleased
+
+## v1.8.0+129 — 2026-11-29
+
+- Make large-text download layout checks wait for lazy chapter rows to render before comparing positions.
+
+- Keep card layout regression fixtures localized so translated publication and update labels remain covered.
+
+- Report image-save permission and file failures with localized feedback; safely handle cancelled pickers and closed previews.
+
+- Make support and access-key screens retryable, localized and safe when requests finish after navigation.
+
+- Reject malformed login responses before saving credentials or publishing signed-in account state.
+
+- Preserve existing pictures by atomically choosing unused filenames for repeated and concurrent saves.
+
+- Clear account state reliably when leaving Settings during logout; prevent repeated requests and allow retry after failure.
+
+- Translate comic card publication and update labels into the selected app language.
+
+- Reject unreadable image payloads and failed page transforms before marking downloads complete.
+
+- Restore clear disabled and selected color states for buttons and selection controls.
+
+- Restore validated page files from ZIP download backups for offline reading.
+
+- Record repeated comic visits and restore deleted history when reopening cached details.
+
+- Use the app language for Android biometric prompt labels.
+
+- Synchronize release-draft package filenames when updating the project version.
+
+- Refresh daily sign-in state when the local day or account changes and ignore stale results.
+
+- Keep Android biometric verification pending after a nonmatching attempt and cancel prompts on timeout or teardown.
+
+- Resolve Windows portable storage beside the executable regardless of shortcut working directory.
+
+- Avoid recursively locking stored settings when WebDAV reconciles AVIF downloads.
+
+- Reconnect each Windows console stream only after its reopen succeeds.
+
+- Pass Windows application storage paths to Rust as validated UTF-8.
+
+- Report Android gallery write failures and clean up incomplete MediaStore entries.
+
+- Show comment likes as a count and preserve the row action for opening replies.
+
+- Keep desktop app-lock credentials local during WebDAV sync and sanitize legacy remote snapshots.
+
+- Reconcile synced download completion against image files actually present on this device.
+
+- Report Android export-directory creation failures instead of returning success.
+
+- Refresh posted replies and their parent discussion, with a separate retry if refresh fails.
+
+- Resolve Android Rust staging directories before entering the backend crate.
+
+- Keep environment probe output separate from its Boolean result so failed tools cannot pass validation.
+
+- Keep downloads incomplete until every selected chapter has image metadata.
+
+- Show a reading-history retry action instead of silently starting at page one after a history read failure.
+
+- Refresh offline chapters and reading history after returning from a reader or online detail page.
+
+- Retry empty download metadata while preserving a concurrent successful metadata response.
+
+- Bypass both cover caches on an explicit retry so missing local covers can be fetched again.
+
+- Ignore comment UI completions after leaving the comment or reply screen.
+
+- Prevent parallel unfinished-download exports while the folder picker is open.
+
+- Reserve batch exports before confirmation to prevent duplicate exports and preserve the submitted selection.
+
+- Ignore authentication-setting UI completions after the settings control is disposed.
+
+- Prevent duplicate category saves and preserve the previous order after a failed save.
+
+- Hide proxy credentials in settings summaries and mask the proxy editor.
+
+- Finish every duplicate image row for one download job so completed tasks leave the queue.
+
+- Requests and authentication recovery remain bound to their initiating account; stale responses cannot restore logout cookies or act as a new account.
+
+- Search history deletion refreshes mounted panels and handles late failures safely.
+
+- History deletion handles storage failures and ignores updates after leaving the screen.
+
+- Manual WebDAV synchronization ignores feedback after its settings screen is closed.
+
+- Cancelling manual API entry preserves the routing chooser without an asynchronous type error.
+
+- WebDAV settings conceal stored passwords in both the summary and editor.
+
+- Application passwords are concealed by default with explicit localized visibility controls.
+
+- WebDAV merge preserves remote data and cached snapshots when reads fail or return malformed data.
+
+- Image downloads send session cookies only to trusted HTTPS origins and strip them across redirects.
+
+- Password verification and setup now prevent duplicate submissions and handle navigation and storage failures safely.
+
+- Cancelling manual CDN entry now preserves the routing chooser and saved host.
+
+- 修复 API 分流拉取结果被弹窗遮罩挡住的问题，统一通知为顶层气泡并避免重复拉取。
+- 重做下载选章页：对齐章节列表，固定底部选择与下载操作，适配宽屏、暗色和大字体。
+  明确显示已下载、排队、暂停和失败状态；提交前核对已有任务，开始下载后提示并更新选择。
+- 下载选章使用纯绿色对勾标记完成，原主题色向下箭头配绿灰进度环显示实时图片进度。
+  移除复选框，以背景和侧边色条表示选择；手机使用紧凑单列与合并计数按钮，桌面保留双列和独立计数。
+- Android 更新安装包校验通过后可直接安装，按需请求安装来源权限并打开系统安装器；
+  拒绝授权后可重试，保留保存安装包功能。
+
 ## v1.7.45+74 — 2026-11-24
 
 - 漫画详情进入后立即显示封面、已有标题、分页与操作区，加载失败时保留页面框架并可重试。

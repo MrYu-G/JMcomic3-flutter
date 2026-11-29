@@ -41,12 +41,15 @@ class _ViewLogScreenState extends State<ViewLogScreen> {
                 title: l10n.clearAllHistory,
               );
               if (l10n.yes == choose) {
-                await methods.clearViewLog();
-                Navigator.of(context).pushReplacement(MaterialPageRoute(
-                  builder: (BuildContext context) {
-                    return const ViewLogScreen();
-                  },
-                ));
+                try {
+                  await methods.clearViewLog();
+                  if (!mounted) return;
+                  setState(() => key = "HISTORY::${Random().nextInt(100000)}");
+                } catch (error) {
+                  if (context.mounted) {
+                    defaultToast(context, l10n.tr('清除失败', en: 'Clear failed'));
+                  }
+                }
               }
             },
             icon: const Icon(Icons.auto_delete),
@@ -69,10 +72,17 @@ class _ViewLogScreenState extends State<ViewLogScreen> {
             l10n.deleteViewHistory,
             (ComicBasic comic) async {
               defaultToast(context, l10n.deletingComic(comic.name));
-              await methods.deleteViewLogByComicId(comic.id);
-              setState(() {
-                key = "HISTORY::" + Random().nextInt(100000).toString();
-              });
+              try {
+                await methods.deleteViewLogByComicId(comic.id);
+                if (!mounted) return;
+                setState(() {
+                  key = "HISTORY::" + Random().nextInt(100000).toString();
+                });
+              } catch (error) {
+                if (context.mounted) {
+                  defaultToast(context, l10n.tr('删除失败', en: 'Delete failed'));
+                }
+              }
             },
           ),
         ],

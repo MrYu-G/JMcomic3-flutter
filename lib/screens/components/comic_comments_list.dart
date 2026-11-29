@@ -49,6 +49,21 @@ class _ComicCommentsListState extends State<ComicCommentsList> {
     return response;
   }
 
+  Future<Comment?> _reloadComment(int cid, int page) async {
+    // Reload the originating page with its discussion/user filters intact.
+    final response =
+        await methods.forum(widget.mode, widget.aid, widget.uid, page);
+    if (mounted && _page == page) {
+      setState(() {
+        _future = Future.value(response);
+      });
+    }
+    for (final comment in response.list) {
+      if (comment.CID == cid) return comment;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     _future = _loadPage();
@@ -68,6 +83,7 @@ class _ComicCommentsListState extends State<ComicCommentsList> {
         BuildContext context,
         AsyncSnapshot<CommentPage> snapshot,
       ) {
+        final page = _page;
         return Column(
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,6 +95,7 @@ class _ComicCommentsListState extends State<ComicCommentsList> {
                   true,
                   widget.mode,
                   widget.gotoComic,
+                  reloadComment: () => _reloadComment(e.CID, page),
                 )),
             _buildNextPage(),
             ...widget.aid != null
@@ -88,6 +105,7 @@ class _ComicCommentsListState extends State<ComicCommentsList> {
                       null,
                       widget.aid!,
                       () {
+                        if (!mounted) return;
                         setState(() {
                           _future = _loadPage();
                         });
@@ -147,20 +165,22 @@ Widget _buildComment(
   Comment comment,
   bool jumpList,
   String? mode,
-  bool gotoComic,
-) {
+  bool gotoComic, {
+  Future<Comment?> Function()? reloadComment,
+}) {
   return InkWell(
     onTap: () {
       if (!jumpList) {
         return;
       }
-      if (comment.AID != null) {
+      if (comment.AID != null && reloadComment != null) {
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (context) => _CommentChildrenScreen(
               aid: comment.AID!,
               mode: mode,
               comment: comment,
+              reloadComment: reloadComment,
             ),
           ),
         );
@@ -179,36 +199,41 @@ Widget _buildPostComment(
     BuildContext context, int? parentId, int aid, Function? f) {
   return InkWell(
     onTap: () async {
+      final l10n = context.l10n;
       if (!await ensureJwtAccess(
         context,
-        feature: context.l10n.tr("发表评论", en: "Post comment"),
+        feature: l10n.tr("发表评论", en: "Post comment"),
       )) {
         return;
       }
+      if (!context.mounted) return;
       String? text = await displayTextInputDialog(
         context,
-        title: context.l10n.tr('请输入评论内容', en: 'Enter your comment'),
+        title: l10n.tr('请输入评论内容', en: 'Enter your comment'),
       );
+      if (!context.mounted) return;
       if (text != null && text.isNotEmpty) {
         try {
           final data = await (parentId == null
               ? methods.comment(aid, text)
               : methods.childComment(aid, text, parentId));
+          if (!context.mounted) return;
           if (!data.isSuccess) {
             defaultToast(
               context,
               data.msg.isNotEmpty
                   ? data.msg
-                  : context.l10n.tr("评论失败", en: "Comment failed"),
+                  : l10n.tr("评论失败", en: "Comment failed"),
             );
           } else {
             defaultToast(
-                context, context.l10n.tr("评论成功", en: "Comment posted"));
+                context, l10n.tr("评论成功", en: "Comment posted"));
             f?.call();
           }
         } catch (e, st) {
           debugPrient("$e\n$st");
-          defaultToast(context, context.l10n.tr("评论失败", en: "Comment failed"));
+          if (!context.mounted) return;
+          defaultToast(context, l10n.tr("评论失败", en: "Comment failed"));
         }
       }
     },
@@ -235,7 +260,7 @@ Widget _buildPostComment(
   );
 }
 
-class _ComicCommentItem extends StatefulWidget {
+class _ComicCommentItem extends StatelessWidget {
   // 清除缓存使用mode和aid
   final String? mode;
   final int? aid;
@@ -250,19 +275,11 @@ class _ComicCommentItem extends StatefulWidget {
   });
 
   @override
-  State<StatefulWidget> createState() => _ComicCommentItemState();
-}
-
-class _ComicCommentItemState extends State<_ComicCommentItem> {
-  var likeLoading = false;
-
-  @override
   Widget build(BuildContext context) {
     final contentFontSize = (Theme.of(context).textTheme.bodyMedium?.fontSize ??
             14) +
         currentFontSizeAdjust(FontSizeAdjustType.fontSizeAdjustCommentContent);
 
-    var comment = widget.comment;
     var theme = Theme.of(context);
     var nameStyle = const TextStyle(fontWeight: FontWeight.w500);
     var levelStyle = TextStyle(
@@ -355,12 +372,6 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                   : const TextSpan(),
                               WidgetSpan(child: Container(width: 12)),
                               WidgetSpan(
-                                  child: GestureDetector(
-                                onTap: () async {
-                                  setState(() {
-                                    likeLoading = true;
-                                  });
-                                },
                                 child: Text.rich(
                                   TextSpan(style: levelStyle, children: [
                                     WidgetSpan(
@@ -378,7 +389,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                     ),
                                   ]),
                                 ),
-                              )),
+                              ),
                             ],
                           )),
                         ],
@@ -431,7 +442,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                     ),
                   ),
                 ),
-                ...widget.gotoComic
+                ...gotoComic
                     ? [
                         Container(height: 8),
                         GestureDetector(
@@ -501,11 +512,13 @@ class _CommentChildrenScreen extends StatefulWidget {
   final String? mode;
   final int aid;
   final Comment comment;
+  final Future<Comment?> Function() reloadComment;
 
   const _CommentChildrenScreen({
     required this.mode,
     required this.aid,
     required this.comment,
+    required this.reloadComment,
     Key? key,
   }) : super(key: key);
 
@@ -514,6 +527,31 @@ class _CommentChildrenScreen extends StatefulWidget {
 }
 
 class _CommentChildrenScreenState extends State<_CommentChildrenScreen> {
+  late Comment _comment = widget.comment;
+  bool _refreshing = false;
+  bool _refreshFailed = false;
+
+  Future<void> _refreshReplies() async {
+    if (!mounted || _refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _refreshFailed = false;
+    });
+    try {
+      final comment = await widget.reloadComment();
+      if (!mounted) return;
+      setState(() {
+        if (comment != null) _comment = comment;
+        _refreshFailed = comment == null;
+      });
+    } catch (e, st) {
+      debugPrient("$e\n$st");
+      if (mounted) setState(() => _refreshFailed = true);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -523,30 +561,57 @@ class _CommentChildrenScreenState extends State<_CommentChildrenScreen> {
           _ComicCommentItem(
             mode: widget.mode,
             aid: widget.aid,
-            comment: widget.comment,
+            comment: _comment,
             gotoComic: false,
           ),
           const Divider(),
           Expanded(
             child: ListView(
               children: [
-                ...widget.comment.replys.map((e) => _buildComment(
+                ..._comment.replys.map((e) => _buildComment(
                       context,
                       e,
                       false,
                       widget.mode,
                       false,
                     )),
-                _buildPostComment(
-                  context,
-                  widget.comment.CID,
-                  widget.aid,
-                  () {
-                    // setState(() {
-                    //   _future = _loadPage();
-                    // });
-                  },
-                ),
+                if (_refreshing)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 12),
+                        Text(context.l10n.tr('正在刷新回复…',
+                            en: 'Refreshing replies…')),
+                      ],
+                    ),
+                  ),
+                if (_refreshFailed)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Text(
+                          context.l10n.tr('回复已发表，但暂时无法刷新回复列表。',
+                              en: 'Reply posted. Unable to refresh replies.'),
+                          textAlign: TextAlign.center,
+                        ),
+                        TextButton(
+                          onPressed: _refreshReplies,
+                          child: Text(context.l10n.tr('重试刷新',
+                              en: 'Retry refresh')),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (!_refreshing)
+                  _buildPostComment(
+                    context,
+                    _comment.CID,
+                    widget.aid,
+                    _refreshReplies,
+                  ),
               ],
             ),
           ),

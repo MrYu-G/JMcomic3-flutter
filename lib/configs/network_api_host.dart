@@ -3,6 +3,7 @@ import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/basic/log.dart';
 import 'package:jmcomic3/configs/network_host.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/components/feedback.dart';
 
 const _defaultApiHost = "www.cdngwc.club";
 // 动态域名拉取失败时使用内置移动端 API 候选，保持设置页和后端候选一致。
@@ -29,8 +30,10 @@ Future<void> initApiHost() async {
     // Keep local fallback list when backend list is unavailable.
   }
   final rawLoaded = await methods.loadApiHost();
-  final loaded =
-      normalizeApiHostCandidate(rawLoaded, fallback: _defaultApiHost);
+  final loaded = normalizeApiHostCandidate(
+    rawLoaded,
+    fallback: _defaultApiHost,
+  );
   _apiHost = loaded;
   _mergeApiList([_apiHost]);
   if (rawLoaded.trim() != _apiHost) {
@@ -44,10 +47,7 @@ String get currentApiHostName => (_apiHost);
 ///
 /// 前端先做一次归一化，可避免手动输入 `https://host/path` 后当前会话显示/测速
 /// 仍使用完整 URL；后端保存路径会再次清洗，形成双层防护。
-String normalizeApiHostCandidate(
-  Object? raw, {
-  String fallback = "",
-}) {
+String normalizeApiHostCandidate(Object? raw, {String fallback = ""}) {
   return normalizeNetworkHostCandidate(raw, fallback: fallback);
 }
 
@@ -56,75 +56,97 @@ void _mergeApiList(Iterable<String> items) {
 }
 
 Future<T?> chooseApiDialog<T>(BuildContext buildContext) async {
+  var refreshing = false;
   return await showDialog<T>(
     context: buildContext,
     builder: (BuildContext context) {
       return StatefulBuilder(
         builder:
             (BuildContext context, void Function(void Function()) setState) {
-          return SimpleDialog(
-            title: Text(context.l10n.tr("API分流", en: "API routing")),
-            children: [
-              ..._apiList.map(
-                (e) => SimpleDialogOption(
-                  child: ApiOptionRow(
-                    e,
-                    key: Key("API:$e"),
+              return SimpleDialog(
+                title: Text(context.l10n.tr("API分流", en: "API routing")),
+                children: [
+                  ..._apiList.map(
+                    (e) => SimpleDialogOption(
+                      child: ApiOptionRow(e, key: Key("API:$e")),
+                      onPressed: () {
+                        Navigator.of(context).pop(e);
+                      },
+                    ),
                   ),
-                  onPressed: () {
-                    Navigator.of(context).pop(e);
-                  },
-                ),
-              ),
-              SimpleDialogOption(
-                child: Text(context.l10n.tr("手动拉取", en: "Refresh list")),
-                onPressed: () async {
-                  try {
-                    final latest = await methods.refreshApiHostList();
-                    _mergeApiList(_fallbackApiHosts);
-                    _mergeApiList(latest);
-                    _mergeApiList([_apiHost]);
-                    if (!context.mounted) {
-                      return;
-                    }
-                    setState(() {});
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(context.l10n
-                            .tr("分流列表已更新", en: "Routing list updated")),
-                        duration: const Duration(seconds: 1),
-                      ),
-                    );
-                  } catch (e) {
-                    debugPrient("refreshApiHostList failed: $e");
-                    if (!context.mounted) {
-                      return;
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content:
-                            Text(context.l10n.tr("拉取失败", en: "Refresh failed")),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-              ),
-              SimpleDialogOption(
-                child: Text(context.l10n.tr("手动输入", en: "Manual input")),
-                onPressed: () async {
-                  Navigator.of(context).pop(await _manualInputApiHost(context));
-                },
-              ),
-              SimpleDialogOption(
-                child: Text(context.l10n.tr("取消", en: "Cancel")),
-                onPressed: () {
-                  Navigator.of(context).pop(null);
-                },
-              ),
-            ],
-          );
-        },
+                  SimpleDialogOption(
+                    onPressed: refreshing
+                        ? null
+                        : () async {
+                            setState(() => refreshing = true);
+                            try {
+                              final latest = await methods.refreshApiHostList();
+                              _mergeApiList(_fallbackApiHosts);
+                              _mergeApiList(latest);
+                              _mergeApiList([_apiHost]);
+                              if (!context.mounted) {
+                                return;
+                              }
+                              defaultToast(
+                                context,
+                                context.l10n.tr(
+                                  "分流列表已更新",
+                                  en: "Routing list updated",
+                                ),
+                              );
+                            } catch (e) {
+                              debugPrient("refreshApiHostList failed: $e");
+                              if (!context.mounted) {
+                                return;
+                              }
+                              defaultToast(
+                                context,
+                                context.l10n.tr("拉取失败", en: "Refresh failed"),
+                              );
+                            } finally {
+                              if (context.mounted) {
+                                setState(() => refreshing = false);
+                              }
+                            }
+                          },
+                    child: Row(
+                      children: [
+                        if (refreshing) ...[
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Flexible(
+                          child: Text(
+                            refreshing
+                                ? context.l10n.tr("拉取中…", en: "Refreshing…")
+                                : context.l10n.tr("手动拉取", en: "Refresh list"),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SimpleDialogOption(
+                    child: Text(context.l10n.tr("手动输入", en: "Manual input")),
+                    onPressed: () async {
+                      final host = await _manualInputApiHost(context);
+                      if (host != null && context.mounted) {
+                        Navigator.of(context).pop(host);
+                      }
+                    },
+                  ),
+                  SimpleDialogOption(
+                    child: Text(context.l10n.tr("取消", en: "Cancel")),
+                    onPressed: () {
+                      Navigator.of(context).pop(null);
+                    },
+                  ),
+                ],
+              );
+            },
       );
     },
   );
@@ -132,19 +154,18 @@ Future<T?> chooseApiDialog<T>(BuildContext buildContext) async {
 
 final TextEditingController _controller = TextEditingController();
 
-Future<String> _manualInputApiHost(BuildContext context) async {
+Future<String?> _manualInputApiHost(BuildContext context) async {
   _controller.text = _apiHost;
-  return await showDialog(
+  return await showDialog<String>(
     context: context,
     builder: (BuildContext context) {
       return AlertDialog(
         title: Text(
-            context.l10n.tr("手动输入API地址", en: "Enter API address manually")),
+          context.l10n.tr("手动输入API地址", en: "Enter API address manually"),
+        ),
         content: TextField(
           controller: _controller,
-          decoration: const InputDecoration(
-            hintText: "www.example.com",
-          ),
+          decoration: const InputDecoration(hintText: "www.example.com"),
         ),
         actions: [
           TextButton(
@@ -187,14 +208,20 @@ class _ApiOptionRowState extends State<ApiOptionRow> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(widget.value),
-        Expanded(child: Container()),
+        Expanded(
+          child: Tooltip(
+            message: widget.value,
+            child: Text(
+              widget.value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
         FutureBuilder(
           future: _feature,
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<int> snapshot,
-          ) {
+          builder: (BuildContext context, AsyncSnapshot<int> snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return PingStatus(
                 context.l10n.tr("测速中", en: "Testing"),
@@ -209,21 +236,12 @@ class _ApiOptionRowState extends State<ApiOptionRow> {
             }
             int ping = snapshot.requireData;
             if (ping <= 200) {
-              return PingStatus(
-                "${ping}ms",
-                Colors.green,
-              );
+              return PingStatus("${ping}ms", Colors.green);
             }
             if (ping <= 500) {
-              return PingStatus(
-                "${ping}ms",
-                Colors.yellow,
-              );
+              return PingStatus("${ping}ms", Colors.yellow);
             }
-            return PingStatus(
-              "${ping}ms",
-              Colors.orange,
-            );
+            return PingStatus("${ping}ms", Colors.orange);
           },
         ),
       ],
@@ -240,13 +258,9 @@ class PingStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          '\u2022',
-          style: TextStyle(
-            color: color,
-          ),
-        ),
+        Text('\u2022', style: TextStyle(color: color)),
         Text(" $title"),
       ],
     );

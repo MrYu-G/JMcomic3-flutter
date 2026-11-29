@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:jmcomic3/basic/android_update_installer.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/trusted_updates.dart';
@@ -104,10 +105,12 @@ class UpdateDownloadDialog extends StatefulWidget {
     required this.version,
     required this.asset,
     this.downloader,
+    this.installer,
   });
   final String version;
   final UpdateAsset asset;
   final UpdateDownloader? downloader;
+  final AndroidUpdateInstaller? installer;
 
   @override
   State<UpdateDownloadDialog> createState() => _UpdateDownloadDialogState();
@@ -119,8 +122,15 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
   File? _file;
   bool _failed = false;
   bool _saving = false;
+  bool _installing = false;
+  bool _installerOpened = false;
+  String? _installError;
   String? _savedPath;
   DateTime _lastProgress = DateTime.fromMillisecondsSinceEpoch(0);
+  late final _installer = widget.installer ?? const AndroidUpdateInstaller();
+  bool get _canInstall =>
+      _installer.supported && widget.asset.name.endsWith('.apk');
+  bool get _busy => _saving || _installing;
 
   @override
   void initState() {
@@ -159,7 +169,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
 
   Future<void> _save() async {
     final file = _file;
-    if (file == null) return;
+    if (file == null || _busy) return;
     setState(() => _saving = true);
     try {
       // Android uses the system document picker (SAF), which needs no broad
@@ -197,6 +207,43 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
     }
   }
 
+  Future<void> _install() async {
+    final file = _file;
+    if (file == null || _busy || !_canInstall) return;
+    setState(() {
+      _installing = true;
+      _installError = null;
+      _installerOpened = false;
+    });
+    try {
+      final allowed = await _installer.requestPermission();
+      if (!mounted) return;
+      if (!allowed) {
+        setState(() {
+          _installError = context.l10n.tr(
+            '尚未允许安装。请重试，并在系统设置中开启“允许来自此来源的应用”。',
+            en: 'Installation is not allowed yet. Try again and enable “Allow from this source” in Android settings.',
+          );
+        });
+        return;
+      }
+      await _installer.install(file, widget.asset.sha256Hex);
+      if (!mounted) return;
+      setState(() => _installerOpened = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _installError = context.l10n.tr(
+            '无法打开系统安装程序，请重试或保存安装包后手动安装。',
+            en: 'Could not open the Android installer. Retry or save the package to install it manually.',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _installing = false);
+    }
+  }
+
   @override
   void dispose() {
     _downloader?.cancel();
@@ -214,24 +261,42 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
     final ready = _file != null;
     final verifying = _progress?.phase == UpdateDownloadPhase.verifying;
     final colors = Theme.of(context).colorScheme;
-    final status = _failed
-        ? context.l10n.tr(
-            '下载或完整性校验失败，请重试',
-            en: 'Download or integrity verification failed. Please retry.',
-          )
-        : _savedPath != null
-        ? context.l10n.tr('安装包已保存', en: 'Package saved')
-        : ready
-        ? context.l10n.tr(
-            'SHA-256 校验通过，可以保存安装包',
-            en: 'SHA-256 verified. The package is ready to save.',
-          )
-        : verifying
-        ? context.l10n.tr('正在校验 SHA-256…', en: 'Verifying SHA-256…')
-        : context.l10n.tr('下载中…', en: 'Downloading…');
+    final status =
+        _installError ??
+        (_installing
+            ? context.l10n.tr(
+                '正在准备安装，请完成系统授权…',
+                en: 'Preparing installation. Complete the Android permission step…',
+              )
+            : _installerOpened
+            ? context.l10n.tr(
+                '已打开系统安装程序，请按系统提示完成更新。',
+                en: 'Android installer opened. Follow its prompts to finish the update.',
+              )
+            : _failed
+            ? context.l10n.tr(
+                '下载或完整性校验失败，请重试',
+                en: 'Download or integrity verification failed. Please retry.',
+              )
+            : _savedPath != null
+            ? context.l10n.tr('安装包已保存', en: 'Package saved')
+            : ready
+            ? _canInstall
+                  ? context.l10n.tr(
+                      'SHA-256 校验通过，可以安装更新',
+                      en: 'SHA-256 verified. The update is ready to install.',
+                    )
+                  : context.l10n.tr(
+                      'SHA-256 校验通过，可以保存安装包',
+                      en: 'SHA-256 verified. The package is ready to save.',
+                    )
+            : verifying
+            ? context.l10n.tr('正在校验 SHA-256…', en: 'Verifying SHA-256…')
+            : context.l10n.tr('下载中…', en: 'Downloading…'));
     return PopScope(
-      canPop: !_saving,
+      canPop: !_busy,
       child: AlertDialog(
+        actionsOverflowButtonSpacing: 8,
         insetPadding: EdgeInsets.symmetric(
           horizontal: MediaQuery.sizeOf(context).width < 600 ? 16 : 40,
           vertical: 24,
@@ -285,7 +350,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Icon(
-                      _failed
+                      _failed || _installError != null
                           ? Icons.error_outline
                           : _savedPath != null
                           ? Icons.check_circle_outline
@@ -294,7 +359,9 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
                           : verifying
                           ? Icons.shield_outlined
                           : Icons.downloading_outlined,
-                      color: _failed ? colors.error : colors.primary,
+                      color: _failed || _installError != null
+                          ? colors.error
+                          : colors.primary,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -310,8 +377,10 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
                   const SizedBox(height: 8),
                   Text(
                     context.l10n.tr(
-                      'Android：打开 APK 安装。Windows：退出应用后完整解压 ZIP。',
-                      en: 'Android: open the APK to install. Windows: exit the app and extract the entire ZIP.',
+                      _canInstall ? '也可打开已保存的 APK 手动安装。' : '退出应用后完整解压 ZIP。',
+                      en: _canInstall
+                          ? 'You can also open the saved APK to install it manually.'
+                          : 'Exit the app and extract the entire ZIP.',
                     ),
                   ),
                 ],
@@ -322,7 +391,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
         actions: [
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-            onPressed: _saving ? null : () => Navigator.pop(context),
+            onPressed: _busy ? null : () => Navigator.pop(context),
             child: Text(
               ready || _failed
                   ? context.l10n.tr('关闭', en: 'Close')
@@ -337,14 +406,33 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
               label: Text(context.l10n.tr('重试', en: 'Retry')),
             ),
           if (ready && _savedPath == null)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: _saving ? null : _save,
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: _busy ? null : _save,
               icon: const Icon(Icons.save_alt, size: 20),
               label: Text(
                 _saving
                     ? context.l10n.tr('保存中…', en: 'Saving…')
                     : context.l10n.tr('保存安装包', en: 'Save package'),
+              ),
+            ),
+          if (ready && _canInstall)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: _busy ? null : _install,
+              icon: _installing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.install_mobile, size: 20),
+              label: Text(
+                _installing
+                    ? context.l10n.tr('准备安装…', en: 'Preparing…')
+                    : _installerOpened
+                    ? context.l10n.tr('重新打开安装程序', en: 'Reopen installer')
+                    : context.l10n.tr('安装更新', en: 'Install update'),
               ),
             ),
         ],

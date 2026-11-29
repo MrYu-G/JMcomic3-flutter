@@ -27,46 +27,66 @@ Future<bool> androidMangeStorageRequest() async {
   return true;
 }
 
-Future saveImageFileToGallery(BuildContext context, String path) async {
-  if (!await androidGalleryPermissionRequest()) {
-    if (!context.mounted) return;
-    throw Exception(context.l10n.tr("申请权限被拒绝", en: "Permission denied"));
-  }
+Future<void> saveImageFileToGallery(BuildContext context, String path) async {
   if (!context.mounted) return;
-  if (Platform.isIOS || Platform.isAndroid) {
-    await methods.saveImageFileToGallery(path);
+  final l10n = context.l10n;
+  try {
+    if (!await androidGalleryPermissionRequest()) {
+      if (context.mounted) {
+        defaultToast(context, l10n.tr('申请权限被拒绝', en: 'Permission denied'));
+      }
+      return;
+    }
     if (!context.mounted) return;
-    defaultToast(context, context.l10n.tr("保存成功", en: "Saved successfully"));
-    return;
+    if (!Platform.isIOS && !Platform.isAndroid) {
+      defaultToast(context, l10n.tr('暂不支持该平台', en: 'Platform not supported'));
+      return;
+    }
+    await methods.saveImageFileToGallery(path);
+    if (context.mounted) {
+      defaultToast(context, l10n.tr('保存成功', en: 'Saved successfully'));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      defaultToast(
+        context,
+        l10n.tr('保存失败，请重试', en: 'Unable to save image. Retry.'),
+      );
+    }
   }
-  defaultToast(
-    context,
-    context.l10n.tr("暂不支持该平台", en: "Platform not supported"),
-  );
 }
 
-Future saveImageFileToFile(BuildContext context, String path) async {
-  if (!await androidGalleryPermissionRequest()) {
-    if (!context.mounted) return;
-    throw Exception(context.l10n.tr("申请权限被拒绝", en: "Permission denied"));
-  }
+Future<void> saveImageFileToFile(BuildContext context, String path) async {
   if (!context.mounted) return;
-  String? folder;
-  if (Platform.isAndroid) {
-    folder = await methods.picturesDir();
-  } else if (Platform.isIOS) {
-    folder = await methods.iosGetDocumentDir() + "/pictures";
-  } else {
-    folder = await chooseFolder(context);
-  }
-  if (folder == null || !context.mounted) return;
+  final l10n = context.l10n;
   try {
+    if (!await androidGalleryPermissionRequest()) {
+      if (context.mounted) {
+        defaultToast(context, l10n.tr('申请权限被拒绝', en: 'Permission denied'));
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final String? folder;
+    if (Platform.isAndroid) {
+      folder = await methods.picturesDir();
+    } else if (Platform.isIOS) {
+      folder = '${await methods.iosGetDocumentDir()}/pictures';
+    } else {
+      folder = await chooseFolder(context);
+    }
+    if (folder == null || !context.mounted) return;
     await methods.copyPictureToFolder(folder, path);
-    if (!context.mounted) return;
-    defaultToast(context, context.l10n.tr("保存成功", en: "Saved successfully"));
-  } catch (e) {
-    if (!context.mounted) return;
-    defaultToast(context, context.l10n.tr("保存失败", en: "Save failed") + " : $e");
+    if (context.mounted) {
+      defaultToast(context, l10n.tr('保存成功', en: 'Saved successfully'));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      defaultToast(
+        context,
+        l10n.tr('保存失败，请重试', en: 'Unable to save image. Retry.'),
+      );
+    }
   }
 }
 

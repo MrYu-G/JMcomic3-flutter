@@ -162,6 +162,9 @@ fi
 
 if [ "$verify_only" -eq 0 ]; then
   mkdir -p "$out_dir"
+  # Resolve once before changing to the crate so build, validation and copying
+  # all refer to the same staging directory (including paths with spaces).
+  out_dir="$(cd "$out_dir" && pwd)"
 
   echo "Building Android Rust JNI libs"
   echo "  rust_dir: $rust_dir"

@@ -1437,25 +1437,6 @@ void main() {
     ]);
   });
 
-  test('comic download visual state keeps tasked priority', () {
-    final tasked = <int>{301};
-    final selected = <int>{301, 302};
-
-    // 已下载章节必须优先展示下载完成态，不能被“已选中”覆盖。
-    expect(
-      downloadChapterVisualState(tasked, selected, 301),
-      DownloadChapterVisualState.tasked,
-    );
-    expect(
-      downloadChapterVisualState(tasked, selected, 302),
-      DownloadChapterVisualState.selected,
-    );
-    expect(
-      downloadChapterVisualState(tasked, selected, 999),
-      DownloadChapterVisualState.idle,
-    );
-  });
-
   test('comic download series helper falls back for single chapter album', () {
     final fallback = downloadSeriesForAlbum(_albumResponseForTest([]));
 

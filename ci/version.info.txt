@@ -1,43 +1,63 @@
-v1.7.45+74
-
-## Android 安装兼容性
-
-本版沿用 v1.7.43+72 的 Android 签名，可覆盖安装该版本。v1.7.26+55 及更早版本使用
-旧签名，仍需先导出下载或开启 WebDAV 同步备份数据，再卸载旧版后安装。Windows 不受影响。
+v1.8.0+129
 
 ## 更新内容
 
-- 漫画详情：进入后立即显示封面、已有标题、章节分页与操作区，再逐步填充内容；
-  加载失败时保留框架并可重试，等待期间仍可正常返回。
-- 加载性能：网页上架日期独立加载，章节、下载与阅读操作不再等待可选的网页查询；
-  保留已验证日期，不使用接口更新日期冒充发布日期。
-- 更新安全：只从官方 GitHub 仓库获取版本信息，拒绝错误仓库、非法版本和降级；
-  安装包通过大小与 SHA-256 校验后才保存，下载可取消和重试。
-- 阅读器：图片优先使用缓存并合并重复请求，退出时清理临时图片；修复底部进度条
-  占满屏幕、页码抖动和跨章节后的网络与电池显示。
-- 下载：新增暂停与继续，显示实际保存目录；批量导出支持失败重试并保留有效选择。
-- 登录：重做登录页与登录弹窗，登录过期后自动重新认证并重试一次；失败时显示
-  简洁的中英文提示。
-- 收藏夹：修复在线收藏资料夹的创建、删除、重命名和漫画移动。
-- 界面：压缩个人中心、设置、下载、缓存和阅读器面板的留白，保留 48 像素触控目标。
-- 图片缓存：按日期查看占用空间，支持多选清理且不影响下载文件。
-- 升级 Flutter 3.50.1 / Dart 3.14 与第三方依赖，Rust 后端同步升级。
+- 通知显示在弹窗遮罩上方，API 拉取成功或失败后都能看到反馈。
+- 重做下载选章：已完成章节使用纯绿色对勾，下载中使用主题色向下箭头和绿灰进度环；
+  以背景与侧边色条表示选择，手机布局更紧凑，桌面保留更宽的内容区。
+- 确认下载后显示开始提示并更新状态，提交前重新核对已有任务，减少重复下载。
+- Android 更新支持按需申请安装来源权限并打开系统安装器，拒绝权限后可重试；
+  保留安装包保存功能与大小、SHA-256 校验。
+- 修复登录、退出、切换账号和请求完成时的状态竞争；隐藏设置中的密码和代理凭据。
+- 修复下载提前完成、空章节元数据、重复图片和损坏图片的处理，恢复 ZIP 备份中的离线图片。
+- WebDAV 合并读取失败时保留原有数据，根据本机文件确认下载状态，并保持应用锁凭据仅在本机。
+- 图片重复保存自动使用不同文件名；保存、导出和相册写入失败时显示准确反馈。
+- 修复阅读历史恢复、评论刷新、异步页面退出、Android 生物识别和 Windows 数据路径问题。
 
-完整记录见 [CHANGELOG.md](https://github.com/MrYu-G/JMcomic3-flutter/blob/main/CHANGELOG.md)。
+## What's new
 
-## 下载
+- API feedback stays visible above modal dialogs.
+- Download selection now shows simple green completion checks and themed arrows with green/gray
+  progress rings. Selection uses background and edge accents, with compact mobile and wider desktop layouts.
+- Starting a download shows a confirmation bubble and refreshes state; existing tasks are checked again
+  before submission to prevent duplicates.
+- Android updates request installation-source permission when needed and open the system installer.
+  Permission refusal is retryable, and package saving and size/SHA-256 verification remain available.
+- Corrected account-switch/logout races, password visibility, download completion, damaged-image handling,
+  offline ZIP restoration, WebDAV preservation, image saves, history, comments and native platform failures.
 
-- Android ARM64：`Jmcomic3-arm64-v8a-v1.7.45+74.apk`，适用于大多数手机。
-- Android ARM32：`Jmcomic3-armeabi-v7a-v1.7.45+74.apk`，适用于 32 位设备。
-- Android 通用包：`Jmcomic3-universal-v1.7.45+74.apk`，同时包含以上两种架构，
-  体积更大，不确定架构时使用。
-- Windows x64：`Jmcomic3-windows-x64-v1.7.45+74.zip`，完整解压后运行 jmcomic3.exe。
-- SHA256SUMS.txt 用于校验附件；build-info.json 记录源码、工具链和验证结果。
+## 安装与兼容性 / Installation
 
-Windows 可执行文件未做代码签名。
+本版沿用 v1.7.43+72 起使用的 Android 签名。使用相同 APK 类型可覆盖安装 v1.7.43+72 或
+v1.7.45+74。v1.7.26+55 及更早版本使用旧签名，请先导出下载或通过 WebDAV 备份，再卸载安装。
 
-## 引用与致谢
+Android signing is unchanged from v1.7.43+72 and v1.7.45+74. Update using the same APK variant.
+Versions v1.7.26+55 and earlier require backing up data, uninstalling, and installing the new package.
+Extract the complete Windows ZIP and run jmcomic3.exe. The Windows executable is not code signed.
 
-- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine)：Flutter 阅读器结构和阅读交互参考。
-- [hect0x7/JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python)：Rust 后端 API 协议、签名、请求头及登录参考。
-- 详细范围与第三方声明见 [REFERENCES.md](https://github.com/MrYu-G/JMcomic3-flutter/blob/main/REFERENCES.md)。
+- Android ARM64: `Jmcomic3-arm64-v8a-v1.8.0+129.apk`
+- Android ARM32: `Jmcomic3-armeabi-v7a-v1.8.0+129.apk`
+- Android ARM64 + ARM32: `Jmcomic3-universal-v1.8.0+129.apk`
+- Windows x64: `Jmcomic3-windows-x64-v1.8.0+129.zip`
+- `SHA256SUMS.txt`: attachment checksums. `build-info.json`: source, toolchain and verification records.
+
+## 验证范围 / Verification scope
+
+本轮通过 508 项 Flutter 测试、193 项 Rust 测试与 110 项 Windows 原生夹具测试，
+逐张检查 88 张界面截图。Android 包已进行构建、版本、签名、架构与原生内容校验。
+由于没有连接的 Android 设备，本版未执行设备安装、系统安装权限、生物识别和相册运行验收。
+320 像素宽度、双倍英文字体下，详情底部部分标签仍会在单词内换行。
+
+Validation includes 508 Flutter tests, 193 Rust tests, 110 native Windows fixture tests and 88 inspected
+captures. Android packages are checked for version, signature, ABI and native contents. No Android device
+was available for installation or system permission/biometric/gallery runtime acceptance. Native Windows
+fixture tests use synthetic responses, and live account/service operations were not tested. At 320px with
+double English text scaling, some detail action captions still wrap within words.
+
+Complete change history: [CHANGELOG.md](https://github.com/MrYu-G/JMcomic3-flutter/blob/main/CHANGELOG.md).
+
+## 引用与致谢 / References
+
+- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine): Flutter reader structure and interactions.
+- [hect0x7/JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python): protocol and API reference.
+- Scope and notices: [REFERENCES.md](https://github.com/MrYu-G/JMcomic3-flutter/blob/main/REFERENCES.md).

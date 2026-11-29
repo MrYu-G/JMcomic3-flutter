@@ -20,13 +20,14 @@ Future<String?> initWebDavPassword() async {
 String currentWebDavPasswordName(BuildContext context) {
   return _currentWebDavPassword == ""
       ? context.l10n.tr("未设置", en: "Not set")
-      : _currentWebDavPassword;
+      : context.l10n.tr("已设置", en: "Configured");
 }
 
 Future<dynamic> inputWebDavPassword(BuildContext context) async {
   String? input = await displayTextInputDialog(
     context,
     src: _currentWebDavPassword,
+    isPasswd: true,
     title: context.l10n.tr('WebDAV密码', en: 'WebDAV password'),
     hint: context.l10n.tr('请输入WebDAV密码', en: 'Enter WebDAV password'),
   );
