@@ -110,131 +110,136 @@ class _SettingPanel extends StatefulWidget {
 class _SettingPanelState extends State<_SettingPanel> {
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        8,
-        12,
-        8 + MediaQuery.viewPaddingOf(context).bottom,
-      ),
-      children: [
-        Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScaler = MediaQuery.textScalerOf(context);
+        // Scale the displayed font sizes; Android accessibility scaling is
+        // nonlinear, so scaling a tile dimension would underestimate text.
+        final minTileWidth = max(84.0, textScaler.scale(12) * 5.2);
+        final columns = ((constraints.maxWidth - 16) / (minTileWidth + 8))
+            .floor()
+            .clamp(2, 7);
+        return GridView.count(
+          key: const ValueKey('reader-settings-grid'),
+          padding: EdgeInsets.fromLTRB(
+            12,
+            12,
+            12,
+            12 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          crossAxisCount: columns,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          mainAxisExtent:
+              50 +
+              2 * (textScaler.scale(11) * 1.2).ceilToDouble() +
+              2 * (textScaler.scale(12) * 1.2).ceilToDouble(),
           children: [
-            _bottomIcon(
+            ReaderSettingTile(
               icon: Icons.crop_sharp,
               label: context.l10n.tr('阅读方向', en: 'Reading direction'),
-              title: readerDirectionName(currentReaderDirection, context),
+              value: readerDirectionName(currentReaderDirection, context),
               onPressed: () async {
                 await chooseReaderDirection(context);
                 if (mounted) setState(() {});
               },
             ),
-            _bottomIcon(
+            ReaderSettingTile(
               icon: Icons.view_day_outlined,
               label: context.l10n.tr('阅读模式', en: 'Reader mode'),
-              title: readerTypeName(currentReaderType, context),
+              value: readerTypeName(currentReaderType, context),
               onPressed: () async {
                 await chooseReaderType(context);
                 if (mounted) setState(() {});
               },
             ),
-            _bottomIcon(
+            ReaderSettingTile(
               icon: Icons.control_camera_outlined,
               label: context.l10n.tr('操控方式', en: 'Controls'),
-              title: currentReaderControllerTypeName(context),
+              value: switch (currentReaderControllerType) {
+                ReaderControllerType.touchOnce => context.l10n.tr(
+                  '单击',
+                  en: 'Tap',
+                ),
+                ReaderControllerType.controller => context.l10n.tr(
+                  '按钮',
+                  en: 'Buttons',
+                ),
+                ReaderControllerType.touchDouble => context.l10n.tr(
+                  '双击',
+                  en: 'Double tap',
+                ),
+                ReaderControllerType.touchDoubleOnceNext => context.l10n.tr(
+                  '双击＋翻页',
+                  en: 'Tap + double tap',
+                ),
+                ReaderControllerType.threeArea => context.l10n.tr(
+                  '三区',
+                  en: 'Three areas',
+                ),
+              },
+              description: currentReaderControllerTypeName(context),
               onPressed: () async {
                 await chooseReaderControllerType(context);
                 if (mounted) setState(() {});
               },
             ),
-            _bottomIcon(
+            ReaderSettingTile(
               icon: Icons.straighten_sharp,
               label: context.l10n.tr('进度条位置', en: 'Slider position'),
-              title: currentReaderSliderPositionName(context),
+              value: currentReaderSliderPositionName(context),
               onPressed: () async {
                 await chooseReaderSliderPosition(context);
                 if (mounted) setState(() {});
               },
             ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          minLeadingWidth: 24,
-          horizontalTitleGap: 12,
-          minTileHeight: 64,
-          textColor: Colors.white,
-          iconColor: Colors.white,
-          leading: const Icon(Icons.photo_library_outlined),
-          title: Text(
-            context.l10n.tr('预加载页数（每个方向）', en: 'Preload pages per direction'),
-          ),
-          subtitle: Text(
-            readerPreloadCountName(context),
-            style: const TextStyle(color: Colors.white70),
-          ),
-          onTap: () async {
-            await chooseReaderPreloadCount(context);
-            if (mounted) setState(() {});
-          },
-        ),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          minLeadingWidth: 24,
-          horizontalTitleGap: 12,
-          minTileHeight: 64,
-          textColor: Colors.white,
-          iconColor: Colors.white,
-          leading: Icon(switch (currentReaderPreloadDirection) {
-            ReaderPreloadDirection.both => Icons.swap_horiz,
-            ReaderPreloadDirection.forward => Icons.redo,
-            ReaderPreloadDirection.backward => Icons.undo,
-          }),
-          title: Text(context.l10n.tr('预加载方向', en: 'Preload direction')),
-          subtitle: Text(
-            readerPreloadDirectionName(currentReaderPreloadDirection, context),
-            style: const TextStyle(color: Colors.white70),
-          ),
-          onTap: () async {
-            await chooseReaderPreloadDirection(context);
-            if (mounted) setState(() {});
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _bottomIcon({
-    required IconData icon,
-    required String label,
-    required String title,
-    required void Function() onPressed,
-  }) {
-    return Expanded(
-      child: Center(
-        child: IconButton(
-          iconSize: max(55, 34 + MediaQuery.textScalerOf(context).scale(14)),
-          tooltip: '$label: $title',
-          onPressed: onPressed,
-          icon: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 3),
-              Icon(icon, size: 25, color: Colors.white),
-              const SizedBox(height: 3),
-              Text(
-                title,
-                style: const TextStyle(color: Colors.white, fontSize: 10),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
+            ReaderSettingTile(
+              icon: Icons.photo_library_outlined,
+              label: context.l10n.tr('预加载页数', en: 'Preload pages'),
+              value: readerPreloadCountName(context),
+              description: context.l10n.tr(
+                '每个方向预加载的页数',
+                en: 'Pages to preload in each direction',
               ),
-              const SizedBox(height: 3),
-            ],
-          ),
-        ),
-      ),
+              onPressed: () async {
+                await chooseReaderPreloadCount(context);
+                if (mounted) setState(() {});
+              },
+            ),
+            ReaderSettingTile(
+              icon: switch (currentReaderPreloadDirection) {
+                ReaderPreloadDirection.both => Icons.swap_horiz,
+                ReaderPreloadDirection.forward => Icons.redo,
+                ReaderPreloadDirection.backward => Icons.undo,
+              },
+              label: context.l10n.tr('预加载方向', en: 'Preload direction'),
+              value: switch (currentReaderPreloadDirection) {
+                ReaderPreloadDirection.both => context.l10n.tr(
+                  '双向',
+                  en: 'Both',
+                ),
+                ReaderPreloadDirection.forward => context.l10n.tr(
+                  '向前',
+                  en: 'Ahead',
+                ),
+                ReaderPreloadDirection.backward => context.l10n.tr(
+                  '向后',
+                  en: 'Behind',
+                ),
+              },
+              description: readerPreloadDirectionName(
+                currentReaderPreloadDirection,
+                context,
+              ),
+              onPressed: () async {
+                await chooseReaderPreloadDirection(context);
+                if (mounted) setState(() {});
+              },
+            ),
+            const ReaderQuietModeSetting(readerPanel: true),
+          ],
+        );
+      },
     );
   }
 }

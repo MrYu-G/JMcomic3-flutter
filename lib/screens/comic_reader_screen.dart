@@ -36,6 +36,8 @@ import '../basic/reader_pages.dart';
 import '../basic/page_pairing.dart';
 import 'reader/reader_position.dart';
 import 'reader/reader_info_bar.dart';
+import 'reader/reader_quiet_mode_setting.dart';
+import 'reader/reader_setting_tile.dart';
 
 part 'reader/reader_viewers.dart';
 part 'reader/reader_panels.dart';
