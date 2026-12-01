@@ -41,6 +41,7 @@ import 'reader_controller_type.dart';
 import 'reader_direction.dart';
 import 'reader_preload.dart';
 import 'reader_slider_position.dart';
+import 'quiet_reading_mode.dart';
 import 'reader_type.dart';
 import 'versions.dart';
 import 'login.dart';
@@ -62,6 +63,7 @@ Future initConfigs(BuildContext context) async {
   await initReaderPreload();
   await initReaderControllerType();
   await initReaderSliderPosition();
+  await initQuietReadingMode();
   await initPagerColumnCount();
   await initPagerCoverRate();
   await initAutoClean();

@@ -2,21 +2,39 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jmcomic3/configs/quiet_reading_mode.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 /// Status belongs to this mounted reader, never to a chapter-global singleton.
 /// Replaced chapters get a fresh snapshot and disposed requests cannot publish.
-class ReaderInfoBar extends StatefulWidget {
+class ReaderInfoBar extends StatelessWidget {
   const ReaderInfoBar({super.key, required this.page, required this.total});
 
   final int page;
   final int total;
 
   @override
-  State<ReaderInfoBar> createState() => _ReaderInfoBarState();
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: quietReadingMode,
+    // Unmounting the content also cancels polling and discards pending status
+    // responses. Reader progress is owned independently by the reader itself.
+    builder: (context, quiet, _) => quiet
+        ? const SizedBox.shrink()
+        : _ReaderInfoBarContent(page: page, total: total),
+  );
 }
 
-class _ReaderInfoBarState extends State<ReaderInfoBar>
+class _ReaderInfoBarContent extends StatefulWidget {
+  const _ReaderInfoBarContent({required this.page, required this.total});
+
+  final int page;
+  final int total;
+
+  @override
+  State<_ReaderInfoBarContent> createState() => _ReaderInfoBarState();
+}
+
+class _ReaderInfoBarState extends State<_ReaderInfoBarContent>
     with WidgetsBindingObserver {
   static const _channel = MethodChannel('methods');
   Timer? _timer;
