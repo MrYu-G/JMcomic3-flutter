@@ -19,6 +19,7 @@ checks reject backend-source paths and common credential files/token patterns.
 | `lib/screens/components/` | Shared presentation, dialogs, feedback, file-picking/save actions and comic sorting choices |
 | `lib/screens/components/login_form.dart` | Shared credential fields, validation, request state and input lifecycle |
 | `lib/screens/components/login_agreement.dart` | Localized Terms of Use, login hint and one shared sheet for login and settings |
+| `lib/screens/components/chapter_flow.dart`, `comic_detail_chapters.dart` | Cached title measurements, filled wrapping rows and shared online/offline chapter buttons |
 | `lib/screens/reader/` | Reader viewers, controls, visible-position calculation and information bar |
 | `lib/basic/methods.dart` | Named backend calls, method-specific parameters and typed entities |
 | `lib/basic/bridge/method_channel_transport.dart` | Native channel, string request/response envelope and operation timing |
@@ -57,9 +58,13 @@ queued; failed requests retain selection. Pending chapter progress refreshes eve
 two seconds while the route and app are visible, stops on errors until retry, and
 ignores reads predating a new submission. Counts come from stored image metadata;
 unknown counts show an empty track, never fabricated progress. Selection uses a
-background/accent and accessibility semantics instead of checkboxes. Compact
-layouts combine the selected count with the action; wide layouts use two columns
-and a bounded action. Large text switches back to one column.
+soft background and border colors with accessibility semantics instead of checkboxes.
+Chapter rows adapt to actual title/status widths and text scaling. Spare space is
+shared within each row, and a lone chip fills its row. Download selection builds
+rows lazily; unchanged text measurements are reused across selection and resize.
+Online and offline comic details share the same themed chapter buttons. Compact
+layouts combine the selected count with the action; wide layouts retain a bounded
+action. The available-count heading remains; the duplicate total count is omitted.
 Shared feedback uses the root navigator
 overlay so modal barriers cannot hide completion and error messages.
 

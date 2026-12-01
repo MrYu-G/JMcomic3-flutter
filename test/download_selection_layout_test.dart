@@ -19,35 +19,40 @@ const _albumId = 9200;
 const _firstChapter = 9201;
 const _startKey = ValueKey('start-download');
 
-AlbumResponse _album({int chapterCount = 8, bool noSeries = false}) =>
-    AlbumResponse.fromJson({
-      'id': _albumId,
-      'name': '山海之间 · A Journey Beyond the Horizon',
-      'author': ['山间工作室'],
-      'images': <Object>[],
-      'description': 'A synthetic download selection fixture.',
-      'total_views': 200,
-      'likes': 12,
-      'series': noSeries
-          ? <Object>[]
-          : List.generate(
-              chapterCount,
-              (index) => {
-                'id': _firstChapter + index,
-                'sort': '${index + 1}',
-                'name': index == 0
-                    ? '春山的来信 — A long chapter title that should wrap without hiding its download status'
-                    : '山海之间 · Chapter ${index + 1}',
-              },
-            ),
-      'series_id': _albumId,
-      'comment_total': 0,
-      'tags': ['冒险'],
-      'works': ['山海之间'],
-      'related_list': <Object>[],
-      'liked': false,
-      'is_favorite': false,
-    });
+AlbumResponse _album({
+  int chapterCount = 8,
+  bool noSeries = false,
+  List<String>? titles,
+}) => AlbumResponse.fromJson({
+  'id': _albumId,
+  'name': '山海之间 · A Journey Beyond the Horizon',
+  'author': ['山间工作室'],
+  'images': <Object>[],
+  'description': 'A synthetic download selection fixture.',
+  'total_views': 200,
+  'likes': 12,
+  'series': noSeries
+      ? <Object>[]
+      : List.generate(
+          titles?.length ?? chapterCount,
+          (index) => {
+            'id': _firstChapter + index,
+            'sort': '${index + 1}',
+            'name': titles != null
+                ? titles[index]
+                : index == 0
+                ? '春山的来信 — A long chapter title that should wrap without hiding its download status'
+                : '山海之间 · Chapter ${index + 1}',
+          },
+        ),
+  'series_id': _albumId,
+  'comment_total': 0,
+  'tags': ['冒险'],
+  'works': ['山海之间'],
+  'related_list': <Object>[],
+  'liked': false,
+  'is_favorite': false,
+});
 
 String _response(Object? data, {String error = ''}) => jsonEncode({
   'error_message': error,
@@ -131,6 +136,7 @@ Future<void> _pumpPage(
   bool dark = false,
   Locale locale = const Locale('en'),
   double textScale = 1,
+  bool boldText = false,
   bool settle = true,
 }) async {
   await tester.binding.setSurfaceSize(size);
@@ -150,8 +156,10 @@ Future<void> _pumpPage(
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          boldText: boldText,
+        ),
         child: RepaintBoundary(
           key: const ValueKey('download-selection-preview'),
           child: child!,
@@ -226,12 +234,20 @@ void main() {
           expect(_progressRing(tester, 9202).value, .45);
           final first = tester.getRect(_chapter(9201));
           final second = tester.getRect(_chapter(9202));
-          if (width < 760) {
+          // Native fonts and the widget test font have different metrics.
+          // Both must use the real next chip width and keep rows ordered.
+          if ((first.top - second.top).abs() < 1) {
+            expect(second.left - first.right, closeTo(8, 1));
+          } else {
             expect(first.left, closeTo(second.left, 1));
             expect(first.bottom, lessThan(second.top));
-          } else {
-            expect(first.right, lessThan(second.left));
-            expect(first.top, closeTo(second.top, 1));
+            expect(
+              first.width,
+              closeTo(
+                width < 600 ? width - 24 : (width > 1040 ? 1008 : width - 32),
+                1,
+              ),
+            );
           }
           expect(find.byType(Checkbox), findsNothing);
           expect(find.byIcon(Icons.check_box_rounded), findsNothing);
@@ -254,10 +270,17 @@ void main() {
           await tester.tap(find.text('Select available'));
           await tester.pumpAndSettle();
           expect(_chapterSemantics(tester, 9204).properties.selected, isTrue);
-          expect(
-            find.byKey(const ValueKey('download-selection-accent-9204')),
-            findsOneWidget,
-          );
+          final selectedColor = tester
+              .widget<Material>(
+                find
+                    .ancestor(
+                      of: _chapter(9204),
+                      matching: find.byType(Material),
+                    )
+                    .first,
+              )
+              .color;
+          expect(selectedColor, isNotNull);
           expect(find.text('Clear selection'), findsOneWidget);
           final enabledBackground = tester
               .widget<Material>(buttonMaterial)
@@ -292,6 +315,83 @@ void main() {
         await _finish(tester);
       },
     );
+  }
+
+  for (final scenario in [
+    (width: 320.0, bold: false),
+    (width: 390.0, bold: false),
+    (width: 1100.0, bold: false),
+    (width: 390.0, bold: true),
+  ]) {
+    final width = scenario.width;
+    testWidgets(
+      'short chapter chips flow and select without reflow at $width${scenario.bold ? ' bold' : ''}',
+      (tester) async {
+        fixture.album = _album(titles: List.filled(83, ''));
+        await _pumpPage(
+          tester,
+          fixture,
+          size: Size(width, 844),
+          locale: const Locale('zh'),
+          boldText: scenario.bold,
+        );
+        final first = tester.getRect(_chapter(9201));
+        final second = tester.getRect(_chapter(9202));
+        expect(first.top, closeTo(second.top, .01));
+        expect(first.right, lessThan(second.left));
+        expect(first.height, greaterThanOrEqualTo(48));
+        expect(find.text('83 个章节'), findsNothing);
+        expect(find.text('83 个章节可下载'), findsOneWidget);
+        final before = tester
+            .widget<Material>(
+              find
+                  .ancestor(of: _chapter(9201), matching: find.byType(Material))
+                  .first,
+            )
+            .color;
+        await tester.tap(_chapter(9201));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(_chapter(9201)), first);
+        expect(tester.getRect(_chapter(9202)), second);
+        final after = tester
+            .widget<Material>(
+              find
+                  .ancestor(of: _chapter(9201), matching: find.byType(Material))
+                  .first,
+            )
+            .color;
+        expect(after, isNot(before));
+        expect(_chapterSemantics(tester, 9201).properties.selected, isTrue);
+        await downloadCheckpoint?.call(
+          'download-fluid-numbered-${width.toInt()}${scenario.bold ? '-bold' : ''}',
+          tester,
+        );
+        await _finish(tester);
+      },
+    );
+  }
+
+  for (final width in [320.0, 1100.0]) {
+    testWidgets('short before overlong chapter fills its own row at $width', (
+      tester,
+    ) async {
+      fixture.album = _album(
+        titles: ['', List.filled(18, 'A long chapter title').join(' '), '', ''],
+      );
+      await _pumpPage(tester, fixture, size: Size(width, 1000), dark: true);
+      final first = tester.getRect(_chapter(9201));
+      final long = tester.getRect(_chapter(9202));
+      expect(first.width, closeTo(width < 600 ? width - 24 : 1008, .01));
+      expect(long.width, closeTo(first.width, .01));
+      expect(long.left, first.left);
+      expect(long.top, greaterThan(first.bottom));
+      expect(tester.takeException(), isNull);
+      await downloadCheckpoint?.call(
+        'download-fluid-singleton-${width.toInt()}',
+        tester,
+      );
+      await _finish(tester);
+    });
   }
 
   testWidgets('confirmation submits once and immediately excludes new tasks', (
@@ -707,8 +807,13 @@ void main() {
     await _pumpPage(tester, fixture, dark: true, size: const Size(1100, 800));
     final first = tester.getRect(_chapter(9201));
     final second = tester.getRect(_chapter(9202));
-    expect(first.left, lessThan(second.left));
-    expect(first.top, closeTo(second.top, 1));
+    if ((first.top - second.top).abs() < 1) {
+      expect(second.left - first.right, closeTo(8, 1));
+    } else {
+      expect(first.left, closeTo(second.left, 1));
+      expect(first.bottom, lessThan(second.top));
+      expect(first.width, closeTo(1008, 1));
+    }
     expect(_chapterLabel(9203, 'Failed'), findsOneWidget);
     expect(_chapterLabel(9204, 'Paused'), findsOneWidget);
     expect(_chapterLabel(9205, 'Deleting'), findsOneWidget);
@@ -716,17 +821,14 @@ void main() {
       expect(tester.widget<InkWell>(_chapter(id)).onTap, isNull);
     }
     await _selectChapter(tester, 9206);
-    expect(
-      find.byKey(const ValueKey('download-selection-accent-9206')),
-      findsOneWidget,
-    );
+    expect(_chapterSemantics(tester, 9206).properties.selected, isTrue);
     await downloadCheckpoint?.call('download-wide-dark-statuses', tester);
     await _finish(tester);
   });
 
   for (final width in [320.0, 390.0, 1100.0]) {
     testWidgets(
-      'Chinese large text keeps one column and the submit action visible at $width',
+      'Chinese large text keeps chips in bounds and the submit action visible at $width',
       (tester) async {
         fixture.album = _album(chapterCount: 30);
         fixture.statuses.addAll({9201: 1, 9202: 0});

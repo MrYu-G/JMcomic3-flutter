@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import '../test/download_selection_layout_test.dart' as download_regressions;
+import '../test/download_detail_refresh_test.dart' as offline_regressions;
 import '../test/notification_feedback_test.dart' as notification_regressions;
 import '../test/update_ui_test.dart' as update_regressions;
 
@@ -43,12 +44,15 @@ void main() {
 
     download_regressions.downloadCheckpoint = (name, tester) =>
         capture(name, tester, 'download-selection-preview');
+    offline_regressions.downloadDetailCheckpoint = (name, tester) =>
+        capture(name, tester, 'download-detail-preview');
     notification_regressions.notificationCheckpoint = (name, tester) =>
         capture(name, tester, 'notification-preview');
     update_regressions.updateCheckpoint = (name, tester) =>
         capture(name, tester, 'update-preview');
   }
   group('Download selection', download_regressions.main);
+  group('Offline chapter details', offline_regressions.main);
   group('Notification feedback', notification_regressions.main);
   group('Update notifications', update_regressions.main);
 }

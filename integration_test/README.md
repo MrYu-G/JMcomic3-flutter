@@ -87,3 +87,7 @@ flutter test --no-pub integration_test/download_selection_layout_test.dart -d wi
 大字体和滚动后的固定操作；
 Windows 中的安装权限状态是模拟响应，仍需在 Android 设备上验证系统授权页、拒绝后
 重试与安装器交接。APK 仅在用户点击安装后请求权限，已有许可时直接打开系统安装器。
+
+同一入口也复用 `test/download_detail_refresh_test.dart`，验证离线详情与在线详情共用的
+流式章节按钮、长标题、上次阅读标记，以及返回后刷新历史。可用
+`--name 'offline chapter flow'` 单独运行布局用例；截图仍写入 `DOWNLOAD_CAPTURE_DIR`。

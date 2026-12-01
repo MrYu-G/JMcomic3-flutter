@@ -549,7 +549,9 @@ double _minimumChapterButtonHeight(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('failed reading history requires retry before resuming', (tester) async {
+  testWidgets('failed reading history requires retry before resuming', (
+    tester,
+  ) async {
     final fixture = await _prepare(tester);
     fixture.viewLog = _viewLog(page: 14);
     fixture.viewLogFailures = 1;
@@ -1337,6 +1339,14 @@ void main() {
         expect(
           tester.getRect(_key('chapter-${chapters[1].id}')).width,
           closeTo(panel.width - 24, .001),
+        );
+        final firstSingleton = tester.getRect(
+          _key('chapter-${chapters[0].id}'),
+        );
+        expect(firstSingleton.width, closeTo(panel.width - 24, .001));
+        expect(
+          firstSingleton.bottom,
+          lessThan(tester.getRect(_key('chapter-${chapters[1].id}')).top),
         );
         _expectFilledChapterRows(tester, chapters);
         final rendered = tester.widgetList<OutlinedButton>(

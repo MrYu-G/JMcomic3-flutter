@@ -1,13 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
-class ComicDetailChapters extends StatelessWidget {
-  static const _spacing = 8.0;
-  static const _horizontalPadding = 14.0;
+import 'chapter_flow.dart';
 
+class ComicDetailChapters extends StatelessWidget {
   final AlbumResponse album;
   final Future<ViewLog?> viewFuture;
   final void Function(int chapterId, int page) onRead;
@@ -21,156 +18,20 @@ class ComicDetailChapters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: dark
-            ? Colors.white.withValues(alpha: .03)
-            : const Color(0xFFF4F5F7),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: album.series.isEmpty
-          ? _singleChapter(context)
-          : FutureBuilder<ViewLog?>(
-              future: viewFuture,
-              builder: (context, snapshot) {
-                final log = snapshot.data;
-                final lastChapterId = log != null &&
-                        log.id == album.id &&
-                        log.lastViewChapterId > 0 &&
-                        album.series.any(
-                          (chapter) => chapter.id == log.lastViewChapterId,
-                        )
-                    ? log.lastViewChapterId
-                    : null;
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    return _chapterRows(
-                      context,
-                      constraints.maxWidth,
-                      lastChapterId,
-                    );
-                  },
-                );
-              },
-            ),
-    );
-  }
-
-  Widget _chapterRows(
-    BuildContext context,
-    double availableWidth,
-    int? lastChapterId,
-  ) {
-    final rows = <List<({Series chapter, double width})>>[];
-    var row = <({Series chapter, double width})>[];
-    var rowWidth = 0.0;
-    final titleStyle = _chapterTextStyle(context);
-    final historyWidth = _textWidth(
-      context,
-      context.l10n.tr('上次阅读', en: 'Last read'),
-      const TextStyle(
-        fontSize: 11,
-        height: 1.4,
-        fontWeight: FontWeight.w400,
-      ),
-    );
-    for (final chapter in album.series) {
-      final titleWidth =
-          _textWidth(context, _chapterTitle(chapter), titleStyle);
-      final contentWidth = lastChapterId == chapter.id
-          ? math.max(titleWidth, historyWidth)
-          : titleWidth;
-      final width = math.min(
-        availableWidth,
-        math.max(
-            56.0, (contentWidth + _horizontalPadding * 2 + 2).ceilToDouble()),
-      );
-      if (row.isNotEmpty && rowWidth + _spacing + width > availableWidth) {
-        rows.add(row);
-        row = [];
-        rowWidth = 0;
-      }
-      if (row.isNotEmpty) rowWidth += _spacing;
-      row.add((chapter: chapter, width: width));
-      rowWidth += width;
+    if (album.series.isEmpty) {
+      return _chapterPanel(context, _singleChapter(context));
     }
-    if (row.isNotEmpty) rows.add(row);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < rows.length; index++) ...[
-          if (index > 0) const SizedBox(height: _spacing),
-          _filledChapterRow(
-              context, rows[index], availableWidth, lastChapterId),
-        ],
-      ],
+    return FutureBuilder<ViewLog?>(
+      future: viewFuture,
+      builder: (context, snapshot) {
+        final log = snapshot.data;
+        return ComicChapterButtons(
+          chapters: album.series,
+          lastChapterId: log?.id == album.id ? log?.lastViewChapterId : null,
+          onRead: onRead,
+        );
+      },
     );
-  }
-
-  Widget _filledChapterRow(
-    BuildContext context,
-    List<({Series chapter, double width})> row,
-    double availableWidth,
-    int? lastChapterId,
-  ) {
-    final naturalWidth = row.fold(0.0, (width, item) => width + item.width);
-    final extraWidth = math.max(
-          0.0,
-          availableWidth - naturalWidth - _spacing * (row.length - 1),
-        ) /
-        row.length;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var index = 0; index < row.length; index++) ...[
-            if (index > 0) const SizedBox(width: _spacing),
-            SizedBox(
-              width: row[index].width + extraWidth,
-              child: _chapterButton(
-                context,
-                row[index].chapter,
-                lastChapterId == row[index].chapter.id,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  double _textWidth(BuildContext context, String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      locale: Localizations.maybeLocaleOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
-  TextStyle _chapterTextStyle(BuildContext context) =>
-      (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
-        fontSize: 13,
-        height: 1.45,
-        fontWeight: FontWeight.w400,
-      );
-
-  String _chapterTitle(Series chapter) {
-    final sort = chapter.sort.trim();
-    final name = chapter.name.trim();
-    if (sort.isEmpty) return name;
-    if (name.isEmpty) return sort;
-    return '$sort - $name';
   }
 
   Widget _singleChapter(BuildContext context) {
@@ -224,29 +85,74 @@ class ComicDetailChapters extends StatelessWidget {
     );
   }
 
-  Widget _chapterButton(
-    BuildContext context,
-    Series chapter,
-    bool lastRead,
-  ) {
+  Color _accent(BuildContext context) => _chapterAccent(context);
+}
+
+/// Shared by online details and the downloaded album's offline reading entry.
+class ComicChapterButtons extends StatelessWidget {
+  final List<Series> chapters;
+  final int? lastChapterId;
+  final void Function(int chapterId, int page) onRead;
+  final String keyPrefix;
+
+  const ComicChapterButtons({
+    required this.chapters,
+    required this.onRead,
+    this.lastChapterId,
+    this.keyPrefix = 'comic-detail-chapter',
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final history = context.l10n.tr('上次阅读', en: 'Last read');
+    return _chapterPanel(
+      context,
+      ChapterFlow(
+        labels: [
+          for (final chapter in chapters)
+            (
+              title: _chapterTitle(chapter),
+              subtitle: chapter.id == lastChapterId ? history : null,
+              trailingWidth: 0,
+            ),
+        ],
+        itemBuilder: (context, index) => _chapterButton(
+          context,
+          chapters[index],
+          chapters[index].id == lastChapterId,
+        ),
+      ),
+    );
+  }
+
+  String _chapterTitle(Series chapter) {
+    final sort = chapter.sort.trim();
+    final name = chapter.name.trim();
+    if (sort.isEmpty) return name;
+    if (name.isEmpty || name == sort) return sort;
+    return '$sort - $name';
+  }
+
+  Widget _chapterButton(BuildContext context, Series chapter, bool lastRead) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = _accent(context);
     final color = lastRead
         ? accent.withValues(alpha: dark ? .12 : .07)
         : dark
-            ? Colors.white.withValues(alpha: .05)
-            : Colors.white;
+        ? Colors.white.withValues(alpha: .05)
+        : Colors.white;
     return Semantics(
       selected: lastRead,
       child: OutlinedButton(
-        key: ValueKey('comic-detail-chapter-${chapter.id}'),
+        key: ValueKey('$keyPrefix-${chapter.id}'),
         style: OutlinedButton.styleFrom(
           backgroundColor: color,
           foregroundColor: lastRead ? accent : theme.colorScheme.onSurface,
           minimumSize: const Size(56, 48),
           padding: const EdgeInsets.symmetric(
-            horizontal: _horizontalPadding,
+            horizontal: chapterHorizontalPadding,
             vertical: 12,
           ),
           side: BorderSide(
@@ -258,7 +164,7 @@ class ComicDetailChapters extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: _chapterTextStyle(context),
+          textStyle: chapterTitleStyle(context),
         ),
         onPressed: () => onRead(chapter.id, 0),
         child: Column(
@@ -271,11 +177,7 @@ class ComicDetailChapters extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 context.l10n.tr('上次阅读', en: 'Last read'),
-                style: const TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  fontWeight: FontWeight.w400,
-                ),
+                style: chapterSubtitleStyle,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -285,8 +187,21 @@ class ComicDetailChapters extends StatelessWidget {
     );
   }
 
-  Color _accent(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF22D3EE)
-          : const Color(0xFF087F9B);
+  Color _accent(BuildContext context) => _chapterAccent(context);
 }
+
+Color _chapterAccent(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF22D3EE)
+    : const Color(0xFF087F9B);
+
+Widget _chapterPanel(BuildContext context, Widget child) => Container(
+  padding: const EdgeInsets.all(12),
+  decoration: BoxDecoration(
+    color: Theme.of(context).brightness == Brightness.dark
+        ? Colors.white.withValues(alpha: .03)
+        : const Color(0xFFF4F5F7),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  child: child,
+);
