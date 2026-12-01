@@ -6,6 +6,7 @@ import 'package:jmcomic3/basic/navigator.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'components/feedback.dart';
+import 'components/chapter_flow.dart';
 import 'components/right_click_pop.dart';
 import 'comic_download_shared.dart';
 import 'downloads_screen.dart';
@@ -293,11 +294,6 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                       builder: (context, constraints) {
                         final compact = constraints.maxWidth < 600;
                         final horizontal = compact ? 12.0 : 16.0;
-                        final columns =
-                            constraints.maxWidth >= 760 &&
-                                MediaQuery.textScalerOf(context).scale(14) < 21
-                            ? 2
-                            : 1;
                         return CustomScrollView(
                           key: const PageStorageKey('download-chapters'),
                           slivers: [
@@ -330,39 +326,24 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                                   horizontal,
                                   compact ? 12 : 24,
                                 ),
-                                sliver: SliverList.builder(
-                                  itemCount: (_series.length / columns).ceil(),
-                                  itemBuilder: (context, index) => Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: compact ? 6 : 10,
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (
-                                          var column = 0;
-                                          column < columns;
-                                          column++
-                                        ) ...[
-                                          if (column > 0)
-                                            const SizedBox(width: 12),
-                                          Expanded(
-                                            child:
-                                                index * columns + column <
-                                                    _series.length
-                                                ? _chapterRow(
-                                                    context,
-                                                    _series[index * columns +
-                                                        column],
-                                                    compact: compact,
-                                                  )
-                                                : const SizedBox.shrink(),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
+                                sliver: ChapterFlow(
+                                  sliver: true,
+                                  labels: [
+                                    for (final chapter in _series)
+                                      (
+                                        title: _chapterTitle(context, chapter),
+                                        subtitle: _chapterWidthLabel(
+                                          context,
+                                          _existing[chapter.id],
+                                        ),
+                                        trailingWidth:
+                                            _existing.containsKey(chapter.id)
+                                            ? 38
+                                            : 0,
+                                      ),
+                                  ],
+                                  itemBuilder: (context, index) =>
+                                      _chapterRow(context, _series[index]),
                                 ),
                               ),
                             ] else if (_loading)
@@ -422,20 +403,12 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
             style: theme.textTheme.bodySmall,
           ),
         ],
-        SizedBox(height: compact ? 6 : 10),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            _summaryStat(
-              context,
-              Icons.auto_stories_outlined,
-              l10n.tr(
-                '${_series.length} 个章节',
-                en: '${_series.length} ${_series.length == 1 ? 'chapter' : 'chapters'}',
-              ),
-            ),
-            if (_loaded) ...[
+        if (_loaded && added > 0) ...[
+          SizedBox(height: compact ? 6 : 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
               if (completed > 0)
                 _summaryStat(
                   context,
@@ -453,8 +426,8 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                   ),
                 ),
             ],
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -535,59 +508,78 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
     );
   }
 
-  Widget _chapterRow(
+  String _chapterTitle(BuildContext context, Series chapter) {
+    final sort = chapter.sort.trim();
+    final name = chapter.name.trim();
+    if (sort.isEmpty) return name;
+    return name.isEmpty || name == sort
+        ? context.l10n.tr('第 $sort 章', en: 'Chapter $sort')
+        : '$sort · $name';
+  }
+
+  String? _chapterLabel(BuildContext context, DownloadCreateChapter? detail) {
+    if (detail == null) return null;
+    final progress = detail.dlProgress;
+    return switch (detail.dlStatus) {
+      1 => context.l10n.tr('已下载', en: 'Downloaded'),
+      0 =>
+        progress == null
+            ? context.l10n.tr('排队中', en: 'Queued')
+            : context.l10n.tr(
+                '下载中 · ${(progress * 100).floor()}%',
+                en: 'Downloading · ${(progress * 100).floor()}%',
+              ),
+      2 => context.l10n.tr('下载失败', en: 'Failed'),
+      3 => context.l10n.tr('正在删除', en: 'Deleting'),
+      4 => context.l10n.tr('已暂停', en: 'Paused'),
+      _ => context.l10n.tr('已添加到下载列表', en: 'Already in Downloads'),
+    };
+  }
+
+  String? _chapterWidthLabel(
     BuildContext context,
-    Series chapter, {
-    required bool compact,
-  }) {
+    DownloadCreateChapter? detail,
+  ) {
+    // Reserve the widest percentage so polling only repaints progress instead
+    // of moving chapters between rows as the number of digits changes.
+    if (detail?.dlStatus == 0 && detail?.dlProgress != null) {
+      return context.l10n.tr('下载中 · 100%', en: 'Downloading · 100%');
+    }
+    return _chapterLabel(context, detail);
+  }
+
+  Widget _chapterRow(BuildContext context, Series chapter) {
     final theme = Theme.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final existing = _existing.containsKey(chapter.id);
     final selected = _selected.contains(chapter.id);
     final detail = _existing[chapter.id];
     final status = detail?.dlStatus;
     final progress = detail?.dlProgress;
     final enabled = !existing && !_busy && !_loadFailed;
-    final label = existing
-        ? switch (status) {
-            1 => context.l10n.tr('已下载', en: 'Downloaded'),
-            0 =>
-              progress == null
-                  ? context.l10n.tr('排队中', en: 'Queued')
-                  : context.l10n.tr(
-                      '下载中 · ${(progress * 100).floor()}%',
-                      en: 'Downloading · ${(progress * 100).floor()}%',
-                    ),
-            2 => context.l10n.tr('下载失败', en: 'Failed'),
-            3 => context.l10n.tr('正在删除', en: 'Deleting'),
-            4 => context.l10n.tr('已暂停', en: 'Paused'),
-            _ => context.l10n.tr('已添加到下载列表', en: 'Already in Downloads'),
-          }
-        : null;
+    final label = _chapterLabel(context, detail);
     final foreground = status == 2
         ? colors.error
         : status == 1
         ? _downloadGreen(context)
         : colors.onSurfaceVariant;
-    final title = chapter.name.trim().isEmpty || chapter.name == chapter.sort
-        ? context.l10n.tr('第 ${chapter.sort} 章', en: 'Chapter ${chapter.sort}')
-        : '${chapter.sort} · ${chapter.name}';
     return Semantics(
       selected: selected,
       enabled: enabled,
       button: true,
       child: Material(
         color: selected
-            ? colors.primaryContainer
+            ? colors.primary.withValues(alpha: dark ? .14 : .07)
             : existing
             ? colors.surfaceContainerLow
             : colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(compact ? 12 : 14),
+          borderRadius: BorderRadius.circular(10),
           side: BorderSide(
             color: selected
-                ? colors.primary.withValues(alpha: .5)
-                : colors.outlineVariant.withValues(alpha: .6),
+                ? colors.primary.withValues(alpha: .3)
+                : colors.onSurface.withValues(alpha: dark ? .12 : .08),
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -603,62 +595,47 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                   );
                   _submitFailed = false;
                 }),
-          child: Stack(
-            children: [
-              if (selected)
-                PositionedDirectional(
-                  start: 0,
-                  top: 12,
-                  bottom: 12,
-                  child: Container(
-                    key: ValueKey('download-selection-accent-${chapter.id}'),
-                    width: 3,
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      borderRadius: BorderRadius.circular(2),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: chapterHorizontalPadding,
+                vertical: 10,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          _chapterTitle(context, chapter),
+                          textAlign: TextAlign.center,
+                          style: chapterTitleStyle(context).copyWith(
+                            color: selected ? colors.primary : colors.onSurface,
+                          ),
+                        ),
+                        if (label != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: chapterSubtitleStyle.copyWith(
+                              color: foreground,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ),
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: compact ? 52 : 64),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 12 : 16,
-                    vertical: compact ? 10 : 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: selected
-                                    ? colors.onPrimaryContainer
-                                    : colors.onSurface,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                            if (label != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                label,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: foreground,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (existing) ...[
-                        const SizedBox(width: 12),
-                        ExcludeSemantics(
+                  if (existing) ...[
+                    const SizedBox(width: 8),
+                    ExcludeSemantics(
+                      child: SizedBox.square(
+                        dimension: 30,
+                        child: Center(
                           child: _chapterStatusIcon(
                             context,
                             chapter.id,
@@ -666,12 +643,12 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                             progress,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

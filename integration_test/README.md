@@ -87,3 +87,24 @@ flutter test --no-pub integration_test/download_selection_layout_test.dart -d wi
 大字体和滚动后的固定操作；
 Windows 中的安装权限状态是模拟响应，仍需在 Android 设备上验证系统授权页、拒绝后
 重试与安装器交接。APK 仅在用户点击安装后请求权限，已有许可时直接打开系统安装器。
+
+同一入口也复用 `test/download_detail_refresh_test.dart`，验证离线详情与在线详情共用的
+流式章节按钮、长标题、上次阅读标记，以及返回后刷新历史。可用
+`--name 'offline chapter flow'` 单独运行布局用例；截图仍写入 `DOWNLOAD_CAPTURE_DIR`。
+
+## Windows 沉浸阅读与设置面板回归
+
+`reader_ui_test.dart` 复用阅读器、状态栏与沉浸阅读设置的控件回归，检查紧凑/宽屏下
+切换后保存进度、重新打开的偏好、统一设置按钮、预加载入口、中英文与大字体布局。
+方法通道和图片均来自合成夹具；未配置的后端通道请求会直接失败，不访问真实数据。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/reader_ui_test.dart -d windows --name 'quiet|compact reader settings|chapter replacement'
+```
+
+追加 `--dart-define=READER_UI_CAPTURE_DIR=<仓库绝对路径>/build/checks/reader-ui/native`
+可保存实际引擎截图。内部用例名保留 `quiet`，可见名称为“沉浸阅读 / Immersive reading”。
+两项长时轮询检查只在 `flutter test --no-pub test/reader_info_bar_test.dart` 的虚拟时钟
+中执行，避免原生测试等待真实分钟数。紧凑 Windows 视口不能替代 Android 设备、
+系统栏或系统手势验收。

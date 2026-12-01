@@ -38,6 +38,7 @@ import '../configs/web_dav_username.dart';
 import 'init_screen.dart';
 import 'components/right_click_pop.dart';
 import 'image_cache_screen.dart';
+import 'reader/reader_quiet_mode_setting.dart';
 import 'runtime_log_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -152,6 +153,7 @@ class _SettingsState extends State<SettingsScreen> {
                       leading: const Icon(Icons.menu_book_outlined, size: 24),
                       title: Text(l10n.sectionReading),
                       children: [
+                        const ReaderQuietModeSetting(),
                         volumeKeyControlSetting(),
                         noAnimationSetting(),
                         twoGalleryDirectionSetting(context),
