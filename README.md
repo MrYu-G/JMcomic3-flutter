@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The stable release is **v1.8.0+129**.
+and local release tools. The stable release is **v1.8.3+132**.
 
 ## Download and Install
 
@@ -24,7 +24,7 @@ Get locally built packages from
 - **Windows.** Keep the executable, DLLs, and `data` directory together. The
   executable is not code signed; some systems require the Visual C++ runtime.
 - **Android.** This release retains the signing identity used since v1.7.43+72.
-  It can update v1.7.43+72 and v1.7.45+74 in place when using the same APK variant.
+  It can update v1.7.43+72 or later in place when using the same APK variant.
   v1.7.26+55 and earlier require a data backup, uninstall, and fresh installation.
 - **Platforms.** The release targets are **Android ARM64/ARM32
   and Windows x64**. Other platforms are not part of this release.
@@ -40,31 +40,22 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Version 1.8.0
+### Version 1.8.3
 
-This release adds clearer download selection and progress, notifications above
-modal dialogs, Android installation-permission handling, and fixes for account,
-download, offline import, image-save and WebDAV failures.
+This release adds Immersive reading and consistent reader settings, and refines
+chapter selection across downloads and comic details.
 
-- Updates use the official GitHub repository directly. Full notes appear on the
-  home notification and About page; downloaded packages must pass size and
-  SHA-256 checks before they can be saved or installed. On Android, Install
-  requests permission to install from this app when needed, then opens the system
-  installer. Windows packages are saved as a ZIP to extract after exiting the app.
-- Reader settings independently select preload count (off, 1, 2, 4, or 6 pages)
-  and direction (forward, backward, or both). The default is two pages in each
-  direction. Reader images are temporary; downloads remain available offline.
-- Download settings apply the chosen directory to new tasks. The download page
-  shows the effective path; long-press or right-click a task to pause or resume.
-  Existing tasks retain their original location.
-- Chapter selection uses plain green completion checks and live progress rings,
-  with compact mobile controls and a spacious desktop layout. It excludes existing
-  tasks, and confirms new downloads with a visible notification. API refresh
-  notifications remain visible above open dialogs.
-- Image-cache settings show UTC calendar dates, file counts, and storage usage.
-  Select dates or select all to clear cached images while retaining downloads.
-- Compact profile, library, update, and reader controls reduce excess spacing,
-  use action-specific icons, and retain large-text wrapping and 48-pixel targets.
+- Enable **Immersive reading** in Settings or the reader panel to hide battery,
+  time, network and page status. The choice is saved; reading progress and controls
+  remain available. Status polling stops while the strip is hidden.
+- Reader and preload settings share compact tiles that adapt to window width
+  and text size, with accessible toggle states and save-failure feedback.
+- Download chapter chips wrap to fit their titles, use softer selection colors,
+  and fill the row when only one chip fits. Existing green completion checks,
+  progress rings and duplicate-download safeguards remain available.
+- Online and downloaded comic details share chapter buttons and last-read
+  indicators. Cached text measurement and lazy download rows keep large lists
+  efficient. Only the duplicate total-chapter statistic was removed.
 
 Android packages are built and checked for version, signature, ABI and native
 content. Device runtime acceptance was not performed for this release; details

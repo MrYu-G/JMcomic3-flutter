@@ -1,6 +1,6 @@
 # 更新记录
 
-## Unreleased
+## v1.8.3+132 — 2026-12-01
 
 - Add saved Immersive reading (沉浸阅读) controls in Settings and the reader panel to hide battery, time, network and page status while preserving reading progress and controls. Unify reader and preload settings as responsive tiles, with localized save-failure feedback.
 - Use title-sized, wrapping chapter chips in download selection, with soft selection colors and full-width singleton rows. Share chapter buttons between online and downloaded comic details, reuse text measurements and retain lazy download rows. Remove only the duplicate total-chapter count.
