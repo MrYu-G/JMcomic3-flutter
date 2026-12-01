@@ -12,6 +12,7 @@ import 'comic_info_screen.dart';
 import 'comic_reader_screen.dart';
 import 'comic_search_screen.dart';
 import 'components/right_click_pop.dart';
+import 'components/comic_detail_chapters.dart';
 
 class DownloadAlbumScreen extends StatefulWidget {
   final DownloadAlbum album;
@@ -151,30 +152,30 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                 _future = methods.downloadById(_album.id);
               });
             },
-            successBuilder: (BuildContext context,
-                AsyncSnapshot<DownloadCreate?> snapshot) {
-              var data = snapshot.data;
-              if (data == null) {
-                return MyFlatButton(
-                  title: context.l10n.tr(
-                    "下载任务不存在",
-                    en: "Download task not found",
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _future = methods.downloadById(_album.id);
-                    });
-                    _refreshAlbum();
-                  },
-                );
-              }
-              return Column(
-                children: [
-                  _buildContinueButton(data),
-                  _buildSeries(data),
-                ],
-              );
-            },
+            successBuilder:
+                (
+                  BuildContext context,
+                  AsyncSnapshot<DownloadCreate?> snapshot,
+                ) {
+                  var data = snapshot.data;
+                  if (data == null) {
+                    return MyFlatButton(
+                      title: context.l10n.tr(
+                        "下载任务不存在",
+                        en: "Download task not found",
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _future = methods.downloadById(_album.id);
+                        });
+                        _refreshAlbum();
+                      },
+                    );
+                  }
+                  return Column(
+                    children: [_buildContinueButton(data), _buildSeries(data)],
+                  );
+                },
           ),
         ],
       ),
@@ -192,9 +193,11 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
               return InkWell(
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (BuildContext context) {
-                      return ComicSearchScreen(initKeywords: e);
-                    }),
+                    MaterialPageRoute(
+                      builder: (BuildContext context) {
+                        return ComicSearchScreen(initKeywords: e);
+                      },
+                    ),
                   );
                 },
                 child: Container(
@@ -220,13 +223,8 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                   ),
                   child: Text(
                     e,
-                    style: TextStyle(
-                      color: Colors.pink.shade500,
-                      height: 1.4,
-                    ),
-                    strutStyle: const StrutStyle(
-                      height: 1.4,
-                    ),
+                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                    strutStyle: const StrutStyle(height: 1.4),
                   ),
                 ),
               );
@@ -251,10 +249,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
           );
         }
         if (snapshot.connectionState != ConnectionState.done) {
-          return MyFlatButton(
-            title: context.l10n.loading,
-            onPressed: null,
-          );
+          return MyFlatButton(title: context.l10n.loading, onPressed: null);
         }
         var log = snapshot.data;
         if (log != null && create.containsChapterId(log.lastViewChapterId)) {
@@ -288,31 +283,29 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
         ),
       );
     }
-    var list = Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      alignment: WrapAlignment.spaceAround,
-      children: create.chapters.map((e) {
-        return MaterialButton(
-          onPressed: () {
-            _push(create, e.id, 0);
-          },
-          color: Colors.white,
-          child: Text(
-            e.sort + (e.name == "" ? "" : (" - ${e.name}")),
-            style: const TextStyle(color: Colors.black),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1008),
+          child: FutureBuilder<ViewLog?>(
+            future: _viewFuture,
+            builder: (context, snapshot) => ComicChapterButtons(
+              chapters: create.readerSeries,
+              lastChapterId: snapshot.data?.id == create.album.id
+                  ? snapshot.data?.lastViewChapterId
+                  : null,
+              keyPrefix: 'download-detail-chapter',
+              onRead: (id, page) => _push(create, id, page),
+            ),
           ),
-        );
-      }).toList(),
+        ),
+      ),
     );
-    return Container(padding: const EdgeInsets.all(10), child: list);
   }
 
-  Future<void> _push(
-    DownloadCreate create,
-    int seriesId,
-    int initRank,
-  ) async {
+  Future<void> _push(DownloadCreate create, int seriesId, int initRank) async {
     if (!create.hasChapters || !create.containsChapterId(seriesId)) {
       // Never use an album id as a chapter id when an imported task has no
       // chapters or a stale view-log points outside this task.
@@ -342,7 +335,9 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
   }
 
   Future<ChapterResponse> _loadChapter(
-      DownloadCreate create, int seriesId) async {
+    DownloadCreate create,
+    int seriesId,
+  ) async {
     if (!create.containsChapterId(seriesId)) {
       throw StateError('download chapter is unavailable');
     }

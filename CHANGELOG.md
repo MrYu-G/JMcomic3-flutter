@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use title-sized, wrapping chapter chips in download selection, with soft selection colors and full-width singleton rows. Share chapter buttons between online and downloaded comic details, reuse text measurements and retain lazy download rows. Remove only the duplicate total-chapter count.
+
 ## v1.8.0+129 — 2026-11-29
 
 - Make large-text download layout checks wait for lazy chapter rows to render before comparing positions.
