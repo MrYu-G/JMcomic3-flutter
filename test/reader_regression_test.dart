@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:jmcomic3/basic/image_files.dart';
@@ -16,6 +17,7 @@ import 'package:jmcomic3/configs/reader_controller_type.dart';
 import 'package:jmcomic3/configs/reader_direction.dart';
 import 'package:jmcomic3/configs/reader_preload.dart';
 import 'package:jmcomic3/configs/reader_slider_position.dart';
+import 'package:jmcomic3/configs/quiet_reading_mode.dart';
 import 'package:jmcomic3/configs/reader_type.dart';
 import 'package:jmcomic3/configs/two_page_direction.dart';
 import 'package:jmcomic3/configs/volume_key_control.dart';
@@ -23,6 +25,8 @@ import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/comic_reader_screen.dart';
 import 'package:jmcomic3/screens/components/images.dart';
+import 'package:jmcomic3/screens/reader/reader_info_bar.dart';
+import 'package:jmcomic3/screens/reader/reader_setting_tile.dart';
 import 'package:jmcomic3/basic/page_image_provider.dart';
 import 'package:zoomable_positioned_list/zoomable_positioned_list.dart'
     as zoomable;
@@ -43,6 +47,9 @@ void main() {
   var sliderPosition = ReaderSliderPosition.bottom;
   var configuredType = ReaderType.webtoon;
   var preloadCount = 2;
+  var quietMode = false;
+  var deviceStatusRequests = 0;
+  var activeImageSessions = 0;
 
   setUpAll(() async {
     directory = Directory(
@@ -80,9 +87,13 @@ void main() {
     controlMode = ReaderControllerType.controller;
     sliderPosition = ReaderSliderPosition.bottom;
     preloadCount = 2;
+    quietMode = false;
+    deviceStatusRequests = 0;
+    activeImageSessions = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('methods'), (call) async {
           if (call.method == 'device_status') {
+            deviceStatusRequests++;
             return {'battery_level': 85, 'charging': false, 'network': 'wifi'};
           }
           final payload =
@@ -97,11 +108,20 @@ void main() {
               'reader_slider_position' => sliderPosition.toString(),
               'readerType' => configuredType.toString(),
               'readerPreloadCount' => '$preloadCount',
+              'quietReadingMode' => '$quietMode',
               _ => '',
             };
+          } else if (name == 'save_property') {
+            final property = jsonDecode(params) as Map<String, dynamic>;
+            if (property['k'] != 'quietReadingMode') {
+              throw StateError('Unexpected reader property: ${property['k']}');
+            }
+            quietMode = property['v'] == 'true';
           } else if (name == 'begin_reader_session') {
+            activeImageSessions++;
             response = 'fixture-reader-session';
           } else if (name == 'end_reader_session') {
+            activeImageSessions--;
             response = '';
           } else if (name == 'jm_page_image') {
             final imageName =
@@ -140,6 +160,7 @@ void main() {
     int pageCount = 10,
     int startIndex = 0,
     ThemeData? theme,
+    Locale locale = const Locale('en'),
     double textScale = 1,
     MediaQueryData Function(MediaQueryData)? mediaQueryOverride,
     ValueChanged<int>? onUnmount,
@@ -151,16 +172,25 @@ void main() {
     await initReaderDirection();
     await initReaderPreload();
     await initReaderSliderPosition();
+    await initQuietReadingMode();
     await initNoAnimation();
     await initVolumeKeyControl();
     await initTwoPageDirection();
     final key = GlobalKey();
     addTearDown(() async {
+      if (imageGate != null && !imageGate!.isCompleted) imageGate!.complete();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
-      await tester.runAsync(
-        () async => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      // Keep the mock alive through file decoding and session cleanup. Native
+      // callbacks can finish after unmount and must not reach the real store.
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (activeImageSessions > 0 && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+      });
+      expect(activeImageSessions, 0, reason: 'Reader fixture session cleanup');
       clearAllImageMemoryCaches();
     });
     await tester.pumpWidget(
@@ -174,8 +204,15 @@ void main() {
           key: const ValueKey('reader-regression-surface'),
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: theme,
-            localizationsDelegates: const [AppLocalizations.delegate],
+            theme: theme ?? app_theme.lightTheme,
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             builder: (context, child) {
               final data = MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(textScale));
@@ -221,6 +258,85 @@ void main() {
   }
 
   Finder firstPage() => find.byKey(const ValueKey('reader-page-81234-0'));
+
+  for (final width in [390.0, 1100.0]) {
+    testWidgets('quiet mode toggle preserves reader progress at ${width}px', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final key = await mountReader(
+        tester,
+        ReaderType.gallery,
+        ReaderDirection.leftToRight,
+        startIndex: 2,
+      );
+      await tester.tap(find.byTooltip('Fullscreen'));
+      await tester.pumpAndSettle();
+      expect(find.text('3/10'), findsOneWidget);
+      expect(find.text('85%'), findsOneWidget);
+      await readerCheckpoint?.call('status-bar-enabled-${width}px', tester);
+
+      await tester.tap(find.byTooltip('Exit fullscreen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Reader settings'));
+      await tester.pumpAndSettle();
+      final statusSwitch = find.byKey(
+        const ValueKey('reader-quiet-mode-setting'),
+      );
+      await tester.ensureVisible(statusSwitch);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ReaderSettingTile>(statusSwitch).toggled, isFalse);
+      await tester.tap(statusSwitch);
+      await tester.pumpAndSettle();
+      expect(quietMode, isTrue);
+      await readerCheckpoint?.call('quiet-mode-setting-on-${width}px', tester);
+      Navigator.of(tester.element(statusSwitch)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fullscreen'));
+      await tester.pumpAndSettle();
+      final requests = deviceStatusRequests;
+      expect(
+        find.descendant(
+          of: find.byType(ReaderInfoBar),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
+      expect(find.text('85%'), findsNothing);
+      jumpComicReaderForTest(key, 5, animation: false);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(comicReaderProgressForTest(key).current, 5);
+      expect(viewLogs.last, 5);
+      expect(deviceStatusRequests, requests);
+      expect(find.byTooltip('Exit fullscreen').hitTestable(), findsOneWidget);
+      await readerCheckpoint?.call('status-bar-disabled-${width}px', tester);
+
+      await tester.tap(find.byTooltip('Exit fullscreen'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Chapters').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('Reader settings'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(statusSwitch);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ReaderSettingTile>(statusSwitch).toggled, isTrue);
+      await tester.tap(statusSwitch);
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(statusSwitch)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fullscreen'));
+      await tester.pumpAndSettle();
+      expect(find.text('6/10'), findsOneWidget);
+      expect(find.text('85%'), findsOneWidget);
+      expect(deviceStatusRequests, requests + 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('disabled preload requests only the active gallery page', (
     tester,
@@ -590,12 +706,19 @@ void main() {
     });
   }
 
-  for (final textScale in [1.0, 2.0]) {
+  for (final layout in [
+    (locale: const Locale('en'), scale: 1.0, width: 393.0, nonlinear: false),
+    (locale: const Locale('en'), scale: 2.0, width: 393.0, nonlinear: false),
+    (locale: const Locale('zh'), scale: 1.0, width: 390.0, nonlinear: false),
+    (locale: const Locale('en'), scale: 2.0, width: 393.0, nonlinear: true),
+  ]) {
     testWidgets(
-      'compact reader settings retain preload controls at ${textScale}x',
+      'compact reader settings retain preload controls ${layout.locale.languageCode} at ${layout.nonlinear ? 'nonlinear' : '${layout.scale}x'}',
       (tester) async {
+        final chinese = layout.locale.languageCode == 'zh';
+        final scaleLabel = layout.nonlinear ? 'nonlinear' : '${layout.scale}x';
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(393, 852);
+        tester.view.physicalSize = Size(layout.width, 852);
         addTearDown(() {
           tester.view.resetPhysicalSize();
           tester.view.resetDevicePixelRatio();
@@ -606,48 +729,94 @@ void main() {
           tester,
           ReaderType.webtoon,
           ReaderDirection.topToBottom,
-          textScale: textScale,
+          textScale: layout.scale,
+          locale: layout.locale,
+          mediaQueryOverride: layout.nonlinear
+              ? (data) => data.copyWith(
+                  textScaler: const _ReaderAccessibilityTextScaler(),
+                )
+              : null,
         );
-        await tester.tap(find.byTooltip('Reader settings'));
+        await tester.tap(find.byTooltip(chinese ? '阅读设置' : 'Reader settings'));
         await tester.pumpAndSettle();
-        final settings = find.byType(ListView);
+        final settings = find.byKey(const ValueKey('reader-settings-grid'));
         final icons = [
           Icons.crop_sharp,
           Icons.view_day_outlined,
           Icons.control_camera_outlined,
           Icons.straighten_sharp,
         ];
-        final iconRects = [
-          for (final icon in icons) tester.getRect(find.byIcon(icon)),
+        final tileRects = [
+          for (final icon in icons)
+            tester.getRect(
+              find.ancestor(
+                of: find.byIcon(icon),
+                matching: find.byType(ReaderSettingTile),
+              ),
+            ),
         ];
-        for (final rect in iconRects) {
-          expect(rect.top, closeTo(iconRects.first.top, .1));
+        for (final rect in tileRects) {
+          expect(rect.size, tileRects.first.size);
+        }
+        if (layout.nonlinear) {
+          expect(tileRects[1].top, tileRects.first.top);
+          expect(tileRects[2].top, greaterThan(tileRects.first.bottom));
         }
         expect(
-          find.descendant(of: settings, matching: find.byType(OutlinedButton)),
+          tester.getSemantics(
+            find.ancestor(
+              of: find.byIcon(Icons.crop_sharp),
+              matching: find.byType(ReaderSettingTile),
+            ),
+          ),
+          isSemantics(isButton: true, isEnabled: true, hasTapAction: true),
+        );
+        expect(
+          find.descendant(of: settings, matching: find.byType(ListTile)),
           findsNothing,
         );
         await readerCheckpoint?.call(
-          'compact-reader-settings-${textScale}x',
+          'compact-reader-settings-${layout.locale.languageCode}-$scaleLabel',
           tester,
         );
         await tester.tap(find.byIcon(Icons.crop_sharp));
         await tester.pumpAndSettle();
-        expect(find.text('Choose reader direction'), findsOneWidget);
+        expect(
+          find.text(chinese ? '请选择阅读器方向' : 'Choose reader direction'),
+          findsOneWidget,
+        );
         Navigator.of(tester.element(find.byType(SimpleDialog))).pop();
         await tester.pumpAndSettle();
-        final pagesTile = find.text('Preload pages per direction');
+        final pagesTile = find.text(chinese ? '预加载页数' : 'Preload pages');
         await tester.ensureVisible(pagesTile);
+        await tester.pumpAndSettle();
         await tester.tap(pagesTile);
         await tester.pumpAndSettle();
         expect(find.byType(SimpleDialog), findsOneWidget);
         Navigator.of(tester.element(find.byType(SimpleDialog))).pop();
         await tester.pumpAndSettle();
-        final directionTile = find.text('Preload direction');
+        final directionTile = find.text(
+          chinese ? '预加载方向' : 'Preload direction',
+        );
         await tester.ensureVisible(directionTile);
+        await tester.pumpAndSettle();
         await tester.tap(directionTile);
         await tester.pumpAndSettle();
         expect(find.byType(SimpleDialog), findsOneWidget);
+        Navigator.of(tester.element(find.byType(SimpleDialog))).pop();
+        await tester.pumpAndSettle();
+        final immersiveTile = find.byKey(
+          const ValueKey('reader-quiet-mode-setting'),
+        );
+        await tester.ensureVisible(immersiveTile);
+        await tester.pumpAndSettle();
+        expect(immersiveTile.hitTestable(), findsOneWidget);
+        if (layout.scale > 1) {
+          await readerCheckpoint?.call(
+            'compact-reader-settings-${layout.locale.languageCode}-$scaleLabel-scrolled',
+            tester,
+          );
+        }
         expect(tester.takeException(), isNull);
       },
     );
@@ -1234,6 +1403,17 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _ReaderAccessibilityTextScaler extends TextScaler {
+  const _ReaderAccessibilityTextScaler();
+
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 14 ? fontSize * 2.4 : fontSize + 14 * 1.4;
+
+  @override
+  double get textScaleFactor => 2.4;
 }
 
 class _UnmountProbe extends StatefulWidget {

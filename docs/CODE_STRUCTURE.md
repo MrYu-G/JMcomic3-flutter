@@ -68,6 +68,17 @@ action. The available-count heading remains; the duplicate total count is omitte
 Shared feedback uses the root navigator
 overlay so modal barriers cannot hide completion and error messages.
 
+Immersive reading (`沉浸阅读`) is owned by `configs/quiet_reading_mode.dart`
+and persisted as `quietReadingMode`, defaulting to false to keep the status strip
+visible for existing users. The settings switch and reader quick-setting tile
+share one control. Saves are serialized in the configuration layer, so reopening
+a control cannot let an older write overwrite a newer choice. Each control
+prevents repeated taps, preserves state on failure and offers retry feedback.
+When enabled, `ReaderInfoBar`
+unmounts its polling content and ignores disposed requests; page progress and
+reader controls remain independent. Reader quick settings use matching,
+scrollable tiles whose column count and height adapt to text size and width.
+
 Android update installation uses `basic/android_update_installer.dart` and the
 runner's `UpdateInstaller.kt`. Permission is requested only after the user selects
 Install for a verified APK. A narrow FileProvider exposes a staged, rehashed cache

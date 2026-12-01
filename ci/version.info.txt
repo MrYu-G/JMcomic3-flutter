@@ -1,4 +1,4 @@
-v1.8.1+130
+v1.8.2+131
 
 ## 开发中 / Development draft
 
@@ -7,12 +7,16 @@ This is an unpublished development update. Packages and release verification wil
 
 ## 更新内容
 
+- 新增“沉浸阅读”开关，可从设置或阅读器面板隐藏底部电量、时间、网络和页码，保留阅读进度与控制。
+- 阅读、预加载与沉浸阅读设置统一为随屏幕宽度和文字大小调整的按钮，保存失败时可重试。
 - 下载选章改用随标题宽度换行的章节按钮，选中态更柔和，单独成行时铺满可用宽度。
 - 下载列表中的离线详情与在线详情共用章节按钮，保留章节顺序与上次阅读提示。
 - 复用文字测量并按需构建下载章节行；只移除重复的章节总数，保留可下载、已下载和已添加统计。
 
 ## What's new
 
+- Add saved Immersive reading controls in Settings and the reader panel to hide the status strip while keeping reading progress and controls.
+- Unify reader and preload settings into responsive tiles, with retry feedback if saving fails.
 - Download chapter chips wrap to fit their titles, with softer selection colors and full-width singleton rows.
 - Offline and online comic details share chapter buttons, preserving chapter order and last-read indicators.
 - Reuse text measurements and lazily build download rows. Remove only the duplicate total-chapter count.
