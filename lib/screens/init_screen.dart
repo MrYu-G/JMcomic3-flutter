@@ -14,6 +14,7 @@ import '../configs/passed.dart';
 import 'app_screen.dart';
 import 'first_login_screen.dart';
 import 'network_setting_screen.dart';
+import 'components/startup_splash.dart';
 
 class InitScreen extends StatefulWidget {
   const InitScreen({Key? key}) : super(key: key);
@@ -23,6 +24,8 @@ class InitScreen extends StatefulWidget {
 }
 
 class _InitScreenState extends State<InitScreen> {
+  int _stage = 0;
+
   @override
   void initState() {
     super.initState();
@@ -32,11 +35,14 @@ class _InitScreenState extends State<InitScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          return Center(
-            child: Text(context.l10n.initializing),
-          );
+      body: StartupSplash(
+        status: switch (_stage) {
+          0 => context.l10n.tr('正在准备阅读空间', en: 'Preparing your reading space'),
+          1 => context.l10n.tr('正在载入你的偏好', en: 'Loading your preferences'),
+          _ => context.l10n.tr(
+            '正在恢复阅读进度',
+            en: 'Restoring your reading progress',
+          ),
         },
       ),
     );
@@ -45,49 +51,45 @@ class _InitScreenState extends State<InitScreen> {
   Future _init() async {
     try {
       await methods.init();
+      if (!mounted) return;
+      setState(() => _stage = 1);
       await initConfigs(context);
+      if (!mounted) return;
       debugPrient("STATE : ${loginStatus}");
       if (!currentPassed()) {
         await firstPassed();
       }
-      if (currentAuthentication()) {
-        Future.delayed(Duration.zero, () async {
-          await webDavSyncAuto(context);
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (BuildContext context) {
-              return const AuthScreen();
-            }),
-          );
-        });
-      } else if (loginStatus == LoginStatus.notSet) {
-        Future.delayed(Duration.zero, () async {
-          await webDavSyncAuto(context);
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (BuildContext context) {
-              return firstLoginScreen;
-            }),
-          );
-        });
-      } else {
-        Future.delayed(Duration.zero, () async {
-          await webDavSyncAuto(context);
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (BuildContext context) {
-              return const AppScreen();
-            }),
-          );
-        });
-      }
+      if (!mounted) return;
+      setState(() => _stage = 2);
+      await webDavSyncAuto(context);
+      if (!mounted) return;
+      final destination = currentAuthentication()
+          ? const AuthScreen()
+          : loginStatus == LoginStatus.notSet
+          ? firstLoginScreen
+          : const AppScreen();
+      // Startup work decides when to leave; the decorative loop is never awaited.
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder<void>(
+          transitionDuration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 240),
+          pageBuilder: (_, _, _) => destination,
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+      );
     } catch (e, st) {
+      if (!mounted) return;
       debugPrient("$e\n$st");
       defaultToast(context, context.l10n.initFailedSetNetwork);
-      Future.delayed(Duration.zero, () {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (BuildContext context) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (BuildContext context) {
             return const NetworkSettingScreen();
-          }),
-        );
-      });
+          },
+        ),
+      );
     }
   }
 }

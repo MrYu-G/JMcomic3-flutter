@@ -40,6 +40,7 @@ import 'components/right_click_pop.dart';
 import 'image_cache_screen.dart';
 import 'reader/reader_quiet_mode_setting.dart';
 import 'runtime_log_screen.dart';
+import 'tag_block_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -137,6 +138,29 @@ class _SettingsState extends State<SettingsScreen> {
                         createFavoriteFolderItemTile(context),
                         deleteFavoriteFolderItemTile(context),
                         renameFavoriteFolderItemTile(context),
+                        ListTile(
+                          title: Text(l10n.tr('标签屏蔽', en: 'Blocked tags')),
+                          subtitle: Text(
+                            l10n.tr(
+                              '账号内容偏好 · 修改次数受限',
+                              en: 'Account preferences · limited changes',
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          onTap: () async {
+                            if (await ensureJwtAccess(
+                                  context,
+                                  feature: l10n.tr('标签屏蔽', en: 'Blocked tags'),
+                                ) &&
+                                context.mounted) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const TagBlockScreen(),
+                                ),
+                              );
+                            }
+                          },
+                        ),
                         const Divider(),
                         ListTile(
                           enabled: !_clearingAccount,

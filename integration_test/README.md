@@ -1,5 +1,23 @@
 # Android 阅读器设备回归
 
+## 封面、启动展示与标签屏蔽回归
+
+`app_presentation_test.dart` 覆盖启动动画/关闭、减少动画、JM 图标与分页计数；
+`tag_block_test.dart` 覆盖封面点击导航/长按/滚动重试（含仍在缓存中的列表项与推荐 Wrap），以及标签读取、等级与冷却锁定、
+保存确认、重复提交、账号切换和保存后刷新失败。全部服务响应使用合成夹具，不修改
+真实账号的标签屏蔽机会。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/app_presentation_test.dart -d windows --dart-define=PRESENTATION_CAPTURE_DIR=<仓库绝对路径>/build/checks/cover-startup-tag-block/presentation
+flutter test --no-pub integration_test/tag_block_test.dart -d windows --dart-define=TAG_BLOCK_CAPTURE_DIR=<仓库绝对路径>/build/checks/cover-startup-tag-block/tags
+```
+
+截图来自实际 Windows Flutter 引擎，涵盖紧凑/宽屏、中英文、暗色和大字体；标签截图目录也保存封面重入后的错误状态。它们不能
+替代 Android 设备验证或真实服务写入验收。原生后端更新后先按 BUILDING.md 重建。
+
+## 阅读器
+
 `reader_android_test.dart` 在真实 Android Flutter 引擎上复用
 `test/reader_regression_test.dart` 的控件回归。测试覆盖缩放后单指拖动、缩放复原、
 正反向连续阅读、图库与奇数双页、快速跳页、可见页进度保存、切章和图片资源释放。

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:jmcomic3/screens/components/file_actions.dart';
 import 'package:jmcomic3/basic/image_decode_targets.dart';
 import 'package:jmcomic3/basic/image_files.dart';
@@ -39,6 +40,8 @@ class JM3x4Cover extends StatelessWidget {
     fit: fit,
     longPressMenuItems: longPressMenuItems,
     preserveSourceAspectRatio: true,
+    retryOnTap: false,
+    retryOnViewportReentry: true,
   );
 }
 
@@ -67,6 +70,8 @@ class JMSquareCover extends StatelessWidget {
     fit: fit,
     longPressMenuItems: longPressMenuItems,
     preserveSourceAspectRatio: true,
+    retryOnTap: false,
+    retryOnViewportReentry: true,
   );
 }
 
@@ -102,6 +107,8 @@ class _RemoteImage extends StatefulWidget {
     required this.fit,
     this.longPressMenuItems,
     this.preserveSourceAspectRatio = false,
+    this.retryOnTap = true,
+    this.retryOnViewportReentry = false,
   });
   final Object identity;
   final Future<String> Function(bool forceRefresh) loadPath;
@@ -110,6 +117,8 @@ class _RemoteImage extends StatefulWidget {
   final BoxFit fit;
   final List<LongPressMenuItem>? longPressMenuItems;
   final bool preserveSourceAspectRatio;
+  final bool retryOnTap;
+  final bool retryOnViewportReentry;
 
   @override
   State<_RemoteImage> createState() => _RemoteImageState();
@@ -119,11 +128,47 @@ class _RemoteImageState extends State<_RemoteImage> {
   late Future<String> _future;
   int _autoRetryCount = 0;
   bool _autoRetryQueued = false;
+  int _loadGeneration = 0;
+  bool _loadFailed = false;
+  bool _retryAfterReentry = false;
+  bool _viewportCheckQueued = false;
+  final Set<ScrollPosition> _scrollPositions = {};
 
   @override
   void initState() {
     super.initState();
-    _future = widget.loadPath(false);
+    _future = _loadPath(false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _listenToScrollPositions();
+  }
+
+  void _listenToScrollPositions() {
+    final positions = <ScrollPosition>{};
+    if (widget.retryOnViewportReentry) {
+      // Include outer scroll views: recommendation Wraps stay mounted inside
+      // their parent's viewport, and nested lists can leave an outer viewport.
+      BuildContext ancestor = context;
+      while (true) {
+        final scrollable = Scrollable.maybeOf(ancestor);
+        if (scrollable == null) break;
+        positions.add(scrollable.position);
+        ancestor = scrollable.context;
+      }
+    }
+    for (final position in _scrollPositions.difference(positions)) {
+      position.removeListener(_queueViewportCheck);
+    }
+    for (final position in positions.difference(_scrollPositions)) {
+      position.addListener(_queueViewportCheck);
+    }
+    _scrollPositions
+      ..clear()
+      ..addAll(positions);
+    _queueViewportCheck();
   }
 
   @override
@@ -132,38 +177,132 @@ class _RemoteImageState extends State<_RemoteImage> {
     if (oldWidget.identity != widget.identity) {
       _autoRetryCount = 0;
       _autoRetryQueued = false;
-      _future = widget.loadPath(false);
+      _future = _loadPath(false);
     }
+    _listenToScrollPositions();
+  }
+
+  Future<String> _loadPath(bool forceRefresh) {
+    final generation = ++_loadGeneration;
+    _loadFailed = false;
+    _retryAfterReentry = false;
+    final future = widget.loadPath(forceRefresh);
+    unawaited(
+      future.then<void>(
+        (path) {
+          if (path.trim().isEmpty) _markLoadFailed(generation);
+        },
+        onError: (Object error, StackTrace stack) {
+          _markLoadFailed(generation);
+        },
+      ),
+    );
+    // FutureBuilder subscribes on the next build. Keep fast failures handled
+    // until then (or if disposed first); the same Future still renders its error.
+    future.ignore();
+    return future;
+  }
+
+  void _markLoadFailed(int generation) {
+    if (!mounted || generation != _loadGeneration) return;
+    _loadFailed = true;
+    _queueViewportCheck();
+  }
+
+  void _queueViewportCheck() {
+    if (!widget.retryOnViewportReentry ||
+        !_loadFailed ||
+        _viewportCheckQueued) {
+      return;
+    }
+    _viewportCheckQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewportCheckQueued = false;
+      if (!mounted || !_loadFailed) return;
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return;
+      var visibleRect = MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      );
+      if (!visibleRect.isFinite || visibleRect.isEmpty) return;
+      var hasViewport = false;
+      for (
+        RenderObject? ancestor = box.parent;
+        ancestor != null;
+        ancestor = ancestor.parent
+      ) {
+        // Hidden routes/tabs do not count as scrolling out of a viewport.
+        if (ancestor is RenderOffstage && ancestor.offstage) return;
+        if (ancestor is RenderAbstractViewport && ancestor is RenderBox) {
+          final viewport = ancestor as RenderBox;
+          if (!viewport.hasSize) return;
+          hasViewport = true;
+          visibleRect = visibleRect.intersect(
+            MatrixUtils.transformRect(
+              viewport.getTransformTo(null),
+              Offset.zero & viewport.size,
+            ),
+          );
+        }
+      }
+      if (!hasViewport) return;
+      if (visibleRect.isEmpty) {
+        _retryAfterReentry = true;
+      } else if (_retryAfterReentry) {
+        // Reload consumes the exit. Another failure while still visible must
+        // wait for a new complete exit, rather than retrying on every frame.
+        _reload();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final position in _scrollPositions) {
+      position.removeListener(_queueViewportCheck);
+    }
+    super.dispose();
   }
 
   void _reload() {
     if (!mounted) return;
-    setState(() => _future = widget.loadPath(true));
+    setState(() {
+      _future = _loadPath(true);
+    });
   }
 
   void _autoRetryOnDecodeError() {
+    final generation = _loadGeneration;
+    _markLoadFailed(generation);
     if (_autoRetryCount >= 1 || _autoRetryQueued) return;
     _autoRetryQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autoRetryQueued = false;
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       _autoRetryCount++;
       _reload();
     });
   }
 
   @override
-  Widget build(BuildContext context) => _pathFutureImage(
-    context,
-    _future,
-    widget.width,
-    widget.height,
-    fit: widget.fit,
-    longPressMenuItems: widget.longPressMenuItems,
-    preserveSourceAspectRatio: widget.preserveSourceAspectRatio,
-    onReload: _reload,
-    onDecodeError: _autoRetryOnDecodeError,
-  );
+  Widget build(BuildContext context) {
+    final generation = _loadGeneration;
+    return _pathFutureImage(
+      context,
+      _future,
+      widget.width,
+      widget.height,
+      fit: widget.fit,
+      longPressMenuItems: widget.longPressMenuItems,
+      preserveSourceAspectRatio: widget.preserveSourceAspectRatio,
+      retryOnTap: widget.retryOnTap,
+      onReload: _reload,
+      onDecodeError: () {
+        if (generation == _loadGeneration) _autoRetryOnDecodeError();
+      },
+    );
+  }
 }
 
 class JMPageImage extends StatefulWidget {
@@ -362,6 +501,7 @@ Widget _pathFutureImage(
   ImageProvider? imageProvider,
   bool offlineOnly = false,
   bool preserveSourceAspectRatio = false,
+  bool retryOnTap = true,
 }) {
   // 使用 FutureBuilder 渲染加载/错误/成功状态
   return FutureBuilder<String>(
@@ -385,6 +525,7 @@ Widget _pathFutureImage(
           height,
           longPressMenuItems: longPressMenuItems,
           onReload: onReload,
+          retryOnTap: retryOnTap,
         );
       }
       // 检查是否完成
@@ -403,6 +544,7 @@ Widget _pathFutureImage(
           onImageProvider: onImageProvider,
           preserveSourceAspectRatio: preserveSourceAspectRatio,
           imageProvider: imageProvider,
+          retryOnTap: retryOnTap,
         );
       }
       if (snapshot.connectionState == ConnectionState.done) {
@@ -421,6 +563,7 @@ Widget _pathFutureImage(
           height,
           longPressMenuItems: longPressMenuItems,
           onReload: onReload,
+          retryOnTap: retryOnTap,
         );
       }
       // 其他状态（waiting/active/none）显示加载状态
@@ -494,6 +637,7 @@ Widget buildError(
   double? height, {
   List<LongPressMenuItem>? longPressMenuItems,
   VoidCallback? onReload,
+  bool retryOnTap = true,
 }) {
   final size = width != null && height != null
       ? math.min(width, height).clamp(24.0, 48.0).toDouble()
@@ -509,7 +653,8 @@ Widget buildError(
       (longPressMenuItems != null && longPressMenuItems.isNotEmpty)) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onReload,
+      // Cover taps belong to the enclosing comic card, even after a failure.
+      onTap: retryOnTap ? onReload : null,
       onLongPress: () async {
         final reloadText = context.l10n.tr('重新加载', en: 'Reload');
         List<String> menuItems = [];
@@ -596,6 +741,7 @@ Widget _buildFile(
   ValueChanged<ImageProvider>? onImageProvider,
   ImageProvider? imageProvider,
   bool preserveSourceAspectRatio = false,
+  bool retryOnTap = true,
 }) {
   final devicePixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
   final cacheWidth = imageDecodeTargetExtent(width, devicePixelRatio);
@@ -624,6 +770,7 @@ Widget _buildFile(
         height,
         longPressMenuItems: longPressMenuItems,
         onReload: onReload,
+        retryOnTap: retryOnTap,
       );
     },
     fit: fit,
