@@ -3,7 +3,7 @@ description: jmcomic3 comic browser
 
 publish_to: 'none'
 
-version: 1.8.6+135
+version: 1.8.7+136
 
 environment:
   sdk: ">=3.14.0 <4.0.0"

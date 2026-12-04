@@ -243,13 +243,56 @@ class _TagBlockScreenState extends State<TagBlockScreen> {
                         const SizedBox(height: 10),
                         Text(
                           l10n.tr(
-                            '屏蔽设置同步到当前账号。请一次选好全部标签，修改机会有限，可能一年仅有一次；实际限制与下次可修改时间以官方返回为准。',
-                            en: 'Preferences sync to this account. Choose all tags carefully: changes are limited and may be available only once a year. The service determines eligibility and the next edit date.',
+                            '设置同步至当前账号，每月可修改一次。请一次选好全部标签，修改资格和下次可修改时间以官方返回为准。',
+                            en: 'Preferences sync to this account and can be changed once per month. Choose all tags carefully. The service determines eligibility and the next edit date.',
                           ),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                           textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: colors.outlineVariant),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 18,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.tr(
+                                        '关于列表数量',
+                                        en: 'About list counts',
+                                      ),
+                                      style: theme.textTheme.labelLarge,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.tr(
+                                  '启用标签屏蔽后，接口可能返回重复漫画。应用会自动去重，因此已加载漫画数可能与接口提供的总数不一致。',
+                                  en: 'With tag blocking enabled, the service may return duplicate comics. Duplicates are hidden, so the loaded item count may differ from the reported total.',
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 24),
                         if (_currentUid == null)

@@ -74,6 +74,20 @@ flutter test --no-pub integration_test/login_layout_test.dart -d windows
 由测试设置，不能替代 Android 真机键盘、系统栏或输入法验收。截图仍只保存在本地；
 不提交、不上传。Windows 构建前置条件见 [BUILDING.md](../docs/BUILDING.md)。
 
+## Windows 最新列表分页回归
+
+`browse_pagination_test.dart` 复用分类列表回归，验证空/短首页、连续两页无新增内容自动略过、
+第三页手动继续、失败原页重试、末页边界及滚动后跳页显示。略过页仍计入“已加载 N / M 页”，
+条目数只计去重后的内容。方法通道使用合成数据，不访问真实账号。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/browse_pagination_test.dart -d windows
+```
+
+追加 `--dart-define=BROWSE_CAPTURE_DIR=<仓库绝对路径>/build/checks/stream-auto-skip/browse`
+保存实际引擎截图。紧凑/宽屏 Windows 测试不能替代 Android 设备验收。
+
 ## Windows 漫画详情加载回归
 
 `comic_detail_layout_test.dart` 复用详情控件回归，在原生 Flutter 引擎中检查待完成请求下

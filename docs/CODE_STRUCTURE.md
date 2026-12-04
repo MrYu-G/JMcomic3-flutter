@@ -45,6 +45,21 @@ cache or remove a newer request. Account and route changes invalidate on both
 sides of their asynchronous mutation. Preserve established stale-data policies
 and strict errors for malformed envelopes.
 
+Browse (`/categories/filter`) uses an 80-item page capacity. The Browser screen
+passes that capacity to `InnerComicPage` when the response omits `page_size`;
+visible batch length must not redefine the endpoint's capacity after filtering.
+Other page sources retain their own capacities. Stream pagination deduplicates
+items, but an all-repeated batch is not proof of the last page. While near the
+bottom, up to two consecutive successful pages with no new items (repeated or
+empty) automatically advance through the viewport check. The third pauses with
+a manual next-page button if more pages remain. New items, a jump or pressing
+that button reset the count. Failed pages do not consume this allowance and pause
+until an explicit same-page retry. Loading and disposal guards prevent overlapping
+or stale requests. The
+stream header keeps the "Loaded N / M pages" label; N shows the requested page,
+including skipped duplicate pages, jumps and failed requests. Its item counter
+counts only retained unique items. Jumping resets the scroll position.
+
 Export selection is shared by completed and unfinished downloads. Keep their
 distinct format execution paths: unfinished exports can include partial data,
 while completed exports retain their existing format and rename behavior.
@@ -65,8 +80,9 @@ rows lazily; unchanged text measurements are reused across selection and resize.
 Online and offline comic details share the same themed chapter buttons. Compact
 layouts combine the selected count with the action; wide layouts retain a bounded
 action. The available-count heading remains; the duplicate total count is omitted.
-Shared feedback uses the root navigator
-overlay so modal barriers cannot hide completion and error messages.
+Shared feedback uses the root navigator overlay so modal barriers cannot hide
+completion and error messages. These transient bubbles expire after two seconds;
+replacement feedback dismisses the previous bubble immediately.
 
 Immersive reading (`沉浸阅读`) is owned by `configs/quiet_reading_mode.dart`
 and persisted as `quietReadingMode`, defaulting to false to keep the status strip

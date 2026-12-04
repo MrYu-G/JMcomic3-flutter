@@ -127,6 +127,7 @@ class _Fixture {
           final start = (page - 1) * browseBatchSize;
           response = {
             'total': browseTotal,
+            'page_size': browseBatchSize,
             'content': [
               for (
                 var index = start;
