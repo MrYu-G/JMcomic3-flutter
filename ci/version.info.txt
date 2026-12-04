@@ -1,38 +1,22 @@
-v1.8.3+132
+v1.8.4+133
 
-发布日期 / Release date: 2026-12-01
+状态 / Status: 未发布的维护版本 / Unreleased maintenance version
+记录日期 / Recorded: 2026-12-04
 
-## 更新内容
+## 更新内容 / Changes
 
-- 新增“沉浸阅读”开关，可从设置或阅读器面板隐藏底部电量、时间、网络和页码，保留阅读进度与控制。
-- 阅读、预加载与沉浸阅读设置统一为随屏幕宽度和文字大小调整的按钮，保存失败时可重试。
-- 下载选章改用随标题宽度换行的章节按钮，选中态更柔和，单独成行时铺满可用宽度。
-- 下载列表中的离线详情与在线详情共用章节按钮，保留章节顺序与上次阅读提示。
-- 复用文字测量并按需构建下载章节行；只移除重复的章节总数，保留可下载、已下载和已添加统计。
+- 清理旧标签和后端提交历史中残留的自动共同作者署名。
+- 将当前后端引用同步到源码树完全相同的新提交。
+- 按项目规则递增开发版本；应用功能和原生库内容不变。
 
-## What's new
+- Remove remaining automated co-author attribution from historical refs.
+- Update the backend pin to the rewritten commit with an identical source tree.
+- Increment the development version; application behavior and native libraries are unchanged.
 
-- Add saved Immersive reading controls in Settings and the reader panel to hide the status strip while keeping reading progress and controls.
-- Unify reader and preload settings into responsive tiles, with retry feedback if saving fails.
-- Download chapter chips wrap to fit their titles, with softer selection colors and full-width singleton rows.
-- Offline and online comic details share chapter buttons, preserving chapter order and last-read indicators.
-- Reuse text measurements and lazily build download rows. Remove only the duplicate total-chapter count.
+## 验证与发布状态 / Verification and release status
 
-## 验证边界 / Validation limits
+已校验提交源码树、作者与时间、父提交映射、版本一致性和文件差异。
+Verified source trees, author identities and dates, parent mapping, version consistency, and file diffs.
 
-本次界面改动通过 147 项针对性 Flutter 测试、38 项 Windows 原生夹具测试，并检查 53 张界面截图；分析无错误或警告。发布准备只更新版本与文档，复用相同功能源码的验证结果。
-The UI changes passed 147 focused Flutter tests and 38 Windows native fixture checks, with 53 captures inspected and no analysis errors or warnings. Release preparation changes version metadata and documentation; validation is reused for the unchanged behavior sources.
-
-测试使用本地合成夹具，不使用个人账号或在线服务；Android 真机运行、安装和系统界面尚未验证。包版本、签名、架构、原生内容及 Windows 独立启动结果见 build-info.json。
-Tests use synthetic fixtures without personal accounts or live services. Android device runtime, installation and system UI remain unverified. Package versions, signatures, architectures, native contents and Windows isolated startup results are recorded in build-info.json.
-
-## 下载文件 / Downloads
-
-- Jmcomic3-arm64-v8a-v1.8.3+132.apk — Android ARM64
-- Jmcomic3-armeabi-v7a-v1.8.3+132.apk — Android ARM32
-- Jmcomic3-universal-v1.8.3+132.apk — Android ARM64 + ARM32
-- Jmcomic3-windows-x64-v1.8.3+132.zip — Windows x64 portable
-- build-info.json / SHA256SUMS.txt — 来源记录与校验和 / Provenance and checksums
-
-完整更新历史 / Full history: CHANGELOG.md
-引用范围与致谢 / References and notices: REFERENCES.md
+本次未重新构建或发布安装包；现有发布附件和构建来源记录保留原样。
+No packages were rebuilt or released. Existing release assets and build provenance are preserved.
