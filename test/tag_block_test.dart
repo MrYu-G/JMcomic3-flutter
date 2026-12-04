@@ -31,8 +31,8 @@ Map<String, Object?> _form({
   'unlocked': 0,
   'lock_reason': editable ? '' : (levelOk ? 'cooldown' : 'level'),
   'updated_at_display': saved.isEmpty ? '' : '2026-12-04 10:00',
-  'next_editable_at': editable ? null : '2027-12-04 10:00',
-  'confirm_next_preview': '2027-12-04 10:00',
+  'next_editable_at': editable ? null : '2027-01-04 10:00',
+  'confirm_next_preview': '2027-01-04 10:00',
   'saved_tags': saved,
 };
 
@@ -209,8 +209,11 @@ void main() {
   );
 
   test('tag-block permissions fail closed and dates stay service-owned', () {
-    final form = TagBlockState.fromJson(_form());
-    expect(form.confirmNextPreview, '2027-12-04 10:00');
+    final form = TagBlockState.fromJson({
+      ..._form(),
+      'confirm_next_preview': '2031-04-09 07:30',
+    });
+    expect(form.confirmNextPreview, '2031-04-09 07:30');
     expect(form.savedTags, isEmpty);
     expect(
       () => TagBlockState.fromJson({..._form(), 'editable': null}),
@@ -236,6 +239,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fixture.reads, 1);
     expect(fixture.writes, isEmpty);
+    expect(find.textContaining('once per month'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(
@@ -249,7 +253,7 @@ void main() {
       find.textContaining('Saving uses this edit opportunity'),
       findsOneWidget,
     );
-    expect(find.textContaining('2027-12-04'), findsOneWidget);
+    expect(find.textContaining('2027-01-04'), findsOneWidget);
     expect(fixture.writes, isEmpty);
     await tagBlockCheckpoint?.call('tags-review-compact', tester);
     await tester.tap(find.text('Cancel'));
@@ -287,12 +291,25 @@ void main() {
     fixture.levelOk = false;
     await _mount(tester, locale: 'zh', textScale: 1.5);
     await tester.pumpAndSettle();
+    expect(find.textContaining('每月可修改一次'), findsOneWidget);
+    expect(find.textContaining('接口可能返回重复漫画'), findsOneWidget);
     expect(find.textContaining('当前等级：1'), findsOneWidget);
     for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) {
       expect(chip.onSelected, isNull);
     }
     expect(fixture.writes, isEmpty);
     await tagBlockCheckpoint?.call('tags-level-locked-zh-large', tester);
+    final lastTag = find.widgetWithText(FilterChip, '长标签测试');
+    await tester.ensureVisible(lastTag);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(lastTag).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(FilledButton)).dy),
+    );
+    await tagBlockCheckpoint?.call(
+      'tags-level-locked-zh-large-scrolled',
+      tester,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -303,7 +320,9 @@ void main() {
     fixture.saved = ['冒险', '长标签测试'];
     await _mount(tester, size: const Size(1100, 800), dark: true);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Next edit: 2027-12-04'), findsOneWidget);
+    expect(find.textContaining('once per month'), findsOneWidget);
+    expect(find.textContaining('loaded item count may differ'), findsOneWidget);
+    expect(find.textContaining('Next edit: 2027-01-04'), findsOneWidget);
     expect(
       tester.widget<FilterChip>(find.widgetWithText(FilterChip, '冒险')).selected,
       isTrue,

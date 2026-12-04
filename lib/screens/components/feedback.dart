@@ -57,7 +57,7 @@ class _ToastEntry {
 
   void show() {
     overlay.insert(entry);
-    _timer = Timer(const Duration(seconds: 4), dismiss);
+    _timer = Timer(const Duration(seconds: 2), dismiss);
   }
 
   void _onMountChanged() {

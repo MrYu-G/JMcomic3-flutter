@@ -22,6 +22,9 @@ const sortByViewDay = SortBy._("mv_t", "daily");
 const sortByViewWeek = SortBy._("mv_w", "weekly");
 const sortByViewMonth = SortBy._("mv_m", "monthly");
 
+// /categories/filter uses 80 slots per page, even when fewer items are visible.
+const browseComicPageSize = 80;
+
 const sorts = [
   sortByDefault,
   sortByNew,
