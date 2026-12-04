@@ -7,7 +7,9 @@ import 'package:jmcomic3/screens/components/dialogs.dart';
 import '../basic/methods.dart';
 import 'string_property.dart';
 
-late String _currentProxy;
+// Startup recovery can open network settings before preferences finish loading.
+// This display default does not replace or persist the saved proxy configuration.
+String _currentProxy = '';
 
 Future<String?> initProxy() async {
   _currentProxy =

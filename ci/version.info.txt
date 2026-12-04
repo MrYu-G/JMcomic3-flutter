@@ -1,22 +1,37 @@
-v1.8.4+133
+v1.8.6+135
 
-状态 / Status: 未发布的维护版本 / Unreleased maintenance version
-记录日期 / Recorded: 2026-12-04
+发布日期 / Release date: 2026-12-04
 
-## 更新内容 / Changes
+## 更新内容
 
-- 清理旧标签和后端提交历史中残留的自动共同作者署名。
-- 将当前后端引用同步到源码树完全相同的新提交。
-- 按项目规则递增开发版本；应用功能和原生库内容不变。
+- 改善封面加载：优先使用所选图片线路，失败时尝试官方备用线路并校验图片内容。
+- 错误封面单击仍可进入详情；保留长按重载，支持缓存列表与推荐区完全离开视窗后重新进入重试。
+- 列表页数/项目统计采用更小、更轻、适配主题的字体。
+- 新增 JM 启动动画与实际初始化阶段提示，支持减少动画；“关于”页改用 JM 图标。
+- 新增账号标签屏蔽，显示等级限制、冷却日期和全部待保存标签；防止重复提交与账号切换后的误保存。
 
-- Remove remaining automated co-author attribution from historical refs.
-- Update the backend pin to the rewritten commit with an identical source tree.
-- Increment the development version; application behavior and native libraries are unchanged.
+## What's new
 
-## 验证与发布状态 / Verification and release status
+- Improve cover loading with the selected route first, known service mirrors on failure, and image validation.
+- Keep tap navigation on failed covers, long-press reload, and viewport reentry retry for retained list items and recommendations.
+- Use smaller, lighter, theme-aware page and item counters.
+- Add an animated JM startup screen with real initialization stages and reduced-motion support; use the JM icon in About.
+- Add account tag blocking with service eligibility/cooldown dates, explicit selection review and protection against duplicate or stale-account submissions.
 
-已校验提交源码树、作者与时间、父提交映射、版本一致性和文件差异。
-Verified source trees, author identities and dates, parent mapping, version consistency, and file diffs.
+## 安装包 / Packages
 
-本次未重新构建或发布安装包；现有发布附件和构建来源记录保留原样。
-No packages were rebuilt or released. Existing release assets and build provenance are preserved.
+- Jmcomic3-arm64-v8a-v1.8.6+135.apk — Android ARM64
+- Jmcomic3-armeabi-v7a-v1.8.6+135.apk — Android ARM32
+- Jmcomic3-universal-v1.8.6+135.apk — Android ARM64 + ARM32
+- Jmcomic3-windows-x64-v1.8.6+135.zip — Windows x64 portable
+- SHA256SUMS.txt / build-info.json — 校验和与构建来源 / checksums and build provenance
+
+## 验证与限制 / Validation and limitations
+
+Windows 原生界面回归 23 项通过；Rust 完整 203 项通过，最终确认响应修改后的 7 项相关测试再次通过，Clippy 通过。行为验证来自本次开发代码；发布整理只更新版本、说明和后端固定提交，正式包另行构建并核对。
+
+23 native Windows UI cases passed. The 203-case serial Rust suite passed, followed by all 7 affected tests and Clippy after final acknowledgement hardening. Behavior checks cover this development source; release preparation changes version metadata, documentation and the backend pin, with release packages built and checked separately.
+
+标签修改会消耗有限机会，可能一年仅有一次，请在保存前核对全部标签；实际资格和下次可修改时间以服务端为准。未执行真实标签保存；24 次真实封面读取均成功，未复现间歇性上游故障，故障线路回退另已验证。未执行 Android 真机/模拟器运行与视觉验收。详细来源、签名和验证记录见 build-info.json。
+
+Tag changes consume a limited opportunity that may be annual; review all tags before saving and follow the service-provided eligibility/date. No real tag-block save was performed. All 24 live cover reads succeeded, so the reported intermittent upstream failure was not reproduced; fallback from an unavailable route was verified separately. Android device/emulator runtime and visual acceptance were not performed. See build-info.json for provenance, signing and verification details.

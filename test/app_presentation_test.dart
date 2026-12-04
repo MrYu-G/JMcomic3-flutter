@@ -1,0 +1,327 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jmcomic3/basic/entities.dart';
+import 'package:jmcomic3/basic/trusted_updates.dart';
+import 'package:jmcomic3/configs/pager_column_number.dart';
+import 'package:jmcomic3/configs/pager_controller_mode.dart';
+import 'package:jmcomic3/configs/pager_cover_rate.dart';
+import 'package:jmcomic3/configs/pager_view_mode.dart';
+import 'package:jmcomic3/configs/theme.dart';
+import 'package:jmcomic3/configs/versions.dart';
+import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/about_screen.dart';
+import 'package:jmcomic3/screens/components/comic_pager.dart';
+import 'package:jmcomic3/screens/components/jm_logo.dart';
+import 'package:jmcomic3/screens/components/startup_splash.dart';
+import 'package:jmcomic3/screens/init_screen.dart';
+import 'package:jmcomic3/screens/network_setting_screen.dart';
+
+import 'trusted_updates_test.dart' show releaseFixture;
+
+const _channel = MethodChannel('methods');
+const _preview = ValueKey('app-presentation-preview');
+Future<void> Function(String name, WidgetTester tester)? presentationCheckpoint;
+
+class _Fixture {
+  final requests = <String>[];
+  Completer<void>? initialization;
+  bool failInitialization = false;
+  final pendingCover = Completer<String>();
+  final properties = <String, String>{
+    'checkVersionPeriod': '-1',
+    'pager_controller_mode': PagerControllerMode.stream.toString(),
+    'pager_view_mode': PagerViewMode.titleAndCover.toString(),
+    'pager_cover_rate': PagerCoverRate.rate3x4.toString(),
+    'pager_column_number': '3',
+  };
+
+  Future<dynamic> handle(MethodCall call) async {
+    if (call.method != 'invoke') return null;
+    final request = jsonDecode(call.arguments as String) as Map;
+    final method = request['method'] as String;
+    final params = request['params'];
+    requests.add(method);
+    final Object response;
+    switch (method) {
+      case 'init_dart':
+        await initialization?.future;
+        if (failInitialization) {
+          return jsonEncode({
+            'error_message': 'Synthetic initialization failure',
+            'response_data': '',
+          });
+        }
+        response = '';
+        break;
+      case 'load_property':
+        response = properties[params] ?? '';
+        break;
+      case 'save_property':
+        final value = jsonDecode(params as String) as Map;
+        properties[value['k'] as String] = value['v'] as String;
+        response = '';
+        break;
+      case 'jm_3x4_cover':
+      case 'jm_square_cover':
+        response = await pendingCover.future;
+        break;
+      default:
+        response = '';
+    }
+    return jsonEncode({
+      'error_message': '',
+      'response_data': response is String ? response : jsonEncode(response),
+    });
+  }
+}
+
+Widget _host(
+  Widget child, {
+  bool dark = false,
+  bool reduceMotion = false,
+  double scale = 1,
+  String locale = 'en',
+}) => MaterialApp(
+  theme: dark ? darkTheme : lightTheme,
+  locale: Locale(locale),
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(
+      disableAnimations: reduceMotion,
+      textScaler: TextScaler.linear(scale),
+    ),
+    child: RepaintBoundary(key: _preview, child: child!),
+  ),
+  home: child,
+);
+
+_Fixture _prepare(WidgetTester tester, Size size) {
+  final fixture = _Fixture();
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(_channel, fixture.handle);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    messenger.setMockMethodCallHandler(_channel, null);
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+  return fixture;
+}
+
+void main() {
+  for (final compact in [true, false]) {
+    testWidgets(
+      'startup honors reduced motion and large text in ${compact ? "compact" : "expanded"} layout',
+      (tester) async {
+        _prepare(
+          tester,
+          compact ? const Size(320, 640) : const Size(1200, 800),
+        );
+        final status = ValueNotifier('Preparing your reading space');
+        addTearDown(status.dispose);
+        await tester.pumpWidget(
+          _host(
+            Scaffold(
+              body: ValueListenableBuilder<String>(
+                valueListenable: status,
+                builder: (_, value, _) => StartupSplash(status: value),
+              ),
+            ),
+            dark: !compact,
+            reduceMotion: true,
+            scale: compact ? 2 : 1,
+            locale: compact ? 'zh' : 'en',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(JmLogo), findsOneWidget);
+        expect(tester.binding.transientCallbackCount, 0);
+        status.value = compact ? '正在载入你的偏好' : 'Loading your preferences';
+        await tester.pump();
+        expect(find.text(status.value), findsOneWidget);
+        expect(tester.binding.transientCallbackCount, 0);
+        expect(tester.takeException(), isNull);
+        await presentationCheckpoint?.call(
+          compact
+              ? 'startup-compact-zh-large-text'
+              : 'startup-expanded-en-dark',
+          tester,
+        );
+      },
+    );
+  }
+
+  testWidgets('startup animation stops cleanly when startup is removed', (
+    tester,
+  ) async {
+    _prepare(tester, const Size(390, 780));
+    await tester.pumpWidget(
+      _host(
+        const Scaffold(
+          body: StartupSplash(status: 'Preparing your reading space'),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await presentationCheckpoint?.call('startup-animated-light', tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'initialization result after disposal cannot navigate or load preferences',
+    (tester) async {
+      final fixture = _prepare(tester, const Size(390, 780));
+      fixture.initialization = Completer<void>();
+      await tester.pumpWidget(_host(const InitScreen()));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.byType(StartupSplash), findsOneWidget);
+      expect(fixture.requests, ['init_dart']);
+      await tester.pumpWidget(const SizedBox.shrink());
+      fixture.initialization!.complete();
+      await tester.pumpAndSettle();
+      expect(fixture.requests, ['init_dart']);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('early initialization failure leaves network recovery usable', (
+    tester,
+  ) async {
+    final fixture = _prepare(tester, const Size(390, 780));
+    fixture.failInitialization = true;
+    await tester.pumpWidget(_host(const InitScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(NetworkSettingScreen), findsOneWidget);
+    expect(find.byType(StartupSplash), findsNothing);
+    expect(find.text('Proxy server'), findsOneWidget);
+    expect(find.text('Not set'), findsOneWidget);
+    expect(fixture.requests, ['init_dart']);
+    expect(tester.takeException(), isNull);
+    await presentationCheckpoint?.call(
+      'startup-network-recovery-compact',
+      tester,
+    );
+    await tester.tap(find.text('Proxy server'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NetworkSettingScreen), findsOneWidget);
+    expect(fixture.requests, ['init_dart']);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final compact in [true, false]) {
+    testWidgets(
+      'JM identity and release details fit ${compact ? "compact" : "expanded"} About',
+      (tester) async {
+        final fixture = _prepare(
+          tester,
+          compact ? const Size(390, 780) : const Size(1200, 800),
+        );
+        final release = releaseFixture(tag: 'v99.1.0+990')
+          ..['body'] =
+              '## 更新内容\n\n改善封面加载与阅读体验。\n\n## What’s new\n\nRefined covers and reading experience.';
+        fixture.properties['verifiedGithubReleaseCacheV1'] = jsonEncode({
+          'repository': updateRepository,
+          'release': release,
+        });
+        await tester.runAsync(initVersion);
+        await tester.pumpWidget(
+          _host(
+            const AboutScreen(),
+            dark: !compact,
+            scale: compact ? 1.4 : 1,
+            locale: compact ? 'zh' : 'en',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(JmLogo), findsOneWidget);
+        expect(find.text('JMComic3'), findsOneWidget);
+        expect(find.byIcon(Icons.menu_book_outlined), findsNothing);
+        expect(tester.takeException(), isNull);
+        await presentationCheckpoint?.call(
+          compact ? 'about-compact-zh' : 'about-expanded-en-dark',
+          tester,
+        );
+      },
+    );
+  }
+
+  for (final compact in [true, false]) {
+    testWidgets(
+      'lighter stream counters preserve page jump at ${compact ? "compact" : "expanded"} size',
+      (tester) async {
+        _prepare(
+          tester,
+          compact ? const Size(390, 780) : const Size(1200, 800),
+        );
+        await initPagerControllerMode();
+        await initPagerViewMode();
+        await initPagerColumnCount();
+        await initPagerCoverRate();
+        final requests = <int>[];
+        await tester.pumpWidget(
+          _host(
+            Scaffold(
+              appBar: AppBar(title: Text(compact ? '高跟鞋' : 'Browse comics')),
+              body: ComicPager(
+                onPage: (page) async {
+                  requests.add(page);
+                  return InnerComicPage(
+                    total: 1,
+                    pageSize: 20,
+                    list: [
+                      ComicSimple.fromJson({
+                        'id': 987654321,
+                        'name': 'A new chapter',
+                      }),
+                    ],
+                  );
+                },
+              ),
+            ),
+            dark: !compact,
+            scale: compact ? 1.4 : 1,
+            locale: compact ? 'zh' : 'en',
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        final pages = find.text(compact ? '已加载 1 / 1 页' : 'Loaded 1 / 1 pages');
+        expect(pages, findsOneWidget);
+        expect(tester.widget<Text>(pages).style?.fontWeight, FontWeight.w300);
+        expect(tester.takeException(), isNull);
+        await presentationCheckpoint?.call(
+          compact ? 'counters-compact-zh' : 'counters-expanded-en-dark',
+          tester,
+        );
+        await tester.tap(pages);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '1');
+        await tester.tap(find.text(compact ? '确认' : 'Confirm'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(requests, [1, 1]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}
