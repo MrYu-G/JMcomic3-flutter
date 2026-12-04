@@ -1,5 +1,16 @@
 # 更新记录
 
+## v1.8.7+136 — 2026-12-04
+
+- 标签屏蔽说明修正为每月可修改一次，以独立说明区解释接口重复结果、应用去重与条目计数差异，优化文字层级与排版；实际资格及下次修改日期仍以服务端为准。
+- 最新/分类列表按接口的单页容量计算页数，空页或条目不足不会错误截断；流式加载连续无新增内容时最多自动跳过两页，第三页显示手动下一页按钮，保留去重与失败重试。
+- 连续列表保留“已加载 N / M 页”文案，N 包含已略过的重复页；跳页后显示实际目标页码，并返回目标页顶部，继续加载时显示后续页码。
+- 操作提示气泡停留时间由 4 秒缩短为 2 秒。
+- Explain monthly tag-block edits and add a clearly laid-out information section for duplicate service results and item-count differences after deduplication, while retaining service-owned eligibility and dates.
+- Keep browse pagination available after empty or sparse pages; stream loading automatically skips up to two consecutive pages with no new items, then offers a manual next-page button on the third.
+- Keep the "Loaded N / M pages" label, including skipped duplicate pages in N, show the actual page after a jump, reset its scroll position, and advance the number as subsequent pages load.
+- Shorten transient feedback bubbles from four seconds to two.
+
 ## v1.8.6+135 — 2026-12-04
 
 - 封面优先使用所选图片线路，失败时尝试官方备用线路；错误封面单击仍进入详情，保留长按重载与滚动重新进入后的重试。

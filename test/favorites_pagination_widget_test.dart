@@ -234,20 +234,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('favorites stream stops repeated batches without request loops',
+  testWidgets('favorites stream bounds automatic skips and reaches the last page',
       (tester) async {
     final pages = await _mountFavorites(tester,
         mode: PagerControllerMode.stream,
         batchSize: 3,
         total: 30,
         items: [
-          [1, 2, 3],
-          [1, 2, 3],
+          for (var page = 1; page <= 10; page++) [1, 2, 3],
         ]);
     await tester.drag(find.byType(GridView), const Offset(0, -2000));
     await tester.pumpAndSettle();
-    expect(pages, [1, 2]);
+    for (final lastPage in [4, 7]) {
+      expect(pages, List.generate(lastPage, (index) => index + 1));
+      expect(find.text('Loaded $lastPage / 10 pages'), findsOneWidget);
+      await tester.tap(find.text('Next page'));
+      await tester.pumpAndSettle();
+    }
+    expect(pages, List.generate(10, (index) => index + 1));
     expect(tester.widget<ComicList>(find.byType(ComicList)).data.length, 3);
+    expect(find.text('Loaded 10 / 10 pages'), findsOneWidget);
+    expect(find.text('Next page'), findsNothing);
+    await tester.drag(find.byType(GridView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(pages, List.generate(10, (index) => index + 1));
+    expect(
+        tester.widget<ComicList>(find.byType(ComicList)).data.map((c) => c.id),
+        [1, 2, 3]);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('favorites stream waits for explicit retry after a failed batch',

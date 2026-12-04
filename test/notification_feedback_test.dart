@@ -145,7 +145,7 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.byType(SimpleDialog), findsNothing);
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 2));
       expect(find.byKey(_bubble), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -168,7 +168,7 @@ void main() {
       expect(find.text('Refresh failed'), findsNothing);
       expect(find.text('Routing list updated'), findsOneWidget);
       expect(fixture.refreshCalls, 2);
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull);
     },
   );

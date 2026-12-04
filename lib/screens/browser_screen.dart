@@ -202,6 +202,7 @@ class _BrowserScreenState extends State<BrowserScreen>
                             return InnerComicPage(
                               total: response.total,
                               list: response.content,
+                              pageSize: response.pageSize ?? browseComicPageSize,
                             );
                           },
                         ),
