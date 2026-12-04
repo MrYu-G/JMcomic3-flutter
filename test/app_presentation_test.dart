@@ -287,13 +287,14 @@ void main() {
                 onPage: (page) async {
                   requests.add(page);
                   return InnerComicPage(
-                    total: 1,
+                    total: 160,
                     pageSize: 20,
                     list: [
-                      ComicSimple.fromJson({
-                        'id': 987654321,
-                        'name': 'A new chapter',
-                      }),
+                      for (var index = 0; index < 20; index++)
+                        ComicSimple.fromJson({
+                          'id': page * 100 + index,
+                          'name': 'A new chapter $index',
+                        }),
                     ],
                   );
                 },
@@ -305,21 +306,36 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 500));
-        final pages = find.text(compact ? '已加载 1 / 1 页' : 'Loaded 1 / 1 pages');
+        final pages = find.text(compact ? '已加载 1 / 8 页' : 'Loaded 1 / 8 pages');
         expect(pages, findsOneWidget);
         expect(tester.widget<Text>(pages).style?.fontWeight, FontWeight.w300);
         expect(tester.takeException(), isNull);
+        await tester.tap(pages);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.enterText(find.byType(TextField), '7');
+        await tester.tap(find.text(compact ? '确认' : 'Confirm'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(requests, [1, 7]);
+        expect(
+          find.text(compact ? '已加载 7 / 8 页' : 'Loaded 7 / 8 pages'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(compact ? '已加载 20 / 160 项' : 'Loaded 20 / 160 items'),
+          findsOneWidget,
+        );
         await presentationCheckpoint?.call(
           compact ? 'counters-compact-zh' : 'counters-expanded-en-dark',
           tester,
         );
-        await tester.tap(pages);
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byType(AlertDialog), findsOneWidget);
-        await tester.enterText(find.byType(TextField), '1');
-        await tester.tap(find.text(compact ? '确认' : 'Confirm'));
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(requests, [1, 1]);
+        await tester.drag(find.byType(GridView), const Offset(0, -20000));
+        await tester.pumpAndSettle();
+        expect(requests, [1, 7, 8]);
+        expect(
+          find.text(compact ? '已加载 8 / 8 页' : 'Loaded 8 / 8 pages'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );

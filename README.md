@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The stable release is **v1.8.6+135**.
+and local release tools. The stable release is **v1.8.7+136**.
 
 ## Download and Install
 
@@ -40,23 +40,21 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Version 1.8.6
+### Version 1.8.7
 
-This release improves cover reliability, introduces a JM startup animation and
-adds account tag-block settings.
+This release fixes browsing past repeated pages and clarifies tag-block settings.
 
-- Covers prefer the selected image route and try known service mirrors after
-  failure. Tapping a failed cover opens comic details; long-press reload and
-  retry after leaving and reentering the viewport remain available, including
-  cached list items and recommendations.
-- Page/item counters use smaller, lighter text and theme-aware colors.
-- Startup shows the JM identity, subtle page motion and actual initialization
-  stages, supports reduced motion and preserves network recovery. About uses
-  the same JM icon.
-- **Blocked tags** in Settings shows account eligibility and service-provided
-  cooldown dates. Saving requires a review of every selected tag and prevents
-  duplicate or stale-account submissions. Changes are limited and may be annual;
-  the service determines the next allowed date.
+- Browse page counts use the endpoint's page capacity, so empty or filtered
+  short pages do not prematurely stop pagination.
+- Stream loading automatically skips up to two consecutive pages without new
+  comics, then offers a manual next-page button on the third. Duplicate comics
+  stay hidden; failures can be retried on the same page.
+- The "Loaded N / M pages" counter includes skipped pages and shows the actual
+  target page after jumping. Jumping also returns to the top of that page.
+- **Blocked tags** explains monthly edits and differences between loaded-item
+  counts and service totals after deduplication, in a separate information area.
+  Eligibility and the next edit date remain determined by the service.
+- Operation feedback bubbles now disappear after two seconds instead of four.
 
 Android packages are built and checked for version, signature, ABI and native
 content. Device runtime acceptance was not performed for this release; details
