@@ -453,16 +453,23 @@ class _StreamPagerState extends State<_StreamPager> {
   }
 
   PreferredSize _buildPagerBar() {
+    final theme = Theme.of(context);
+    final counterStyle = theme.textTheme.bodySmall?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w300,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final height = 14 + MediaQuery.textScalerOf(context).scale(12) * 1.35;
     return PreferredSize(
-      preferredSize: const Size.fromHeight(30),
+      preferredSize: Size.fromHeight(height),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
               width: .5,
               style: BorderStyle.solid,
-              color: _pagerDividerColor,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
             ),
           ),
         ),
@@ -470,31 +477,35 @@ class _StreamPagerState extends State<_StreamPager> {
           onTap: _jumpPage,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
-            height: 30,
+            height: height,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                    child: Text(
-                  context.l10n.tr(
-                    "已加载 $_loadedPages / $_maxPage 页",
-                    en: "Loaded $_loadedPages / $_maxPage pages",
+                  child: Text(
+                    context.l10n.tr(
+                      "已加载 $_loadedPages / $_maxPage 页",
+                      en: "Loaded $_loadedPages / $_maxPage pages",
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: counterStyle,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                )),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: Text(
-                  context.l10n.tr(
-                    "已加载 ${_data.length} / $_total 项",
-                    en: "Loaded ${_data.length} / $_total items",
+                  child: Text(
+                    context.l10n.tr(
+                      "已加载 ${_data.length} / $_total 项",
+                      en: "Loaded ${_data.length} / $_total items",
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: counterStyle,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                )),
+                ),
               ],
             ),
           ),

@@ -1,5 +1,14 @@
 # 更新记录
 
+## v1.8.6+135 — 2026-12-04
+
+- 封面优先使用所选图片线路，失败时尝试官方备用线路；错误封面单击仍进入详情，保留长按重载与滚动重新进入后的重试。
+- 减轻列表页数/项目统计的字号、字重和颜色，启动时显示 JM 标识与轻量翻页动效，“关于”页同步使用 JM 图标。
+- 在账号设置中新增标签屏蔽，显示官方等级、冷却状态及下次修改时间；保存前核对全部标签，避免重复提交和账号切换后的误保存。
+- Prefer the selected cover route and try known service mirrors after failure. Failed covers keep tap navigation, long-press reload and retry on list reentry.
+- Soften list counters and add an animated JM startup identity shared with About.
+- Add account tag blocking with server eligibility and cooldown dates, explicit save review and protection against duplicate or stale-account submissions.
+
 ## v1.8.3+132 — 2026-12-01
 
 - Add saved Immersive reading (沉浸阅读) controls in Settings and the reader panel to hide battery, time, network and page status while preserving reading progress and controls. Unify reader and preload settings as responsive tiles, with localized save-failure feedback.

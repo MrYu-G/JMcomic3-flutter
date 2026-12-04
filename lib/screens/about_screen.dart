@@ -6,6 +6,7 @@ import 'package:jmcomic3/screens/components/badge.dart';
 
 import 'components/right_click_pop.dart';
 import 'components/update_dialog.dart';
+import 'components/jm_logo.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({Key? key}) : super(key: key);
@@ -90,11 +91,7 @@ class _AboutState extends State<AboutScreen> {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(
-          Icons.menu_book_outlined,
-          size: 32,
-          color: theme.colorScheme.primary,
-        ),
+        const JmLogo(size: 48),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
