@@ -11,6 +11,7 @@ import 'package:jmcomic3/basic/log.dart';
 import 'method_response_decoder.dart';
 import 'entities.dart';
 import 'page_image_batch.dart';
+import 'tag_block.dart';
 
 export 'page_image_batch.dart';
 
@@ -57,6 +58,30 @@ class Methods {
 
   Future<String> loadProperty(String propertyKey) {
     return _invoke("load_property", propertyKey);
+  }
+
+  Future<TagBlockState> tagBlock() async => decodeEntityResponse(
+    await _invoke('tag_block', ''),
+    'tag_block',
+    TagBlockState.fromJson,
+  );
+
+  Future<void> setTagBlock(
+    Set<String> tags, {
+    required String accountGeneration,
+  }) async {
+    final response = jsonDecode(
+      await _invoke('set_tag_block', {
+        'tags': tags.toList(),
+        'confirmed': true,
+        'expected_account_generation': accountGeneration,
+      }),
+    );
+    if (response is! Map || response['status'] != 'ok') {
+      throw const FormatException('Unconfirmed tag-block save');
+    }
+    // Existing category/search results may now contain blocked content.
+    _clearResponseCaches();
   }
 
   Future<ComicsResponse> comics(String slug, SortBy sortBy, int page) async {

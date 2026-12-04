@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The stable release is **v1.8.3+132**.
+and local release tools. The stable release is **v1.8.6+135**.
 
 ## Download and Install
 
@@ -40,22 +40,23 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Version 1.8.3
+### Version 1.8.6
 
-This release adds Immersive reading and consistent reader settings, and refines
-chapter selection across downloads and comic details.
+This release improves cover reliability, introduces a JM startup animation and
+adds account tag-block settings.
 
-- Enable **Immersive reading** in Settings or the reader panel to hide battery,
-  time, network and page status. The choice is saved; reading progress and controls
-  remain available. Status polling stops while the strip is hidden.
-- Reader and preload settings share compact tiles that adapt to window width
-  and text size, with accessible toggle states and save-failure feedback.
-- Download chapter chips wrap to fit their titles, use softer selection colors,
-  and fill the row when only one chip fits. Existing green completion checks,
-  progress rings and duplicate-download safeguards remain available.
-- Online and downloaded comic details share chapter buttons and last-read
-  indicators. Cached text measurement and lazy download rows keep large lists
-  efficient. Only the duplicate total-chapter statistic was removed.
+- Covers prefer the selected image route and try known service mirrors after
+  failure. Tapping a failed cover opens comic details; long-press reload and
+  retry after leaving and reentering the viewport remain available, including
+  cached list items and recommendations.
+- Page/item counters use smaller, lighter text and theme-aware colors.
+- Startup shows the JM identity, subtle page motion and actual initialization
+  stages, supports reduced motion and preserves network recovery. About uses
+  the same JM icon.
+- **Blocked tags** in Settings shows account eligibility and service-provided
+  cooldown dates. Saving requires a review of every selected tag and prevents
+  duplicate or stale-account submissions. Changes are limited and may be annual;
+  the service determines the next allowed date.
 
 Android packages are built and checked for version, signature, ABI and native
 content. Device runtime acceptance was not performed for this release; details
