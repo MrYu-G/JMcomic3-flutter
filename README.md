@@ -6,8 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The current development source is **v1.8.13+142
-(unreleased)**. The published release described below is **v1.8.11+140**.
+and local release tools. The current app version is **v1.8.11+140**.
 
 ## Download and Install
 
