@@ -1,7 +1,8 @@
 # 参与贡献 / Contributing
 
 欢迎报告问题、改进文档与翻译，或提交界面、测试和代码修复。中文和英文都可以。
-开始前请阅读 [LICENSE.md](LICENSE.md) 中的现有授权状态；本指南不增加或改变授权。
+项目采用 [MIT 许可证](LICENSE.md)。提交原创贡献时，请确认你有权按 MIT 条款授权。
+第三方代码需注明来源并保留原有许可；现有来源与授权范围见 [REFERENCES.md](REFERENCES.md)。
 
 ## 提出问题
 
@@ -38,8 +39,10 @@
 ## English
 
 Bug reports, documentation, translations, UI changes, tests and code fixes are
-welcome in Chinese or English. Read [LICENSE.md](LICENSE.md) for the existing
-authorization status; this guide does not grant or change permissions.
+welcome in Chinese or English. The project adopts the [MIT License](LICENSE.md).
+When submitting original contributions, confirm that you can license them under
+MIT. Identify third-party sources and retain their existing licenses; see
+[REFERENCES.md](REFERENCES.md) for current source attribution and license scope.
 
 Search existing issues first. A bug report should include the app version,
 platform, reproduction steps, expected result and actual result. A feature
