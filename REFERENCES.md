@@ -1,18 +1,23 @@
 # 项目引用与第三方声明
 
-本文件保留当前实现的来源说明。删除历史计划文档不代表删除原作者的贡献与版权。
+本文件保留当前实现的来源说明。项目整体的授权状态见 [LICENSE.md](LICENSE.md)。
+删除历史计划文档不代表删除原作者的贡献与版权。
 
 ## ComicSparks/jasmine
 
 - 项目：[ComicSparks/jasmine](https://github.com/ComicSparks/jasmine)。
-- 固定参考提交：[`e514be163ec39a6f9e0d2799580d132324e23470`](https://github.com/ComicSparks/jasmine/commit/e514be163ec39a6f9e0d2799580d132324e23470)。
-- 参考范围：Flutter 漫画浏览器结构、阅读模式组织、连续阅读的索引列表、
-  `PhotoViewGallery` 图库缩放和可见页驱动的阅读进度交互。
-- 对应实现：`lib/screens/comic_reader_screen.dart`、`lib/screens/reader/` 与
-  `third_party/zoomable_positioned_list/`。
+- 来源核对提交：[`e514be163ec39a6f9e0d2799580d132324e23470`](https://github.com/ComicSparks/jasmine/commit/e514be163ec39a6f9e0d2799580d132324e23470)。
+- 本应用由 Jasmine 代码演进而来，不只是阅读器设计参考。App 初始提交
+  [`fdef6c56c045c727c1ef715a81696f679ed8a73a`](https://github.com/MrYu-G/JMcomic3-flutter/commit/fdef6c56c045c727c1ef715a81696f679ed8a73a)
+  与上述上游提交存在大量内容完全相同的文件，覆盖 `lib/basic/`、`lib/configs/`、
+  `lib/screens/`、共享组件及图片资源；后续修改不改变这段代码来源。
+- 阅读器沿袭包括阅读模式组织、连续阅读的索引列表、`PhotoViewGallery` 图库缩放和
+  可见页驱动的阅读进度交互，对应 `lib/screens/comic_reader_screen.dart`、
+  `lib/screens/reader/`。独立引入的列表组件及其许可证见下文。
 - 本项目补充了反向主轴手势、实际滚动边界、跳页竞态、进度串行保存、资源释放和回归测试。
-- 固定参考提交的根目录没有可随代码保留的 `LICENSE` 文件，原 README 的禁止商用与
-  内容资产转发约定继续在本项目 README 中标明。本项目不将整个仓库声明为 MIT。
+- 上述上游提交没有 `LICENSE` 文件；其 [README](https://github.com/ComicSparks/jasmine/blob/e514be163ec39a6f9e0d2799580d132324e23470/README.md)
+  写有学习使用、禁止商用及不转发内容资产的约定。维护者未取得额外上游授权，
+  本项目保留这些已知说明，不将整个仓库声明为 MIT。
 
 ## hect0x7/JMComic-Crawler-Python
 

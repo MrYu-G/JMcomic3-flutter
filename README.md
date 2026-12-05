@@ -6,7 +6,8 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. This source version is **v1.8.11+140**.
+and local release tools. The current development source is **v1.8.12+141
+(unreleased)**. The published release described below is **v1.8.11+140**.
 
 ## Download and Install
 
@@ -40,7 +41,7 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Version 1.8.11
+### Published Version 1.8.11
 
 This version corrects publication dates and simplifies settings and maintenance.
 
@@ -62,13 +63,23 @@ Windows package/startup verification results are recorded with the release in
 
 ## Development and Maintenance
 
-Flutter is pinned by [.fvmrc](.fvmrc). The Rust backend is maintained in the
-separate
+This public repository contains the Flutter and platform source, plus
+precompiled Android JNI libraries in `android/app/src/main/jniLibs/`. The Rust
+backend source is maintained in the separate private
 [jmcomic3-rust-backend](https://github.com/MrYu-G/jmcomic3-rust-backend)
-repository, which requires access permission; the revision used for a release
-is pinned in [ci/backend.commit.txt](ci/backend.commit.txt). Backend checkouts,
-toolchains, signing keys, and build outputs are not committed to this
-repository.
+repository and requires separate access. A complete rebuild of the native
+backend requires that source; the public checkout alone does not provide it.
+The release backend revision is pinned in
+[ci/backend.commit.txt](ci/backend.commit.txt).
+
+Flutter is pinned by [.fvmrc](.fvmrc). Backend source, local toolchains, signing
+keys and other build outputs are not committed here; the tracked Android JNI
+libraries are an intentional exception. They let Android builds use the existing
+backend binary, but do not verify changes to backend source.
+
+You can contribute documentation, translations, UI changes and tests without
+private backend access. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow
+and checks available from this repository.
 
 ### Repository Layout
 
@@ -82,7 +93,8 @@ repository.
 
 ### Common Checks
 
-Run these from the repository root with the pinned Flutter SDK:
+Run these from the repository root with the pinned Flutter SDK. They do not
+require the private backend checkout or `enter_build_env.ps1`:
 
 ```powershell
 flutter pub get --enforce-lockfile
@@ -90,22 +102,26 @@ flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
 ```
 
-Android and Windows builds additionally need the local toolchain and a backend
-checkout; follow the build document below.
-With the current window-management dependency, Windows widget tests also need
-MSVC and the Windows SDK for native assets.
+Windows widget tests need MSVC and the Windows SDK for the window-management
+dependency's native assets. Full native rebuilds and release validation also
+need backend access and the platform toolchain; see [BUILDING.md](docs/BUILDING.md).
+Run checks relevant to your change and report any unavailable prerequisites.
 
 ### Documentation
 
 - [Code ownership and maintenance](docs/CODE_STRUCTURE.md)
+- [Contributing](CONTRIBUTING.md)
+- [Reporting security issues](SECURITY.md)
+- [Copyright and authorization status](LICENSE.md)
 - [Build and test instructions](docs/BUILDING.md)
 - [Branch, PR, and release procedure](docs/RELEASING.md)
 - [Android reader regression](integration_test/README.md)
 
 ## References and Acknowledgments
 
-- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine): Flutter reader
-  structure and reading interaction reference, pinned to
+- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine): the Flutter
+  frontend is based on its code, including the reader structure and interactions,
+  at
   [`e514be1`](https://github.com/ComicSparks/jasmine/commit/e514be163ec39a6f9e0d2799580d132324e23470).
 - [hect0x7/JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python):
   mobile API protocol, request signing and headers, login, and domain fallback
@@ -125,4 +141,6 @@ The app accesses third-party services whose availability depends on external
 sites. Use it for personal study in accordance with local rules and content
 rights. The policy inherited from the original project prohibits commercial use
 and redistribution of content assets. Third-party components retain their own
-license terms.
+license terms. [LICENSE.md](LICENSE.md) explains the current authorization
+status and its limits; this repository does not claim a single open-source
+license for all of its contents.
