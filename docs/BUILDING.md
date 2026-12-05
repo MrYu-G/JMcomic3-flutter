@@ -2,6 +2,11 @@
 
 当前支持本地发布 Android ARM64 / ARM32 和 Windows x64。命令从仓库根目录运行。
 
+公开 App 仓库可用于文档、界面和测试开发；[公开 App 检查](#公开-app-检查)不要求
+私有 Rust 后端权限。下面的完整原生构建环境面向已有后端访问权限的维护者。
+仓库保留了预编译 Android JNI 库，但它们不能用于重建或验证后端源码修改；
+仅检出公开仓库无法从源码完整重建后端。
+
 ## 固定环境
 
 | 工具 | 当前发布使用的版本 |
@@ -28,7 +33,8 @@ Android 工具链。CMake/Ninja 优先使用独立工具目录，其次使用 Vi
 `window_manager` 0.7 使用 nativeapi 的 C++ native assets；Windows 上的 widget/unit 测试
 也需要可用的 MSVC 编译器、Windows SDK 及其头文件和库，只有 Flutter SDK 不再足够。
 
-发布时 Rust 后端使用 `ci/backend.commit.txt` 的固定 SHA；可以检出到 `rust-backend/`
+以下后端检出与环境加载步骤需要私有后端访问权限。发布时 Rust 后端使用
+`ci/backend.commit.txt` 的固定 SHA；可以检出到 `rust-backend/`
 或使用已有同级后端仓库。脚本不会复制源码或自动切换提交。
 如果已有后端检出，先检查未提交改动，再切换版本；不要覆盖本地修改。
 
@@ -46,25 +52,26 @@ flutter pub get --enforce-lockfile
 
 ## 测试
 
+### 公开 App 检查
+
+使用 `.fvmrc` 固定的 Flutter SDK，确认 `flutter` 和 `dart` 命令来自该 SDK。
+这些检查不需要加载 `enter_build_env.ps1`，也不需要私有后端源码：
+
 ```powershell
-. .\scripts\enter_build_env.ps1
+flutter pub get --enforce-lockfile
 flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
-cargo test --locked --manifest-path (Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo.toml') -- --test-threads=1
 ```
 
-使用已选中的后端（包括同级目录）时，Cargo 清单路径为
-`Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo.toml'`。原生构建包装脚本和
-`verify_build_env.ps1` 均接受 `-RustBackendDir <crate路径>`；也可以先设置该环境变量。
-
-分析必须没有 error / warning；现有风格和弃用 info 单独记录。Android 真机或模拟器
-回归见 [integration_test/README.md](../integration_test/README.md)。测试使用合成数据，
-在线服务和账号功能需要另外验收。
+Windows 控件测试仍需要 MSVC 和 Windows SDK 来编译依赖的原生资产。按改动范围
+选择相关测试；单个文件可用 `flutter test --no-pub --concurrency=1 test/<文件>.dart`。
+分析必须没有 error / warning；现有风格和弃用 info 单独记录。测试使用合成数据与
+模拟通道，不能据此认定在线服务、账号功能或后端实现已通过验收。
 
 响应缓存与桥接解码也提供独立的纯 Dart 回归入口，不需要启动原生资产构建：
 
 ```powershell
-.\_flutter\flutter\bin\cache\dart-sdk\bin\dart.exe --packages=.dart_tool/package_config.json test/bridge_core_check.dart
+dart --packages=.dart_tool/package_config.json test/bridge_core_check.dart
 .\scripts\test_packaging_helpers.ps1
 .\scripts\test_android_rust_build.ps1
 ```
@@ -73,6 +80,21 @@ cargo test --locked --manifest-path (Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo
 合成目录、归档和 ELF 检查构建路径、包内容，以及编译失败或错误 ABI 时不更新 JNI 输入。
 这些检查不能替代 MethodChannel、控件、设备或原生
 安装包验收。代码归属见 [CODE_STRUCTURE.md](CODE_STRUCTURE.md)。
+
+### 后端与设备验证
+
+已有私有后端权限和完整环境时，可以加载选中的后端并运行串行 Rust 测试：
+
+```powershell
+. .\scripts\enter_build_env.ps1
+cargo test --locked --manifest-path (Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo.toml') -- --test-threads=1
+```
+
+使用已选中的后端（包括同级目录）时，Cargo 清单路径为
+`Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo.toml'`。原生构建包装脚本和
+`verify_build_env.ps1` 均接受 `-RustBackendDir <crate路径>`；也可以先设置该环境变量。
+Android 真机或模拟器回归见 [integration_test/README.md](../integration_test/README.md)。
+缺少权限、工具链或设备时，在 PR 中说明未执行的项目，由具备环境的维护者补充验证。
 
 ## Android
 

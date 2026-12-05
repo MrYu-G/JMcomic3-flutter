@@ -2,23 +2,39 @@
 
 ## 分支与 PR
 
-- `main` 保持可构建、可发布；日常工作使用 `MrYu/<主题>` 或明确用途的短期分支。
+- `main` 保持可构建、可发布；前后端仓库日常工作分支及其远端推送名称统一使用
+  `MrYu/<主题>`。
 - PR 说明具体行为变化、验证结果和已知限制。稳定收尾 PR 同时核对版本、文档、
   固定后端提交和发布文件。
-- 本地分析、测试和目标平台构建通过后合并。保留 PR 与提交记录，合并后删除短期分支。
-- 未合并提交、未提交修改和旧验证记录先备份再清理。删除 Git 引用前用
-  `git bundle create <归档路径> --all` 保存历史，旧检查点不作为正式版本标签。
+- 完成与修改范围相符的检查后再合并。文档修改只需检查内容、链接和格式；影响运行行为的
+  修改需要相应测试，涉及原生代码或发布包时再执行平台构建。保留 PR 与提交记录，
+  合并后删除短期分支。外部贡献流程见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- 清理未合并分支、未提交修改或旧验证记录前，先备份仍需保留的工作。删除含有独有提交
+  的 Git 引用前，可用 `git bundle create <归档路径> --all` 保存历史；已经合并的工作
+  分支由 GitHub 自动删除。旧检查点不作为正式版本标签。
 - 保留 `v<语义版本>+<build number>` 正式发布标签，每次发布递增 build number。
 
 本仓库不使用 GitHub Actions；文件检查、分析和测试都在本地运行。正式包在固定
 本地环境生成，再通过 GitHub CLI 上传；退役的云端发布流程不参与当前版本发布。
 
+## GitHub 仓库设置
+
+- 公开 App 的 `main` 通过 PR 接收变更，合并前处理完评审讨论。主分支不能强制推送
+  或删除。当前不要求第二名审批者，也不配置不存在的 CI 检查。
+- `v*` 版本标签允许新建，创建后不能改写或删除。已发布的版本保留原标签和附件。
+- 两个仓库都在 PR 合并后自动删除工作分支，保留合并记录。现有合并方式保持可用。
+- 公开 App 启用密钥扫描和推送保护；安全问题通过 [SECURITY.md](../SECURITY.md)
+  的私密入口报告。两个仓库均启用依赖漏洞告警，依赖更新由维护者评估。
+- Rust 后端保持私有。当前账户套餐不支持该私有仓库的服务端分支规则，协作者仍按
+  相同的 PR 流程提交和合并，不能把这项流程约定当作已经启用的 GitHub 保护。
+
 ## 发布步骤
 
 1. 同步 `main`，确认工作区干净，建立收尾分支。
-2. 使用 `scripts/update_version.ps1 -Version 1.7.26+55` 同步 `pubspec.yaml`、
-   `lib/assets/version.txt`、`ci/version.code.txt` 和本地 Android 版本；更新
-   `ci/version.info.txt`、README 和 CHANGELOG 的实际内容。
+2. 先读取 `pubspec.yaml` 的当前版本，再确定本次版本号。将新版本作为
+   `scripts/update_version.ps1` 的 `-Version` 参数，格式为 `主版本.次版本.修订号+构建号`。
+   脚本同步 `pubspec.yaml`、`lib/assets/version.txt`、`ci/version.code.txt` 和本地
+   Android 版本；随后更新 `ci/version.info.txt`、README 和 CHANGELOG。
 3. 固定 `ci/backend.commit.txt`，核对后端检出和锁文件；按 [BUILDING.md](BUILDING.md)
    执行分析、测试、设备回归及 Android / Windows 构建。符号按版本保存在本机归档。
 4. 校验 APK / AAB 的版本、架构、签名和 native 内容；核对 Android 签名证书与上一正式版
@@ -45,6 +61,10 @@
 
 `build-info.json` 不记录账号、令牌、keystore 路径或口令。符号、日志和备份保存在
 `dist/` 或 `build/`，不混入源码提交。
+
+新发布的 Windows ZIP 应包含与该版本源码一致的 `LICENSE.md`、`REFERENCES.md`
+及其引用的本地第三方声明，打包后检查相对链接。新增说明不回填已发布的旧包，
+也不改变原有授权。
 
 测试图片、验收截图、验证日志和本机任务计划只留在本地，不提交到 GitHub，也不作为
 Release 附件上传。测试图片由测试代码在临时目录生成；版本库只保留
