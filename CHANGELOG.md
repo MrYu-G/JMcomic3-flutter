@@ -1,5 +1,16 @@
 # 更新记录
 
+## v1.8.11+140 — 2026-12-05
+
+- 发布时间改用 API 搜索和列表的 `adddate`，多章节详情按首章取得发布日期；补齐解析与详情传递，跨时区保持原日历日期。
+- `update_at` 保留 API 的整本更新时间含义，与发布时间独立显示，不以最新章节时间替代。
+- 详情复用列表已有日期，缺失日期异步补充，不阻塞章节与阅读操作；移除 HTML 网页请求。
+- 整理网络设置输入与测速组件，隔离每个弹窗的输入状态；清除未使用的图片批量回退和重复整数解析，合并后端响应转换、批量图片结果及 Android 原生编译逻辑。
+- Read publication dates from API `adddate`, use the first chapter's publication date for multi-chapter details, and preserve it through lists and details without shifting the calendar day across time zones.
+- Keep `update_at` as the API's whole-comic update field, separate from publication, without replacing it with the latest chapter's timestamp.
+- Reuse known list dates and fetch missing publication dates asynchronously without delaying chapters or reading controls; remove HTML fetching.
+- Share network settings dialogs and probe presentation with independent input state; remove unused image-batch fallback and duplicate integer parsing, and consolidate backend response conversion, batch image results and Android native compilation.
+
 ## v1.8.7+136 — 2026-12-04
 
 - 标签屏蔽说明修正为每月可修改一次，以独立说明区解释接口重复结果、应用去重与条目计数差异，优化文字层级与排版；实际资格及下次修改日期仍以服务端为准。

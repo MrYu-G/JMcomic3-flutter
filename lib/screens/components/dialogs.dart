@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
+enum TextInputDialogPresentation { standard, compact }
+
 Future<String?> displayTextInputDialog(
   BuildContext context, {
   String? title,
@@ -8,6 +10,8 @@ Future<String?> displayTextInputDialog(
   String? hint,
   String? desc,
   bool isPasswd = false,
+  TextInputDialogPresentation presentation =
+      TextInputDialogPresentation.standard,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _TextInputDialog(
@@ -16,6 +20,7 @@ Future<String?> displayTextInputDialog(
     hint: hint,
     description: desc,
     obscure: isPasswd,
+    presentation: presentation,
   ),
 );
 
@@ -26,12 +31,14 @@ class _TextInputDialog extends StatefulWidget {
     this.hint,
     this.description,
     required this.obscure,
+    required this.presentation,
   });
   final String? title;
   final String initialValue;
   final String? hint;
   final String? description;
   final bool obscure;
+  final TextInputDialogPresentation presentation;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -51,43 +58,44 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final compact = widget.presentation == TextInputDialogPresentation.compact;
+    final input = TextField(
+      controller: _controller,
+      decoration: InputDecoration(
+        hintText: widget.hint == null ? null : l10n.tr(widget.hint!),
+      ),
+      obscureText: widget.obscure,
+      obscuringCharacter: '\u2022',
+    );
+    Widget action(String label, VoidCallback onPressed) => compact
+        ? TextButton(onPressed: onPressed, child: Text(label))
+        : MaterialButton(onPressed: onPressed, child: Text(label));
     return AlertDialog(
       title: widget.title == null ? null : Text(l10n.tr(widget.title!)),
-      content: SingleChildScrollView(
-        child: ListBody(
-          children: [
-            TextField(
-              controller: _controller,
-              decoration: InputDecoration(
-                hintText: widget.hint == null ? null : l10n.tr(widget.hint!),
+      content: compact && widget.description == null
+          ? input
+          : SingleChildScrollView(
+              child: ListBody(
+                children: [
+                  input,
+                  if (widget.description != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20, bottom: 10),
+                      child: Text(
+                        l10n.tr(widget.description!),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).textTheme.bodyMedium?.color
+                              ?.withValues(alpha: .5),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              obscureText: widget.obscure,
-              obscuringCharacter: '\u2022',
             ),
-            if (widget.description != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 10),
-                child: Text(
-                  l10n.tr(widget.description!),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).textTheme.bodyMedium?.color
-                        ?.withValues(alpha: .5),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
       actions: [
-        MaterialButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.tr('取消', en: 'Cancel')),
-        ),
-        MaterialButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: Text(l10n.confirm),
-        ),
+        action(l10n.tr('取消', en: 'Cancel'), () => Navigator.pop(context)),
+        action(l10n.confirm, () => Navigator.pop(context, _controller.text)),
       ],
     );
   }

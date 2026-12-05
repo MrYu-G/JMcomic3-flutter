@@ -380,7 +380,7 @@ tasks.register('checkRustJniLibsTrackedSet') {
             throw new GradleException(
                     "Partial Android Rust JNI update detected. Changed ABI(s): ${changedAbis.join(', ')}; " +
                             "missing ABI(s): ${missingAbis.join(', ')}. " +
-                            "Run scripts/build_android_rust_jnilibs.sh or :app:syncRustJniLibs so all tracked ABIs are refreshed together.")
+                            "Run scripts/build_android_rust.ps1 or :app:syncRustJniLibs so all tracked ABIs are refreshed together.")
         }
         logger.lifecycle("Android Rust JNI git-change set is consistent: ${changedAbis.isEmpty() ? 'no tracked JNI lib changes' : changedAbis.join(', ')}")
     }

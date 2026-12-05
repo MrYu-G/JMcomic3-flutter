@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 
 import '../test/comic_detail_layout_test.dart' as detail_regressions;
+import '../test/comic_list_layout_test.dart' as list_regressions;
 
 // Reuse the asserted detail/navigation states on a native Flutter engine.
 // Every backend request uses synthetic fixtures rather than personal data.
@@ -21,10 +22,16 @@ void main() {
   );
   const output = String.fromEnvironment('DETAIL_CAPTURE_DIR');
   if (output.isNotEmpty) {
-    detail_regressions.detailCheckpoint = (name, tester) async {
+    Future<void> capture(String name, WidgetTester tester) async {
       await tester.pump(const Duration(milliseconds: 250));
       final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const ValueKey('comic-detail-preview')),
+        find.byKey(
+          ValueKey(
+            name.startsWith('list-')
+                ? 'comic-list-preview'
+                : 'comic-detail-preview',
+          ),
+        ),
       );
       await tester.runAsync(() async {
         final image = await boundary.toImage();
@@ -40,7 +47,11 @@ void main() {
           image.dispose();
         }
       });
-    };
+    }
+
+    detail_regressions.detailCheckpoint = capture;
+    list_regressions.comicListCheckpoint = capture;
   }
   detail_regressions.main();
+  list_regressions.main();
 }

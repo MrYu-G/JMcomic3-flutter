@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The stable release is **v1.8.7+136**.
+and local release tools. This source version is **v1.8.11+140**.
 
 ## Download and Install
 
@@ -40,25 +40,25 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Version 1.8.7
+### Version 1.8.11
 
-This release fixes browsing past repeated pages and clarifies tag-block settings.
+This version corrects publication dates and simplifies settings and maintenance.
 
-- Browse page counts use the endpoint's page capacity, so empty or filtered
-  short pages do not prematurely stop pagination.
-- Stream loading automatically skips up to two consecutive pages without new
-  comics, then offers a manual next-page button on the third. Duplicate comics
-  stay hidden; failures can be retried on the same page.
-- The "Loaded N / M pages" counter includes skipped pages and shows the actual
-  target page after jumping. Jumping also returns to the top of that page.
-- **Blocked tags** explains monthly edits and differences between loaded-item
-  counts and service totals after deduplication, in a separate information area.
-  Eligibility and the next edit date remain determined by the service.
-- Operation feedback bubbles now disappear after two seconds instead of four.
+- Publication dates use the API's `adddate`; multi-chapter comics use the first
+  chapter's publication date. The calendar day stays unchanged across time zones.
+- `update_at` keeps the API's whole-comic update meaning. It remains separate
+  from publication and is not replaced with the latest chapter's timestamp.
+- Details reuse dates already loaded by lists and fetch missing publication
+  dates asynchronously, without delaying chapters or reading controls. HTML
+  page fetching is removed.
+- Network routing dialogs keep independent input state and share probe status
+  presentation. Maintenance removes unused image-batch fallback code and
+  consolidates response conversion and Android native compilation.
 
-Android packages are built and checked for version, signature, ABI and native
-content. Device runtime acceptance was not performed for this release; details
-and Windows verification results are recorded in `build-info.json`.
+Related behavior checks and Windows native UI checks used synthetic fixtures.
+Android device runtime acceptance was not performed. Release package checks and
+Windows package/startup verification results are recorded with the release in
+`build-info.json`.
 
 ## Development and Maintenance
 

@@ -91,10 +91,12 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     if (mounted &&
         widget.comicId == comicId &&
         generation == _albumGeneration) {
-      // The optional webpage must not delay the album or reading controls.
-      _listingDateFuture = methods
-          .albumListingDate(comicId)
-          .onError((error, stack) => null);
+      // An uncached API publication date must not delay reading controls.
+      _listingDateFuture = album.addtime != null
+          ? null
+          : methods
+                .albumListingDate(comicId, name: album.name)
+                .onError((error, stack) => null);
     }
     return album;
   }

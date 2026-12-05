@@ -9,6 +9,7 @@ import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/configs/pager_column_number.dart';
 import 'package:jmcomic3/configs/pager_cover_rate.dart';
 import 'package:jmcomic3/configs/pager_view_mode.dart';
+import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/comic_info_card.dart';
 import 'package:jmcomic3/screens/components/comic_list.dart';
@@ -16,6 +17,8 @@ import 'package:jmcomic3/screens/components/images.dart';
 import 'package:jmcomic3/screens/components/types.dart';
 
 const _channel = MethodChannel('methods');
+
+Future<void> Function(String name, WidgetTester tester)? comicListCheckpoint;
 
 ComicSimple _comic(int id) => ComicSimple(
       id: id,
@@ -60,8 +63,17 @@ Future<void> _initPreferences(
 }
 
 Widget _host(Widget child,
-    {double width = 720, double textScale = 1, double screenWidth = 1000}) {
+    {double width = 720,
+    double textScale = 1,
+    double screenWidth = 1000,
+    ThemeData? theme}) {
   return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: theme,
+    builder: (context, child) => RepaintBoundary(
+      key: const ValueKey('comic-list-preview'),
+      child: child!,
+    ),
     locale: const Locale('zh'),
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -163,6 +175,30 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('info card separates publication day from local update time',
+      (tester) async {
+    await _initPreferences(PagerViewMode.info, PagerCoverRate.rate3x4);
+    final comic = ComicBasic(
+      id: 201,
+      author: '',
+      description: '',
+      name: 'Publication date fixture',
+      image: '',
+      addtime: DateTime.utc(2023, 6, 22).millisecondsSinceEpoch ~/ 1000,
+      updateAt: DateTime(2026, 11, 28, 15, 32).millisecondsSinceEpoch ~/ 1000,
+    );
+    await tester.pumpWidget(_host(
+      ComicInfoCard(comic),
+      theme: app_theme.lightTheme,
+    ));
+    await tester.pump();
+
+    expect(find.text('发布: 2023-06-22'), findsOneWidget);
+    expect(find.text('更新: 2026-11-28 15:32'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await comicListCheckpoint?.call('list-publication-and-update', tester);
+  });
+
   testWidgets('info metadata wraps at a narrow width with large text',
       (tester) async {
     await _initPreferences(PagerViewMode.info, PagerCoverRate.rate3x4);
@@ -170,9 +206,15 @@ void main() {
       SingleChildScrollView(child: ComicInfoCard(_comic(200))),
       width: 320,
       textScale: 2,
+      theme: app_theme.lightTheme,
     ));
     await tester.pump();
 
+    expect(find.text('发布: 2025-01-01'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^更新: \d{4}-\d{2}-\d{2} \d{2}:\d{2}$')),
+      findsOneWidget,
+    );
     final primary = tester.getRect(find.text('A long primary category'));
     final secondary = tester.getRect(find.text('A long secondary category'));
     final published = tester.getRect(find.textContaining('发布:'));
@@ -182,6 +224,7 @@ void main() {
     expect(secondary.right, lessThanOrEqualTo(308));
     expect(updated.right, lessThanOrEqualTo(308));
     expect(tester.takeException(), isNull);
+    await comicListCheckpoint?.call('list-publication-large-text', tester);
   });
 
   testWidgets('ten configured columns remain valid in a tiny phone parent',

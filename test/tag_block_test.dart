@@ -294,14 +294,23 @@ void main() {
     expect(find.textContaining('每月可修改一次'), findsOneWidget);
     expect(find.textContaining('接口可能返回重复漫画'), findsOneWidget);
     expect(find.textContaining('当前等级：1'), findsOneWidget);
-    for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) {
-      expect(chip.onSelected, isNull);
-    }
     expect(fixture.writes, isEmpty);
     await tagBlockCheckpoint?.call('tags-level-locked-zh-large', tester);
     final lastTag = find.widgetWithText(FilterChip, '长标签测试');
-    await tester.ensureVisible(lastTag);
+    // Large text can place the tags beyond ListView's built children.
+    await tester.scrollUntilVisible(
+      lastTag,
+      250,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.pumpAndSettle();
+    expect(find.byType(FilterChip), findsNWidgets(4));
+    for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip))) {
+      expect(chip.onSelected, isNull);
+    }
     expect(
       tester.getBottomLeft(lastTag).dy,
       lessThanOrEqualTo(tester.getTopLeft(find.byType(FilledButton)).dy),
@@ -310,6 +319,7 @@ void main() {
       'tags-level-locked-zh-large-scrolled',
       tester,
     );
+    expect(fixture.writes, isEmpty);
     expect(tester.takeException(), isNull);
   });
 
