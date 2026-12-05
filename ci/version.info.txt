@@ -1,11 +1,35 @@
-v1.8.13+142
+v1.8.11+140
 
-未发布 / Unreleased
+2026-12-05
 
-本次更新整理 GitHub 仓库设置、贡献指南和安全报告说明，新增问题反馈、功能建议和 PR 模板。前后端采用 MIT 作为项目默认许可证，保留第三方声明，并在来源说明中记录尚未明确的上游授权。
+## 更新内容
 
-This update documents repository settings, contribution steps and security reporting, and adds issue forms and PR templates. Both repositories adopt MIT as their default project license, preserve third-party notices, and document unresolved upstream authorization.
+- 发布时间改用 API adddate，多章节漫画取首章发布日期，跨时区保持原日历日期。
+- update_at 保留 API 的整本更新时间含义，与发布时间独立显示，不以最新章节时间替代。
+- 详情复用列表已有日期，缺失日期异步补充，不阻塞章节和阅读操作；移除 HTML 网页请求。
+- 网络分流弹窗各自管理输入，共用测速展示；清除未使用的图片批量回退，整理响应转换和 Android 原生编译逻辑。
 
-此次未生成新的安装包。已发布的稳定版仍为 v1.8.11+140；下载与校验信息以 GitHub Releases 为准。
+## What's new
 
-No new app packages are produced for this update. The published stable release remains v1.8.11+140; use GitHub Releases for downloads and verification details.
+- Use API adddate for publication, taking the first chapter's date for multi-chapter comics and preserving its calendar day across time zones.
+- Keep update_at as the API's whole-comic update field, separate from publication and unchanged by the latest chapter's timestamp.
+- Reuse known list dates and fetch missing publication dates asynchronously without delaying chapters or reading controls; remove HTML fetching.
+- Give routing dialogs independent input state and shared probe presentation; remove unused batch fallback and simplify response conversion and Android native compilation.
+
+## 验证 / Validation
+
+发布日期和网络设置的相关行为回归、Rust 测试及 Clippy 检查已完成；Windows 原生界面使用合成数据检查，真实发布日期另经只读 API/C ABI 请求验证。Flutter 分析无错误、无警告，保留已有弃用和风格类别的提示。
+
+Related publication-date and routing regressions, Rust tests and Clippy checks are complete. Windows native UI checks use synthetic fixtures; publication dates were also verified through read-only API/C ABI requests. Flutter analysis has no errors or warnings; informational deprecation/style diagnostics remain.
+
+无 Android 设备可用于运行验收，紧凑 Windows 截图不能替代 Android 真机验证。发布包校验及 Windows 打包、启动验证结果随发布记录于 build-info.json。
+
+No Android device was available for runtime acceptance; compact Windows captures do not replace it. Release package checks and Windows package/startup verification results are recorded with the release in build-info.json.
+
+## 发布附件 / Release assets
+
+- Jmcomic3-arm64-v8a-v1.8.11+140.apk — Android ARM64
+- Jmcomic3-armeabi-v7a-v1.8.11+140.apk — Android ARM32
+- Jmcomic3-universal-v1.8.11+140.apk — Android ARM64 + ARM32
+- Jmcomic3-windows-x64-v1.8.11+140.zip — Windows x64；完整解压后运行 / extract the entire archive before running
+- SHA256SUMS.txt、build-info.json — 校验和与构建来源 / checksums and build provenance
