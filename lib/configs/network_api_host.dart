@@ -3,7 +3,9 @@ import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/basic/log.dart';
 import 'package:jmcomic3/configs/network_host.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
+import 'package:jmcomic3/screens/components/network_probe_status.dart';
 
 const _defaultApiHost = "www.cdngwc.club";
 // 动态域名拉取失败时使用内置移动端 API 候选，保持设置页和后端候选一致。
@@ -152,39 +154,14 @@ Future<T?> chooseApiDialog<T>(BuildContext buildContext) async {
   );
 }
 
-final TextEditingController _controller = TextEditingController();
-
-Future<String?> _manualInputApiHost(BuildContext context) async {
-  _controller.text = _apiHost;
-  return await showDialog<String>(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text(
-          context.l10n.tr("手动输入API地址", en: "Enter API address manually"),
-        ),
-        content: TextField(
-          controller: _controller,
-          decoration: const InputDecoration(hintText: "www.example.com"),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            child: Text(context.l10n.tr("取消", en: "Cancel")),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(context).pop(_controller.text);
-            },
-            child: Text(context.l10n.confirm),
-          ),
-        ],
-      );
-    },
-  );
-}
+Future<String?> _manualInputApiHost(BuildContext context) =>
+    displayTextInputDialog(
+      context,
+      title: context.l10n.tr("手动输入API地址", en: "Enter API address manually"),
+      src: _apiHost,
+      hint: "www.example.com",
+      presentation: TextInputDialogPresentation.compact,
+    );
 
 class ApiOptionRow extends StatefulWidget {
   final String value;
@@ -196,12 +173,12 @@ class ApiOptionRow extends StatefulWidget {
 }
 
 class _ApiOptionRowState extends State<ApiOptionRow> {
-  late Future<int> _feature;
+  late final Future<int> _probe;
 
   @override
   void initState() {
     super.initState();
-    _feature = methods.ping(widget.value);
+    _probe = methods.ping(widget.value);
   }
 
   @override
@@ -219,49 +196,7 @@ class _ApiOptionRowState extends State<ApiOptionRow> {
           ),
         ),
         const SizedBox(width: 12),
-        FutureBuilder(
-          future: _feature,
-          builder: (BuildContext context, AsyncSnapshot<int> snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return PingStatus(
-                context.l10n.tr("测速中", en: "Testing"),
-                Colors.blue,
-              );
-            }
-            if (snapshot.hasError) {
-              return PingStatus(
-                context.l10n.tr("失败", en: "Failed"),
-                Colors.red,
-              );
-            }
-            int ping = snapshot.requireData;
-            if (ping <= 200) {
-              return PingStatus("${ping}ms", Colors.green);
-            }
-            if (ping <= 500) {
-              return PingStatus("${ping}ms", Colors.yellow);
-            }
-            return PingStatus("${ping}ms", Colors.orange);
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class PingStatus extends StatelessWidget {
-  final String title;
-  final Color color;
-
-  const PingStatus(this.title, this.color, {Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('\u2022', style: TextStyle(color: color)),
-        Text(" $title"),
+        NetworkProbeStatus(probe: _probe),
       ],
     );
   }

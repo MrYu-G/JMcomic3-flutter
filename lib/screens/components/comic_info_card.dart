@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/entities.dart';
+import 'package:jmcomic3/basic/publication_date.dart';
 import 'package:jmcomic3/screens/comic_search_screen.dart';
 
 import '../../configs/display_jmcode.dart';
@@ -160,7 +161,7 @@ class ComicInfoCard extends StatelessWidget {
   }
 
   List<Widget> _buildDateMetaRow(BuildContext context) {
-    final published = _formatUnixSeconds(comic.addtime);
+    final published = formatPublicationDate(comic.addtime);
     final updated = _formatUnixSeconds(comic.updateAt);
     if (published == null && updated == null) {
       return const [];

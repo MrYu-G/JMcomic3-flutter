@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/configs/network_host.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/components/dialogs.dart';
+import 'package:jmcomic3/screens/components/network_probe_status.dart';
 
 const _defaultCdnHost = "cdn-msp3.jmapiproxy1.cc";
 String _cdnHost = _defaultCdnHost;
@@ -31,13 +33,12 @@ List<String> _cdnList = [];
 
 Future<void> initCdnHost() async {
   _cdnList = [];
-  _mergeCdnList([
-    _defaultCdnHost,
-    ..._builtinCdnHosts,
-  ]);
+  _mergeCdnList([_defaultCdnHost, ..._builtinCdnHosts]);
   final rawLoaded = await methods.loadCdnHost();
-  final loaded =
-      normalizeNetworkHostCandidate(rawLoaded, fallback: _defaultCdnHost);
+  final loaded = normalizeNetworkHostCandidate(
+    rawLoaded,
+    fallback: _defaultCdnHost,
+  );
   _cdnHost = loaded;
   _mergeCdnList([_cdnHost]);
   if (rawLoaded.trim() != _cdnHost) {
@@ -85,10 +86,7 @@ Future<T?> chooseCdnDialog<T>(BuildContext buildContext) async {
             (e) => SimpleDialogOption(
               child: SizedBox(
                 width: dialogWidth,
-                child: CdnOptionRow(
-                  e,
-                  key: Key("CDN:$e"),
-                ),
+                child: CdnOptionRow(e, key: Key("CDN:$e")),
               ),
               onPressed: () {
                 Navigator.of(context).pop(e);
@@ -101,7 +99,7 @@ Future<T?> chooseCdnDialog<T>(BuildContext buildContext) async {
               child: Text(context.l10n.tr("手动输入", en: "Manual input")),
             ),
             onPressed: () async {
-              final host = await _manualInputApiHost(context);
+              final host = await _manualInputCdnHost(context);
               if (host != null && context.mounted) {
                 Navigator.of(context).pop(host);
               }
@@ -122,40 +120,14 @@ Future<T?> chooseCdnDialog<T>(BuildContext buildContext) async {
   );
 }
 
-final TextEditingController _controller = TextEditingController();
-
-Future<String?> _manualInputApiHost(BuildContext context) async {
-  _controller.text = _cdnHost;
-  return await showDialog<String>(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text(
-            context.l10n.tr("手动输入CDN地址", en: "Enter CDN address manually")),
-        content: TextField(
-          controller: _controller,
-          decoration: const InputDecoration(
-            hintText: "www.example.com",
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-            },
-            child: Text(context.l10n.tr("取消", en: "Cancel")),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(context).pop(_controller.text);
-            },
-            child: Text(context.l10n.confirm),
-          ),
-        ],
-      );
-    },
-  );
-}
+Future<String?> _manualInputCdnHost(BuildContext context) =>
+    displayTextInputDialog(
+      context,
+      title: context.l10n.tr("手动输入CDN地址", en: "Enter CDN address manually"),
+      src: _cdnHost,
+      hint: "www.example.com",
+      presentation: TextInputDialogPresentation.compact,
+    );
 
 class CdnOptionRow extends StatefulWidget {
   final String value;
@@ -167,12 +139,12 @@ class CdnOptionRow extends StatefulWidget {
 }
 
 class _CdnOptionRowState extends State<CdnOptionRow> {
-  late Future<int> _feature;
+  late final Future<int> _probe;
 
   @override
   void initState() {
     super.initState();
-    _feature = methods.pingCdn(widget.value);
+    _probe = methods.pingCdn(widget.value);
   }
 
   @override
@@ -190,67 +162,9 @@ class _CdnOptionRowState extends State<CdnOptionRow> {
             ),
           ),
           const SizedBox(width: 8),
-          FutureBuilder(
-            future: _feature,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<int> snapshot,
-            ) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return PingStatus(
-                  context.l10n.tr("测速中", en: "Testing"),
-                  Colors.blue,
-                );
-              }
-              if (snapshot.hasError) {
-                return PingStatus(
-                  context.l10n.tr("失败", en: "Failed"),
-                  Colors.red,
-                );
-              }
-              int ping = snapshot.requireData;
-              if (ping <= 200) {
-                return PingStatus(
-                  "${ping}ms",
-                  Colors.green,
-                );
-              }
-              if (ping <= 500) {
-                return PingStatus(
-                  "${ping}ms",
-                  Colors.yellow,
-                );
-              }
-              return PingStatus(
-                "${ping}ms",
-                Colors.orange,
-              );
-            },
-          ),
+          NetworkProbeStatus(probe: _probe),
         ],
       ),
-    );
-  }
-}
-
-class PingStatus extends StatelessWidget {
-  final String title;
-  final Color color;
-
-  const PingStatus(this.title, this.color, {Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          '\u2022',
-          style: TextStyle(
-            color: color,
-          ),
-        ),
-        Text(" $title"),
-      ],
     );
   }
 }

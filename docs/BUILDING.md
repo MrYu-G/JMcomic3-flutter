@@ -66,10 +66,12 @@ cargo test --locked --manifest-path (Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo
 ```powershell
 .\_flutter\flutter\bin\cache\dart-sdk\bin\dart.exe --packages=.dart_tool/package_config.json test/bridge_core_check.dart
 .\scripts\test_packaging_helpers.ps1
+.\scripts\test_android_rust_build.ps1
 ```
 
-前者覆盖缓存失效竞争、请求合并、错误重试及历史标量/信封格式；后者使用合成目录和
-归档检查构建路径与包内容验证。这些检查不能替代 MethodChannel、控件、设备或原生
+纯 Dart 入口覆盖缓存失效竞争、请求合并、错误重试及历史标量/信封格式；两个脚本使用
+合成目录、归档和 ELF 检查构建路径、包内容，以及编译失败或错误 ABI 时不更新 JNI 输入。
+这些检查不能替代 MethodChannel、控件、设备或原生
 安装包验收。代码归属见 [CODE_STRUCTURE.md](CODE_STRUCTURE.md)。
 
 ## Android
@@ -89,6 +91,12 @@ cargo test --locked --manifest-path (Join-Path $env:RUST_BACKEND_RUST_DIR 'Cargo
 . .\scripts\enter_build_env.ps1
 .\scripts\build_android_release_split.ps1
 ```
+
+只重建并同步原生库时运行 `scripts/build_android_rust.ps1`，默认构建 ARM64 和 ARM32；
+`-Abi` 可显式选择 `arm64-v8a`、`armeabi-v7a` 或模拟器 `x86_64`。这个入口、完整发布
+入口和模拟器入口共用 `android_rust_build.ps1` 的编译步骤，使用锁文件并先生成暂存库。
+所有请求的架构编译成功后才调用 `sync_android_jnilibs.ps1`，由它统一检查 ELF 和复制哈希。
+模拟器入口继续在同步前核对源码快照。旧 Bash 编译入口已移除，避免工具链和校验逻辑分叉。
 
 可用 `-ApkOnly` 或 `-AabOnly` 选择格式。发布版默认启用 R8、资源压缩、Dart 混淆和
 外置调试符号；保留每版符号以还原崩溃堆栈。`-DebugSign` 只用于本地测试安装。

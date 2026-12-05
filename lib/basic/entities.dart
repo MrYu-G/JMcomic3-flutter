@@ -35,21 +35,8 @@ const sorts = [
   sortByViewMonth,
 ];
 
-int _toInt(dynamic value, {int fallback = 0}) {
-  if (value == null) {
-    return fallback;
-  }
-  if (value is int) {
-    return value;
-  }
-  if (value is num) {
-    return value.toInt();
-  }
-  if (value is String) {
-    return int.tryParse(value.trim()) ?? fallback;
-  }
-  return fallback;
-}
+int _toInt(dynamic value, {int fallback = 0}) =>
+    _toNullableInt(value) ?? fallback;
 
 int? _toNullableInt(dynamic value) {
   if (value == null) {
@@ -404,8 +391,8 @@ class AlbumResponse {
         .toList();
     liked = json['liked'];
     isFavorite = json['is_favorite'];
-    updateAt = _parseNullableInt(json['update_at']);
-    addtime = _parseNullableInt(json['addtime']);
+    updateAt = _toNullableInt(json['update_at']);
+    addtime = _toNullableInt(json['addtime']);
   }
 
   Map<String, dynamic> toJson() {
@@ -428,22 +415,6 @@ class AlbumResponse {
     _data['update_at'] = updateAt;
     _data['addtime'] = addtime;
     return _data;
-  }
-
-  static int? _parseNullableInt(dynamic value) {
-    if (value == null) {
-      return null;
-    }
-    if (value is int) {
-      return value;
-    }
-    if (value is num) {
-      return value.toInt();
-    }
-    if (value is String) {
-      return int.tryParse(value.trim());
-    }
-    return null;
   }
 }
 
