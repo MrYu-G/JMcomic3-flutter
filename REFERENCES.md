@@ -2,13 +2,12 @@
 
 项目采用 [MIT 许可证](LICENSE.md) 作为默认许可证。本文件记录第三方来源、保留的
 许可声明及尚未明确的上游授权。项目许可证不替代这些声明，也不补授缺失的上游权利。
-删除历史计划文档不代表删除原作者的贡献与版权。
 
 ## ComicSparks/jasmine
 
 - 项目：[ComicSparks/jasmine](https://github.com/ComicSparks/jasmine)。
 - 来源核对提交：[`e514be163ec39a6f9e0d2799580d132324e23470`](https://github.com/ComicSparks/jasmine/commit/e514be163ec39a6f9e0d2799580d132324e23470)。
-- 本应用由 Jasmine 代码演进而来，不只是阅读器设计参考。App 初始提交
+- 本应用基于 Jasmine 代码开发。App 初始提交
   [`fdef6c56c045c727c1ef715a81696f679ed8a73a`](https://github.com/MrYu-G/JMcomic3-flutter/commit/fdef6c56c045c727c1ef715a81696f679ed8a73a)
   与上述上游提交存在大量内容完全相同的文件，覆盖 `lib/basic/`、`lib/configs/`、
   `lib/screens/`、共享组件及图片资源；后续修改不改变这段代码来源。
