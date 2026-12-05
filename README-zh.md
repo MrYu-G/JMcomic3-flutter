@@ -5,7 +5,8 @@
 简体中文 · [English](README.md)
 
 JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器。本仓库维护 Flutter
-应用、Android / Windows 平台入口、测试和本地发布工具。本次源码版本为 **v1.8.11+140**。
+应用、Android / Windows 平台入口、测试和本地发布工具。当前开发源码为
+**v1.8.12+141（尚未发布）**，下文介绍已发布的 **v1.8.11+140**。
 
 ## 下载与安装
 
@@ -37,7 +38,7 @@ JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器�
 
 版本更新内容见 [CHANGELOG.md](CHANGELOG.md)。
 
-### 1.8.11 版本
+### 已发布的 1.8.11 版本
 
 本版修正发布时间，并整理设置与内部维护逻辑。
 
@@ -52,11 +53,18 @@ JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器�
 
 ## 开发与维护
 
-Flutter 版本由 [.fvmrc](.fvmrc) 固定。Rust 后端位于独立的
+本公开仓库包含 Flutter 与平台入口源码，以及 `android/app/src/main/jniLibs/` 中
+预编译的 Android JNI 库。Rust 后端源码位于独立的私有
 [jmcomic3-rust-backend](https://github.com/MrYu-G/jmcomic3-rust-backend)
-仓库，访问需要相应权限；发布使用的提交记录在
-[ci/backend.commit.txt](ci/backend.commit.txt)。后端检出目录、工具链、签名密钥和
-构建产物不提交到本仓库。
+仓库，需要单独获得访问权限。完整重建原生后端需要该仓库源码，仅检出公开仓库无法
+完成这一步。发布使用的后端提交记录在 [ci/backend.commit.txt](ci/backend.commit.txt)。
+
+Flutter 版本由 [.fvmrc](.fvmrc) 固定。后端源码、本地工具链、签名密钥和其他构建输出
+不提交到本仓库；已跟踪的 Android JNI 库是明确保留的例外。Android 构建可使用这些
+现有后端二进制文件，但这不能验证后端源码修改。
+
+没有私有后端权限也可以贡献文档、翻译、界面和测试。贡献流程及公开仓库可执行的
+检查见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 仓库结构
 
@@ -70,7 +78,8 @@ Flutter 版本由 [.fvmrc](.fvmrc) 固定。Rust 后端位于独立的
 
 ### 常用检查
 
-使用固定版本的 Flutter SDK，从仓库根目录运行：
+使用固定版本的 Flutter SDK，从仓库根目录运行。以下检查不需要私有后端检出，
+也不需要加载 `enter_build_env.ps1`：
 
 ```powershell
 flutter pub get --enforce-lockfile
@@ -78,20 +87,24 @@ flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
 ```
 
-Android 与 Windows 构建还需要本地工具链和后端检出，步骤见下方的构建文档。
-当前窗口管理依赖使用原生资产，Windows 控件测试也需要 MSVC 和 Windows SDK。
+当前窗口管理依赖使用原生资产，Windows 控件测试需要 MSVC 和 Windows SDK。
+完整原生重建与发布验收还需要后端权限和对应平台工具链，详见
+[BUILDING.md](docs/BUILDING.md)。按修改范围选择检查，并说明缺少哪些环境条件。
 
 ### 文档
 
 - [代码职责与维护](docs/CODE_STRUCTURE.md)
+- [参与贡献](CONTRIBUTING.md)
+- [报告安全问题](SECURITY.md)
+- [版权与授权状态](LICENSE.md)
 - [构建与测试](docs/BUILDING.md)
 - [分支、PR 与发布规范](docs/RELEASING.md)
 - [Android 阅读器回归](integration_test/README.md)
 
 ## 引用与致谢
 
-- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine)：Flutter 阅读器结构
-  和阅读交互参考，固定参考提交为
+- [ComicSparks/jasmine](https://github.com/ComicSparks/jasmine)：本项目的 Flutter 前端
+  基于其代码开发，包括阅读器结构与交互，所用提交为
   [`e514be1`](https://github.com/ComicSparks/jasmine/commit/e514be163ec39a6f9e0d2799580d132324e23470)。
 - [hect0x7/JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python)：
   独立 Rust 后端的移动端 API 协议、请求签名与请求头、登录和域名回退参考；
@@ -106,4 +119,5 @@ Android 与 Windows 构建还需要本地工具链和后端检出，步骤见下
 
 应用访问第三方服务，服务可用性取决于外部站点。请在遵守当地规定和内容权利的前提下
 用于个人学习。沿用原项目的禁止商用、禁止转发内容资产约定；第三方组件继续适用
-各自许可证。
+各自许可证。[LICENSE.md](LICENSE.md) 说明现有授权状态及其边界，本仓库不将全部
+内容统一声明为适用某一种开源许可证。
