@@ -1,0 +1,28 @@
+name: 功能建议 / Feature request
+description: 说明希望解决的问题和使用场景。Explain the problem and use case.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有建议。可以使用中文或英文，无需提供技术实现方案。
+        Search existing suggestions first. Chinese and English are welcome; an implementation plan is not required.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题 / Problem to solve
+      description: 当前操作遇到了什么困难？What is difficult in the current workflow?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望的行为 / Desired behavior
+      description: 希望应用如何处理？What would you like the app to do?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 使用场景（可选）/ Use case (optional)
+      description: 适用的平台、页面，以及目前的替代做法。Relevant platform, screen and any current workaround.

@@ -1,5 +1,12 @@
 # 更新记录
 
+## Unreleased
+
+- 补充授权状态、贡献指南、安全报告入口和问题、PR 模板；纠正代码来源与私有后端构建范围的说明。
+- 完善 GitHub 仓库介绍、主分支与版本标签保护，以及可用的安全设置。此次只更新仓库规范与文档，不发布新的安装包。
+- Add licensing status, contribution and security guides, issue forms and PR templates; clarify source attribution and the private backend build requirements.
+- Configure repository metadata, main-branch and version-tag protection, and available security settings. This update changes repository documentation and practices only; it does not publish new app packages.
+
 ## v1.8.11+140 — 2026-12-05
 
 - 发布时间改用 API 搜索和列表的 `adddate`，多章节详情按首章取得发布日期；补齐解析与详情传递，跨时区保持原日历日期。
