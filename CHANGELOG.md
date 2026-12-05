@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 前后端采用 MIT 作为项目默认许可证，保留第三方版权和许可声明；移除将上游使用约定作为项目自有代码限制的表述。
+- Adopt MIT as the default project license in both repositories, preserve third-party notices, and remove wording that applied upstream usage terms as additional restrictions on project-owned code.
 - 补充授权状态、贡献指南、安全报告入口和问题、PR 模板；纠正代码来源与私有后端构建范围的说明。
 - 完善 GitHub 仓库介绍、主分支与版本标签保护，以及可用的安全设置。此次只更新仓库规范与文档，不发布新的安装包。
 - Add licensing status, contribution and security guides, issue forms and PR templates; clarify source attribution and the private backend build requirements.

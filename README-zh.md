@@ -6,7 +6,7 @@
 
 JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器。本仓库维护 Flutter
 应用、Android / Windows 平台入口、测试和本地发布工具。当前开发源码为
-**v1.8.12+141（尚未发布）**，下文介绍已发布的 **v1.8.11+140**。
+**v1.8.13+142（尚未发布）**，下文介绍已发布的 **v1.8.11+140**。
 
 ## 下载与安装
 
@@ -96,7 +96,7 @@ flutter test --no-pub --concurrency=1
 - [代码职责与维护](docs/CODE_STRUCTURE.md)
 - [参与贡献](CONTRIBUTING.md)
 - [报告安全问题](SECURITY.md)
-- [版权与授权状态](LICENSE.md)
+- [MIT 许可证](LICENSE.md)
 - [构建与测试](docs/BUILDING.md)
 - [分支、PR 与发布规范](docs/RELEASING.md)
 - [Android 阅读器回归](integration_test/README.md)
@@ -115,9 +115,11 @@ flutter test --no-pub --concurrency=1
 详细引用范围和第三方声明见 [REFERENCES.md](REFERENCES.md)。相关项目名称及版权
 归各自作者所有，本项目独立维护。
 
-## 使用约定
+## 统一开源许可证
 
-应用访问第三方服务，服务可用性取决于外部站点。请在遵守当地规定和内容权利的前提下
-用于个人学习。沿用原项目的禁止商用、禁止转发内容资产约定；第三方组件继续适用
-各自许可证。[LICENSE.md](LICENSE.md) 说明现有授权状态及其边界，本仓库不将全部
-内容统一声明为适用某一种开源许可证。
+项目采用 [MIT 许可证](LICENSE.md) 作为默认许可证。第三方代码保留原有版权与许可
+声明，具体范围及 Jasmine 来源代码尚未明确的授权状态见 [REFERENCES.md](REFERENCES.md)。
+项目许可证不会补授尚未取得的上游权利。
+
+应用访问第三方服务，服务可用性取决于外部站点。软件许可证不授予漫画、封面及其他
+第三方内容的使用权利。
