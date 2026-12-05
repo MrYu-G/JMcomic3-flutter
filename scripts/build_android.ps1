@@ -18,15 +18,9 @@ Write-Host "Build reports: $outputRoot"
 $abis = if ($Abi -eq 'both') { @('arm64-v8a', 'armeabi-v7a') } else { @($Abi) }
 
 if (-not $SkipRust) {
-    # Use the same PowerShell toolchain and validated sync path as emulator
-    # builds; no second shell can reset the selected backend or host linker.
-    Push-Location -LiteralPath $env:RUST_BACKEND_RUST_DIR
-    try {
-        foreach ($abiName in $abis) {
-            & cargo ndk -t $abiName -o $env:RUST_ANDROID_JNILIBS_SOURCE build --release --locked --lib
-            if ($LASTEXITCODE -ne 0) { throw "Rust Android build failed: $abiName ($LASTEXITCODE)" }
-        }
-    } finally { Pop-Location }
+    . (Join-Path $PSScriptRoot 'android_rust_build.ps1')
+    Invoke-Jm3AndroidRustBuild -CrateDirectory $env:RUST_BACKEND_RUST_DIR `
+        -OutputDirectory $env:RUST_ANDROID_JNILIBS_SOURCE -Abi $abis
     & (Join-Path $PSScriptRoot 'sync_android_jnilibs.ps1') -Source $env:RUST_ANDROID_JNILIBS_SOURCE -Abi $abis
 }
 

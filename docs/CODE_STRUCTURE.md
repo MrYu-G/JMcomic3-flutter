@@ -19,6 +19,7 @@ checks reject backend-source paths and common credential files/token patterns.
 | `lib/screens/components/` | Shared presentation, dialogs, feedback, file-picking/save actions and comic sorting choices |
 | `lib/screens/components/login_form.dart` | Shared credential fields, validation, request state and input lifecycle |
 | `lib/screens/components/login_agreement.dart` | Localized Terms of Use, login hint and one shared sheet for login and settings |
+| `lib/screens/components/network_probe_status.dart` | Shared pending, latency and failure presentation for API/CDN probes; configuration rows own requests |
 | `lib/screens/components/chapter_flow.dart`, `comic_detail_chapters.dart` | Cached title measurements, filled wrapping rows and shared online/offline chapter buttons |
 | `lib/screens/reader/` | Reader viewers, controls, visible-position calculation and information bar |
 | `lib/basic/methods.dart` | Named backend calls, method-specific parameters and typed entities |
@@ -30,6 +31,7 @@ checks reject backend-source paths and common credential files/token patterns.
 | `lib/basic/reader_image_session.dart`, `reader_image_queue.dart` | Reader lifetimes and bounded request scheduling |
 | `lib/configs/`, `lib/l10n/` | Persisted preferences, theme, typography and translations |
 | `scripts/build_common.ps1` | Shared backend checkout resolution and build-output path validation |
+| `scripts/android_rust_build.ps1`, `sync_android_jnilibs.ps1` | Android Rust staging compilation and validated JNI copying, shared by native-only, release and emulator entry points |
 
 Import the concrete owner directly. The retired `commons.dart` mixed dialogs,
 clipboard access, permissions, file operations and formatting; do not recreate
@@ -37,6 +39,17 @@ it as a catch-all barrel or utility module. A helper needing navigation,
 `BuildContext` or toasts belongs with presentation. Image file/provider code
 must not depend on screens. Text-input dialogs own and dispose their controllers
 per route; clipboard actions use Flutter's platform API.
+
+API/CDN manual host editors use the shared input dialog's compact presentation;
+the default presentation remains available to other callers. No editor keeps a
+global controller. Entity integer conversion is shared inside `entities.dart`;
+its historic numeric truncation is deliberately separate from strict bridge and
+configuration decoding.
+
+The reader uses `jmPageImage`, `ReaderImageQueue` and `ReaderImageSession`.
+The unused app batch adapter and its whole-request fallback were removed. Keep
+the backend's existing batch routes compatible for native consumers without
+adding an app adapter until a runtime caller needs one.
 
 Keep serialized responses in caches and decode them for each caller so widgets
 do not share mutable entities. Clearing a cache invalidates pending ownership:
@@ -108,6 +121,19 @@ Backend `rust/README.md` documents the router and private domain modules. Defaul
 native builds omit the optional FRB runtime; migration/Cargokit consumers select
 the `frb` Cargo feature explicitly. Do not remove compatibility parsing or
 stored-data formats solely because their callers are less common.
+
+Catalog response conversion belongs in the backend catalog module; favorites
+owns its response envelope and reuses the common comic summary conversion.
+Browse entries retain their distinct wire aliases and date rules. Batch image
+routes share typed results internally and serialize only at the route boundary.
+
+When adding a fallback, document the concrete service or stored-data shape it
+supports, its stopping condition and its regression coverage. Keep valid codec,
+storage and protocol compatibility; avoid catch-all retry paths that repeat
+completed work. Extract a module around a coherent responsibility and trace its
+callers before deleting an adapter. Do not merge superficially similar parsers
+with different contracts. Keep entry-point scripts thin and test their shared
+staging/validation path with synthetic inputs.
 
 Only declared application assets are bundled. Required ABI libraries are not
 duplicate files: ARM32, ARM64 and emulator x86_64 serve different targets.

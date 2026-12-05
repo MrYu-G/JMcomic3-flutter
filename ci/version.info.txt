@@ -1,37 +1,35 @@
-v1.8.7+136
+v1.8.11+140
 
-2026-12-04
+2026-12-05
 
 ## 更新内容
 
-- 标签屏蔽说明修正为每月可修改一次，以独立说明区解释重复漫画及去重后的条目计数差异，优化层级、对齐和间距；实际资格和下次修改时间仍以官方返回为准。
-- 最新/分类列表按接口的 80 条单页容量计算页数，避免空首页或过滤后的短页导致错误页数。
-- 流式加载连续无新增内容时最多自动略过两页，第三页显示手动下一页按钮；出现新内容后重新计数，网络失败暂停并重试原页。
-- 连续列表保留“已加载 N / M 页”文案，N 包含已略过的重复页，跳页后显示实际目标页码并回到该页顶部；条目计数只统计去重后保留的内容。
-- 操作提示气泡停留时间由 4 秒缩短为 2 秒。
+- 发布时间改用 API adddate，多章节漫画取首章发布日期，跨时区保持原日历日期。
+- update_at 保留 API 的整本更新时间含义，与发布时间独立显示，不以最新章节时间替代。
+- 详情复用列表已有日期，缺失日期异步补充，不阻塞章节和阅读操作；移除 HTML 网页请求。
+- 网络分流弹窗各自管理输入，共用测速展示；清除未使用的图片批量回退，整理响应转换和 Android 原生编译逻辑。
 
 ## What's new
 
-- Clarify monthly tag-block edits and explain duplicate service results and item-count differences in a clearly laid-out information section. Eligibility and the next edit date remain service-owned.
-- Use the browse endpoint's 80-item page capacity so empty or filtered short pages do not corrupt page counts.
-- Automatically skip up to two consecutive stream pages without new items, then offer a manual next-page button on the third. New items reset the count; network failures pause for a same-page retry.
-- Keep the "Loaded N / M pages" label with N including skipped duplicate pages and showing the actual page after a jump. Return to that page's top; item counters count only the retained unique entries.
-- Shorten transient feedback bubbles from four seconds to two.
+- Use API adddate for publication, taking the first chapter's date for multi-chapter comics and preserving its calendar day across time zones.
+- Keep update_at as the API's whole-comic update field, separate from publication and unchanged by the latest chapter's timestamp.
+- Reuse known list dates and fetch missing publication dates asynchronously without delaying chapters or reading controls; remove HTML fetching.
+- Give routing dialogs independent input state and shared probe presentation; remove unused batch fallback and simplify response conversion and Android native compilation.
 
-## 验证说明 / Validation notes
+## 验证 / Validation
 
-更换测试账号后已复现第六页停止的触发条件：第 6 页返回的 80 条均与前页重复，但第 7 页仍有 79 条新内容、第 8 页有 80 条新内容。各页 total=10000，原始响应与后端转换结果一致。旧客户端将整页重复误判为结束，现自动继续下一页。该账号已启用标签屏蔽，但本次未修改设置，不能断言屏蔽是上游重复结果的唯一原因。未执行真实标签修改或签到。
+发布日期和网络设置的相关行为回归、Rust 测试及 Clippy 检查已完成；Windows 原生界面使用合成数据检查，真实发布日期另经只读 API/C ABI 请求验证。Flutter 分析无错误、无警告，保留已有弃用和风格类别的提示。
 
-Read-only requests with the replacement account reproduced the page-six trigger: all 80 entries on page six had appeared earlier, while pages seven and eight still added 79 and 80 new entries respectively. Every page reported total=10000, and raw responses matched native normalization. The old client mistook the repeated batch for the end; stream loading now continues automatically. Tag blocking was enabled, but it was not changed, so this does not establish blocking as the sole cause of the upstream duplication. No tag update or daily sign-in was performed.
+Related publication-date and routing regressions, Rust tests and Clippy checks are complete. Windows native UI checks use synthetic fixtures; publication dates were also verified through read-only API/C ABI requests. Flutter analysis has no errors or warnings; informational deprecation/style diagnostics remain.
 
-分页、提示气泡与标签说明的定向测试和 Windows 原生界面回归已通过；静态分析无错误、无警告，保留 501 条已有 info。行为验证完成后仅调整正式版本号与发布文档；安装包的实际版本、签名、架构、哈希与构建来源见附件 build-info.json。未执行 Android 设备运行验收，紧凑 Windows 截图不能替代 Android 实机验证。
+无 Android 设备可用于运行验收，紧凑 Windows 截图不能替代 Android 真机验证。发布包校验及 Windows 打包、启动验证结果随发布记录于 build-info.json。
 
-Focused pagination, feedback and tag-block tests and Windows native UI regressions passed. Analysis reported no errors or warnings, with 501 existing informational diagnostics. Only release metadata and documentation changed after behavior validation. See build-info.json for actual package versions, signatures, architectures, hashes and build provenance. Android device runtime acceptance was not performed; compact Windows captures do not substitute for it.
+No Android device was available for runtime acceptance; compact Windows captures do not replace it. Release package checks and Windows package/startup verification results are recorded with the release in build-info.json.
 
-## 安装包 / Packages
+## 发布附件 / Release assets
 
-- Jmcomic3-arm64-v8a-v1.8.7+136.apk — Android ARM64
-- Jmcomic3-armeabi-v7a-v1.8.7+136.apk — Android ARM32
-- Jmcomic3-universal-v1.8.7+136.apk — Android ARM64 + ARM32
-- Jmcomic3-windows-x64-v1.8.7+136.zip — Windows x64；完整解压后运行 / extract the entire archive before running
+- Jmcomic3-arm64-v8a-v1.8.11+140.apk — Android ARM64
+- Jmcomic3-armeabi-v7a-v1.8.11+140.apk — Android ARM32
+- Jmcomic3-universal-v1.8.11+140.apk — Android ARM64 + ARM32
+- Jmcomic3-windows-x64-v1.8.11+140.zip — Windows x64；完整解压后运行 / extract the entire archive before running
 - SHA256SUMS.txt、build-info.json — 校验和与构建来源 / checksums and build provenance

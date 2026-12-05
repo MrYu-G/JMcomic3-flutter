@@ -88,10 +88,26 @@ flutter test --no-pub integration_test/browse_pagination_test.dart -d windows
 追加 `--dart-define=BROWSE_CAPTURE_DIR=<仓库绝对路径>/build/checks/stream-auto-skip/browse`
 保存实际引擎截图。紧凑/宽屏 Windows 测试不能替代 Android 设备验收。
 
+## Windows 网络设置回归
+
+`network_settings_test.dart` 复用 API/图片分流及代理输入控件回归，检查手动输入的取消、
+返回、遮罩关闭、确认保存与重叠弹窗的独立输入；测速覆盖等待、成功和失败，并确认打开
+编辑器不会重新测速。代理用例同时检查默认输入对话框的密码隐藏、取消和确认行为。
+全部请求使用合成夹具，不访问线上服务、不读写个人网络配置。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/network_settings_test.dart -d windows --dart-define=NETWORK_CAPTURE_DIR=<仓库绝对路径>/build/checks/legacy-refactor/network
+```
+
+截图包含宽屏亮色分流列表、手动输入、紧凑暗色测速状态和默认代理输入；实际 Windows
+引擎渲染不能替代 Android 输入法或系统栏验收。截图仅保存在本地任务输出目录。
+
 ## Windows 漫画详情加载回归
 
 `comic_detail_layout_test.dart` 复用详情控件回归，在原生 Flutter 引擎中检查待完成请求下
-的页面框架、返回、失败重试和独立上架日期补充。后端响应全部来自合成夹具。
+的页面框架、返回、失败重试和独立 API 发布日期补充，并复用列表日期与布局回归。
+发布时间与更新时间分别断言；后端响应全部来自合成夹具。
 
 ```powershell
 . .\scripts\enter_build_env.ps1 -Target Windows
