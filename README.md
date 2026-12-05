@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The current development source is **v1.8.12+141
+and local release tools. The current development source is **v1.8.13+142
 (unreleased)**. The published release described below is **v1.8.11+140**.
 
 ## Download and Install
@@ -112,7 +112,7 @@ Run checks relevant to your change and report any unavailable prerequisites.
 - [Code ownership and maintenance](docs/CODE_STRUCTURE.md)
 - [Contributing](CONTRIBUTING.md)
 - [Reporting security issues](SECURITY.md)
-- [Copyright and authorization status](LICENSE.md)
+- [MIT license](LICENSE.md)
 - [Build and test instructions](docs/BUILDING.md)
 - [Branch, PR, and release procedure](docs/RELEASING.md)
 - [Android reader regression](integration_test/README.md)
@@ -135,12 +135,14 @@ Run checks relevant to your change and report any unavailable prerequisites.
 third-party notices. Upstream names and copyrights belong to their authors.
 This project is independently maintained.
 
-## Terms of Use
+## Project-wide Open-source License
+
+The project adopts the [MIT License](LICENSE.md) as its default license.
+Third-party code retains its original copyright and license notices. See
+[REFERENCES.md](REFERENCES.md) for their scope and the unresolved authorization
+status of code inherited from Jasmine; the project license does not grant
+missing upstream rights.
 
 The app accesses third-party services whose availability depends on external
-sites. Use it for personal study in accordance with local rules and content
-rights. The policy inherited from the original project prohibits commercial use
-and redistribution of content assets. Third-party components retain their own
-license terms. [LICENSE.md](LICENSE.md) explains the current authorization
-status and its limits; this repository does not claim a single open-source
-license for all of its contents.
+sites. The software license does not grant rights to comics, covers or other
+third-party content.
