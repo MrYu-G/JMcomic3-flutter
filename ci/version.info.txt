@@ -1,10 +1,10 @@
-v1.8.12+141
+v1.8.13+142
 
 未发布 / Unreleased
 
-本次更新整理 GitHub 仓库设置、授权状态、贡献指南和安全报告说明，新增问题反馈、功能建议和 PR 模板。文档明确公开 App 与私有 Rust 后端的范围，并保留现有第三方许可证。
+本次更新整理 GitHub 仓库设置、贡献指南和安全报告说明，新增问题反馈、功能建议和 PR 模板。前后端采用 MIT 作为项目默认许可证，保留第三方声明，并在来源说明中记录尚未明确的上游授权。
 
-This update documents repository settings, licensing status, contribution steps and security reporting, and adds issue forms and PR templates. It clarifies the public app and private Rust backend boundaries while preserving existing third-party licenses.
+This update documents repository settings, contribution steps and security reporting, and adds issue forms and PR templates. Both repositories adopt MIT as their default project license, preserve third-party notices, and document unresolved upstream authorization.
 
 此次未生成新的安装包。已发布的稳定版仍为 v1.8.11+140；下载与校验信息以 GitHub Releases 为准。
 
