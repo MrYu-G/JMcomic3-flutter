@@ -57,13 +57,8 @@ if ($installedTargets -notcontains 'x86_64-linux-android') {
     & rustup target add x86_64-linux-android
     if ($LASTEXITCODE -ne 0) { throw 'Installing the x86_64 Android Rust target failed.' }
 }
-Push-Location -LiteralPath $rustCrate
-try {
-    & cargo ndk -t x86_64 -o $jniOutputRoot build --release --locked --lib
-    if ($LASTEXITCODE -ne 0) { throw "Rust x86_64 JNI build failed: $LASTEXITCODE" }
-} finally {
-    Pop-Location
-}
+. (Join-Path $PSScriptRoot 'android_rust_build.ps1')
+Invoke-Jm3AndroidRustBuild -CrateDirectory $rustCrate -OutputDirectory $jniOutputRoot -Abi @('x86_64')
 $finalSourceHashes = Get-RustSourceHashes $rustCrate
 if (($sourceHashes | ConvertTo-Json -Compress) -ne ($finalSourceHashes | ConvertTo-Json -Compress)) {
     throw 'Rust sources changed during the build; rebuild from a stable source snapshot.'

@@ -60,7 +60,7 @@ if ($normalizedAbi.Count -eq 0) {
 foreach ($abi in $normalizedAbi) {
     $soPath = Join-Path $jniRoot "$abi/librust.so"
     if (-not (Test-Path -LiteralPath $soPath -PathType Leaf)) {
-        throw "Missing Rust so: $soPath`nRun scripts/build_android_rust_jnilibs.sh or scripts/sync_android_jnilibs.ps1 first."
+        throw "Missing Rust so: $soPath`nRun scripts/build_android_rust.ps1 or scripts/sync_android_jnilibs.ps1 first."
     }
 }
 

@@ -10,10 +10,7 @@ import 'package:jmcomic3/basic/log.dart';
 
 import 'method_response_decoder.dart';
 import 'entities.dart';
-import 'page_image_batch.dart';
 import 'tag_block.dart';
-
-export 'page_image_batch.dart';
 
 export 'entities.dart';
 
@@ -146,10 +143,10 @@ class Methods {
   }) async {
     final cacheKey = "$id|$ignoreViewLog|$includeListingDate";
     Future<String> fetch() => _invoke("album", {
-        "id": id,
-        "ignore_view_log": ignoreViewLog,
-        if (!includeListingDate) "include_listing_date": false,
-      });
+      "id": id,
+      "ignore_view_log": ignoreViewLog,
+      if (!includeListingDate) "include_listing_date": false,
+    });
     // A real visit updates backend history and clears deletion tombstones.
     // Only callers which explicitly opt out of history may reuse cached data.
     final rsp = ignoreViewLog
@@ -158,9 +155,14 @@ class Methods {
     return decodeEntityResponse(rsp, "album", AlbumResponse.fromJson);
   }
 
-  /// Optional verified webpage metadata, separate from the core album request.
-  Future<int?> albumListingDate(int id) async {
-    final value = jsonDecode(await _invoke('album_listing_date', id));
+  /// API publication date, separate from the core album request.
+  Future<int?> albumListingDate(int id, {String? name}) async {
+    final value = jsonDecode(
+      await _invoke('album_listing_date', {
+        'id': id,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      }),
+    );
     if (value == null) return null;
     if (value is int && value > 0) return value;
     throw const FormatException('Invalid album listing date');
@@ -307,82 +309,6 @@ class Methods {
       "image_name": imageName,
       if (readerSession != null) "reader_session": readerSession,
     });
-  }
-
-  /// Batch page fetch adapter. Backend support is opt-in; failed/malformed
-  /// batches transparently fall back to the existing single-page API.
-  Future<List<JmPageImageBatchItem>> jmPageImageBatch(
-    List<JmPageImageRequest> pages, {
-    bool enabled = false,
-  }) async {
-    Future<List<JmPageImageBatchItem>> fallback() async {
-      final output = <JmPageImageBatchItem>[];
-      for (var offset = 0; offset < pages.length; offset += 4) {
-        final chunk = pages.sublist(
-          offset,
-          (offset + 4).clamp(0, pages.length),
-        );
-        output.addAll(
-          await Future.wait(
-            chunk.map((p) async {
-              try {
-                return JmPageImageBatchItem(
-                  id: p.id,
-                  path: await jmPageImage(
-                    p.id,
-                    p.imageName,
-                    readerSession: p.readerSession,
-                  ),
-                );
-              } catch (e) {
-                return JmPageImageBatchItem(
-                  id: p.id,
-                  error: JmPageImageBatchItem.safeErrorCode(e),
-                );
-              }
-            }),
-          ),
-        );
-      }
-      return output;
-    }
-
-    if (!enabled || pages.isEmpty) return fallback();
-    try {
-      final output = <JmPageImageBatchItem>[];
-      for (var offset = 0; offset < pages.length; offset += 16) {
-        final chunk = pages.sublist(
-          offset,
-          (offset + 16).clamp(0, pages.length),
-        );
-        final raw = await _invoke("jm_page_image_batch", {
-          "pages": chunk.map((p) => p.toJson()).toList(),
-        });
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map ||
-            decoded["version"] != 1 ||
-            decoded["items"] is! List) {
-          return await fallback();
-        }
-        // Parse every element strictly.  Filtering non-map values would let a
-        // malformed response appear valid when the remaining item count still
-        // happened to match the request.
-        final items = (decoded["items"] as List)
-            .map(JmPageImageBatchItem.fromJson)
-            .toList(growable: false);
-        if (items.length != chunk.length ||
-            !List.generate(
-              items.length,
-              (i) => items[i].id == chunk[i].id,
-            ).every((v) => v)) {
-          return await fallback();
-        }
-        output.addAll(items);
-      }
-      return output;
-    } catch (_) {
-      return fallback();
-    }
   }
 
   Future<String> jmPhotoImage(String imageName) {

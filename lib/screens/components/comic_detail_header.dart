@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/entities.dart';
+import 'package:jmcomic3/basic/publication_date.dart';
 import 'package:jmcomic3/configs/display_jmcode.dart';
 import 'package:jmcomic3/configs/search_title_words.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
@@ -69,9 +70,9 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
         : const Color(0xFF6D48AD);
     final workColor = dark ? const Color(0xFFF4CE83) : const Color(0xFF97651C);
     final updated = _formatTimestamp(album.updateAt ?? widget.simple?.updateAt);
-    // Detail addtime is the verified web listing date. List-card metadata can
-    // contain the mobile API's latest-update date and must not replace it.
-    final published = _formatTimestamp(listingDate ?? album.addtime);
+    // Backend addtime represents API adddate, encoded as a UTC calendar day.
+    // Historical preview metadata may contain an update date; do not reuse it.
+    final published = formatPublicationDate(listingDate ?? album.addtime);
     final displayJmcode = currentDisplayJmcode();
 
     return LayoutBuilder(

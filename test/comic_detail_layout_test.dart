@@ -241,8 +241,10 @@ class _Fixture {
         }
         return _response(viewLog?.toJson());
       case 'album_listing_date':
+        final date = listingDate;
+        final dateError = listingDateError;
         await listingDateGate?.future;
-        return _response(listingDate, error: listingDateError ?? '');
+        return _response(date, error: dateError ?? '');
       case 'forum':
         return _response({'list': <Object>[], 'total': 0});
       case 'download_by_id':
@@ -881,7 +883,7 @@ void main() {
         'addtime': null,
       });
       fixture.listingDate =
-          DateTime(2026, 9, 7, 12).millisecondsSinceEpoch ~/ 1000;
+          DateTime.utc(2023, 6, 22).millisecondsSinceEpoch ~/ 1000;
       fixture.listingDateGate = Completer<void>();
       await _mount(tester, fixture);
       expect(
@@ -895,18 +897,41 @@ void main() {
       final albumParams =
           jsonDecode(fixture.calls('album').single['params'] as String) as Map;
       expect(albumParams['include_listing_date'], isFalse);
+      final dateParams = jsonDecode(
+        fixture.calls('album_listing_date').single['params'] as String,
+      ) as Map;
+      expect(dateParams, {'id': _albumId, 'name': _longTitle});
       await _capture(tester, 'detail-pending-listing-date');
       fixture.listingDateGate!.complete();
       await tester.pumpAndSettle();
       // The metadata's icon contributes a WidgetSpan before its visible text.
-      expect(find.textContaining('Published 2026-09-07'), findsOneWidget);
+      expect(find.textContaining('Published 2023-06-22'), findsOneWidget);
+      expect(find.textContaining('Updated'), findsOneWidget);
       expect(tester.widget<FilledButton>(_key('read')).onPressed, isNotNull);
       expect(fixture.calls('album'), hasLength(1));
       expect(tester.takeException(), isNull);
+      await _capture(tester, 'detail-api-publication-ready');
     },
   );
 
-  testWidgets('listing date failure preserves usable album content', (
+  testWidgets('cached API publication stays separate from the update date', (
+    tester,
+  ) async {
+    final fixture = await _prepare(tester);
+    fixture.album = AlbumResponse.fromJson({
+      ...fixture.album.toJson(),
+      'addtime': DateTime.utc(2023, 6, 22).millisecondsSinceEpoch ~/ 1000,
+      'update_at': DateTime(2026, 11, 27, 12).millisecondsSinceEpoch ~/ 1000,
+    });
+    await _mount(tester, fixture);
+    expect(find.textContaining('Published 2023-06-22'), findsOneWidget);
+    expect(find.textContaining('Updated 2026-11-27'), findsOneWidget);
+    expect(fixture.calls('album_listing_date'), isEmpty);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, 'detail-cached-api-publication');
+  });
+
+  testWidgets('ID-only detail receives the API publication date', (
     tester,
   ) async {
     final fixture = await _prepare(tester);
@@ -914,19 +939,85 @@ void main() {
       ...fixture.album.toJson(),
       'addtime': null,
     });
-    fixture.listingDateError = 'listing website unavailable';
-    await _mount(tester, fixture);
-    expect(
-      tester.widget<Text>(_key('title')).textSpan!.toPlainText(),
-      _longTitle,
-    );
-    expect(find.textContaining('Published'), findsNothing);
-    expect(_key('retry'), findsNothing);
-    expect(tester.widget<FilledButton>(_key('read')).onPressed, isNotNull);
-    expect(tester.widget<TextButton>(_key('download')).onPressed, isNotNull);
-    expect(fixture.calls('album_listing_date'), hasLength(1));
+    fixture.listingDate =
+        DateTime.utc(2023, 6, 22).millisecondsSinceEpoch ~/ 1000;
+    await tester.pumpWidget(_host(ComicInfoScreen(_albumId, null)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Published 2023-06-22'), findsOneWidget);
+    expect(find.textContaining('Updated'), findsOneWidget);
+    final params = jsonDecode(
+      fixture.calls('album_listing_date').single['params'] as String,
+    ) as Map;
+    expect(params, {'id': _albumId, 'name': _longTitle});
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('late publication response cannot cross into another album', (
+    tester,
+  ) async {
+    final fixture = await _prepare(tester);
+    fixture.album = AlbumResponse.fromJson({
+      ...fixture.album.toJson(),
+      'addtime': null,
+    });
+    fixture.listingDate =
+        DateTime.utc(2023, 6, 22).millisecondsSinceEpoch ~/ 1000;
+    final oldDateGate = Completer<void>();
+    fixture.listingDateGate = oldDateGate;
+    await tester.pumpWidget(_host(ComicInfoScreen(_albumId, null)));
+    await tester.pumpAndSettle();
+    expect(fixture.calls('album_listing_date'), hasLength(1));
+    final nextId = _albumId + 10;
+    fixture.album = AlbumResponse.fromJson({
+      ...fixture.album.toJson(),
+      'id': nextId,
+      'name': 'Another album',
+    });
+    fixture.listingDate =
+        DateTime.utc(2024, 2, 29).millisecondsSinceEpoch ~/ 1000;
+    fixture.listingDateGate = null;
+    await tester.pumpWidget(_host(ComicInfoScreen(nextId, null)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Published 2024-02-29'), findsOneWidget);
+    oldDateGate.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Published 2024-02-29'), findsOneWidget);
+    expect(find.textContaining('2023-06-22'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'listing date failure preserves details without using preview dates',
+    (tester) async {
+      final fixture = await _prepare(tester);
+      fixture.album = AlbumResponse.fromJson({
+        ...fixture.album.toJson(),
+        'addtime': null,
+      });
+      fixture.listingDateError = 'publication search unavailable';
+      final stalePreview = ComicBasic(
+        id: _albumId,
+        author: '',
+        description: '',
+        name: 'A historical preview',
+        image: '',
+        addtime: fixture.album.updateAt,
+      );
+      await tester.pumpWidget(_host(ComicInfoScreen(_albumId, stalePreview)));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(_key('title')).textSpan!.toPlainText(),
+        _longTitle,
+      );
+      expect(find.textContaining('Published'), findsNothing);
+      expect(find.textContaining('Updated'), findsOneWidget);
+      expect(_key('retry'), findsNothing);
+      expect(tester.widget<FilledButton>(_key('read')).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(_key('download')).onPressed, isNotNull);
+      expect(fixture.calls('album_listing_date'), hasLength(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final layout in [
     (
