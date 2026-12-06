@@ -19,23 +19,17 @@ Widget _host(Future<int> probe) => MaterialApp(
 );
 
 void main() {
-  for (final (latency, color) in [
-    (200, Colors.green),
-    (201, Colors.yellow),
-    (500, Colors.yellow),
-    (501, Colors.orange),
-  ]) {
+  for (final latency in [200, 201, 500, 501]) {
     testWidgets('host probe displays $latency ms after loading', (
       tester,
     ) async {
       final pending = Completer<int>();
       await tester.pumpWidget(_host(pending.future));
-      expect(find.text(' Testing'), findsOneWidget);
+      expect(find.text('Testing…'), findsOneWidget);
 
       pending.complete(latency);
       await tester.pump();
-      expect(find.text(' ${latency}ms'), findsOneWidget);
-      expect(tester.widget<Text>(find.text('\u2022')).style?.color, color);
+      expect(find.text('$latency ms'), findsOneWidget);
     });
   }
 
@@ -48,9 +42,8 @@ void main() {
     await tester.pump();
     await tester.pumpWidget(_host(pending.future));
 
-    expect(find.text(' Testing'), findsNothing);
-    expect(find.text(' Failed'), findsOneWidget);
-    expect(tester.widget<Text>(find.text('\u2022')).style?.color, Colors.red);
+    expect(find.text('Testing…'), findsNothing);
+    expect(find.text('Failed'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

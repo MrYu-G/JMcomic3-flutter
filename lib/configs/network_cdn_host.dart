@@ -50,18 +50,25 @@ Widget cdnHostSetting() {
   );
 }
 
-Future<T?> chooseCdnDialog<T>(BuildContext context) =>
-    showDialog<T>(context: context, builder: (_) => const _CdnHostDialog());
+Future<T?> chooseCdnDialog<T>(BuildContext context) {
+  final probes = NetworkHostProbes(methods.pingCdn);
+  return showDialog<T>(
+    context: context,
+    builder: (_) => _CdnHostDialog(probes: probes),
+  ).whenComplete(probes.stop);
+}
 
 class _CdnHostDialog extends StatefulWidget {
-  const _CdnHostDialog();
+  const _CdnHostDialog({required this.probes});
+
+  final NetworkHostProbes probes;
 
   @override
   State<_CdnHostDialog> createState() => _CdnHostDialogState();
 }
 
 class _CdnHostDialogState extends State<_CdnHostDialog> {
-  final _probes = <String, NetworkHostProbe>{};
+  late List<String> _hosts = _cdnList;
   CdnHostOptions? _options;
   bool _loading = true;
   bool _failed = false;
@@ -69,6 +76,7 @@ class _CdnHostDialogState extends State<_CdnHostDialog> {
   @override
   void initState() {
     super.initState();
+    widget.probes.add(_hosts);
     _loadOptions();
   }
 
@@ -76,20 +84,20 @@ class _CdnHostDialogState extends State<_CdnHostDialog> {
     setState(() {
       _loading = true;
       _failed = false;
-      // 每次查询重新确认来源，旧候选仍可选择，但不沿用旧 API 的来源标记。
+      // 刷新时保留原有候选，但不沿用旧 API 的来源标记。
       _options = null;
     });
     try {
       final options = await methods.loadCdnHostOptions();
       if (!mounted) return;
-      setState(() {
-        _mergeCdnList(options.hosts);
-        _mergeCdnList([options.imageHost, _cdnHost]);
-        _options = options;
-      });
+      _mergeCdnList(options.hosts);
+      _mergeCdnList([options.imageHost, _cdnHost]);
+      _hosts = _cdnList;
+      widget.probes.add(_hosts);
+      _options = options;
     } catch (error) {
       debugPrient('loadCdnHostOptions failed: $error');
-      if (mounted) setState(() => _failed = true);
+      _failed = true;
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -97,38 +105,39 @@ class _CdnHostDialogState extends State<_CdnHostDialog> {
 
   @override
   void dispose() {
-    for (final probe in _probes.values) {
-      probe.dispose();
-    }
+    widget.probes.dispose();
     super.dispose();
   }
 
-  Widget _option(String host, {bool currentApi = false}) {
-    final probe = _probes.putIfAbsent(
-      host.toLowerCase(),
-      () => NetworkHostProbe(() => methods.pingCdn(host)),
-    );
-    return CdnOptionRow(
-      host,
-      probe: probe,
-      key: Key(currentApi ? 'CDN:current-api:$host' : 'CDN:$host'),
-    );
-  }
+  Widget _option(String host, {bool currentApi = false}) => CdnOptionRow(
+    host,
+    probe: widget.probes[host],
+    key: Key(currentApi ? 'CDN:current-api:$host' : 'CDN:$host'),
+  );
 
   Widget _section(String title, {String? detail}) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 3),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: theme.textTheme.titleSmall),
+          Text(title, style: theme.textTheme.labelLarge),
           if (detail != null && detail.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              detail,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Tooltip(
+                message: detail,
+                excludeFromSemantics: true,
+                child: Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ],
@@ -159,50 +168,50 @@ class _CdnHostDialogState extends State<_CdnHostDialog> {
         ),
         if (_loading)
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+            padding: const EdgeInsets.fromLTRB(8, 3, 8, 6),
             child: Row(
               children: [
-                const SizedBox(
-                  width: 16,
-                  height: 16,
+                const SizedBox.square(
+                  dimension: 12,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(context.l10n.tr('获取中…', en: 'Loading…'))),
+                const SizedBox(width: 8),
+                Text(context.l10n.tr('获取中…', en: 'Loading…')),
               ],
             ),
           )
         else if (_failed)
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.only(left: 8),
+            child: Row(
               children: [
-                Text(
-                  context.l10n.tr(
-                    '获取失败，可使用下方分流',
-                    en: 'Could not load. Saved routes are available below.',
+                Expanded(
+                  child: Text(
+                    context.l10n.tr(
+                      '获取失败，可使用下方分流',
+                      en: 'Could not load. Saved routes are available below.',
+                    ),
                   ),
                 ),
-                TextButton.icon(
+                TextButton(
                   onPressed: _loadOptions,
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: Text(context.l10n.tr('重试', en: 'Retry')),
+                  child: Text(context.l10n.tr('重试', en: 'Retry')),
                 ),
               ],
             ),
           )
         else if (imageHost.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
+            padding: const EdgeInsets.fromLTRB(8, 3, 8, 6),
             child: Text(
               context.l10n.tr('暂未获取图片分流', en: 'No image route available'),
             ),
           )
         else
           _option(imageHost, currentApi: true),
+        const Divider(height: 9, indent: 8, endIndent: 8),
         _section(context.l10n.tr('全部分流', en: 'All routes')),
-        ..._cdnList.map(_option),
+        ..._hosts.map(_option),
       ],
     );
   }
