@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The current app version is **v1.8.14+143**.
+and local release tools. The current app version is **v1.8.15+144**.
 
 ## Download and Install
 
@@ -40,22 +40,12 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Published Version 1.8.14
+### Published Version 1.8.15
 
-This version improves network settings and updates some backend interfaces.
-
-- Redesign the API and image routing dialogs with clearer selection and layout.
-- Separate current-API and all-route groups, display complete addresses, and
-  keep custom addresses and on-demand speed tests easy to use.
-- Update some backend interfaces, remove obsolete code, and improve data
-  compatibility and error feedback.
-- Adopt MIT as the project default license while preserving third-party notices,
-  and improve contribution and security documentation.
-
-Related behavior checks and Windows native UI checks used synthetic fixtures.
-Android device runtime acceptance was not performed. Release package checks and
-Windows package/startup verification results are recorded with the release in
-`build-info.json`.
+- The API and image routing dialogs use a compact layout, test routes on open,
+  and highlight the selected route with color.
+- Long addresses stay on one line. Long-press or hover to see the full address.
+- Image routing keeps separate groups for the current API and all routes.
 
 ## Development and Maintenance
 

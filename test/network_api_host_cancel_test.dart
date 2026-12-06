@@ -88,12 +88,14 @@ void main() {
   late List<String> savedHosts;
   late bool failHostList;
   late List<String> backendHosts;
+  late List<String> refreshedHosts;
   late Future<int> Function(String host) probe;
 
   setUp(() async {
     savedHosts = [];
     failHostList = false;
     backendHosts = [..._backendHosts];
+    refreshedHosts = [];
     probe = (_) async => 120;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
@@ -105,6 +107,8 @@ void main() {
             case 'load_api_host_list':
               if (failHostList) throw StateError('Synthetic host list failure');
               response = jsonEncode(backendHosts);
+            case 'refresh_api_host_list':
+              response = jsonEncode(refreshedHosts);
             case 'ping_server':
               response = '${await probe(request['params'] as String)}';
             case 'save_api_host':
@@ -123,7 +127,7 @@ void main() {
         .setMockMethodCallHandler(_channel, null);
   });
 
-  testWidgets('API probes only the requested route and selects it once', (
+  testWidgets('API probes on open and only probes new routes after refresh', (
     tester,
   ) async {
     final probed = <String>[];
@@ -132,20 +136,21 @@ void main() {
       return 120;
     };
     await _openChooser(tester);
-    expect(probed, isEmpty);
-    final row = find.byKey(Key('API:${_backendHosts.first}'));
-    await tester.tap(find.descendant(of: row, matching: find.text('Test')));
+    expect(probed, unorderedEquals(_backendHosts));
+    const newHost = 'api-new.example.invalid';
+    refreshedHosts = [_backendHosts.first, newHost];
+    await tester.tap(find.byTooltip('Refresh list'));
     await tester.pumpAndSettle();
-    expect(probed, [_backendHosts.first]);
+    expect(probed.skip(_backendHosts.length), [newHost]);
     expect(savedHosts, isEmpty);
-    await tester.tap(find.text(_backendHosts.first));
+    await tester.tap(find.text(newHost));
     await tester.pumpAndSettle();
-    expect(savedHosts, [_backendHosts.first]);
+    expect(savedHosts, [newHost]);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'API long routes wrap with large Chinese text and fixed actions',
+    'API long routes ellipsize with large Chinese text and fixed actions',
     (tester) async {
       const longHost =
           'api-with-a-long-region-name-and-mirror-label.example.invalid';
@@ -158,8 +163,9 @@ void main() {
         textScale: 1.6,
       );
       final hostText = tester.widget<Text>(find.text(longHost));
-      expect(hostText.maxLines, isNull);
-      expect(find.text('刷新列表').hitTestable(), findsOneWidget);
+      expect(hostText.maxLines, 1);
+      expect(hostText.overflow, TextOverflow.ellipsis);
+      expect(find.byTooltip('刷新列表').hitTestable(), findsOneWidget);
       expect(find.text('手动输入').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await apiHostCheckpoint?.call('api-long-compact-zh-large-text', tester);
@@ -283,22 +289,19 @@ void main() {
       if (index == 0) throw StateError('Synthetic probe failure');
       return index == 1 ? 300 : 120;
     };
-    await _openChooser(tester, size: const Size(390, 844), dark: true);
-    expect(hosts, isEmpty);
-    for (final host in _backendHosts.take(2)) {
-      final row = find.byKey(Key('API:$host'));
-      await tester.ensureVisible(row);
-      await tester.tap(find.descendant(of: row, matching: find.text('Test')));
-      await tester.pump();
-    }
-    expect(hosts, _backendHosts.take(2).toList());
-    expect(find.text(' Testing'), findsWidgets);
+    await _openChooser(
+      tester,
+      size: const Size(390, 844),
+      dark: true,
+      settle: false,
+    );
+    expect(hosts, isNotEmpty);
     await apiHostCheckpoint?.call('api-probes-pending-compact-dark', tester);
 
     ready.complete();
     await tester.pumpAndSettle();
-    expect(find.text(' Failed'), findsOneWidget);
-    expect(find.text(' 300ms'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('300 ms'), findsOneWidget);
     await apiHostCheckpoint?.call('api-probes-ready-compact-dark', tester);
     final requests = hosts.length;
 
@@ -315,7 +318,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(hosts.length, requests);
-    expect(find.text(' Failed'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
     expect(savedHosts, isEmpty);
     expect(tester.takeException(), isNull);
   });

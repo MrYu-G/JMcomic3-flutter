@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/network_probe_status.dart';
@@ -20,51 +22,58 @@ class NetworkHostDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      constraints: const BoxConstraints(maxWidth: 420),
       clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
+      child: SizedBox(
+        width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 16, 12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 16,
-                runSpacing: 8,
-                children: [
-                  Text(title, style: theme.textTheme.titleLarge),
-                  ?refreshAction,
-                ],
+              padding: const EdgeInsets.fromLTRB(18, 6, 8, 4),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ?refreshAction,
+                  ],
+                ),
               ),
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: children,
                 ),
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1, color: theme.colorScheme.outlineVariant),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               child: OverflowBar(
                 alignment: MainAxisAlignment.end,
-                spacing: 8,
-                overflowSpacing: 8,
+                spacing: 4,
+                overflowSpacing: 2,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text(context.l10n.tr('取消', en: 'Cancel')),
                   ),
-                  FilledButton.tonalIcon(
+                  TextButton.icon(
                     onPressed: onManualInput,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const Icon(Icons.edit_outlined, size: 16),
                     label: Text(context.l10n.tr('手动输入', en: 'Manual input')),
                   ),
                 ],
@@ -95,88 +104,49 @@ class NetworkHostOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Semantics(
-        selected: selected,
-        button: true,
-        child: Material(
-          color: selected
-              ? colors.secondaryContainer
-              : colors.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
-              color: selected ? colors.primary : colors.outlineVariant,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
+    final radius = BorderRadius.circular(10);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Ink(
+        decoration: selected
+            ? BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: radius,
+              )
+            : null,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      color: selected
-                          ? colors.primary
-                          : colors.onSurfaceVariant,
-                      size: 20,
+                  Expanded(
+                    child: Tooltip(
+                      message: host,
+                      excludeFromSemantics: true,
+                      child: Text(
+                        host,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: selected
+                              ? colors.onPrimaryContainer
+                              : colors.onSurface,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          host,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: selected ? FontWeight.w600 : null,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        ListenableBuilder(
-                          listenable: probe,
-                          builder: (context, _) => Wrap(
-                            spacing: 12,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (probe.result != null)
-                                DefaultTextStyle(
-                                  style: theme.textTheme.bodySmall!.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                  child: NetworkProbeStatus(
-                                    probe: probe.result!,
-                                  ),
-                                ),
-                              TextButton.icon(
-                                onPressed: probe.running ? null : probe.run,
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  minimumSize: const Size(0, 32),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                icon: const Icon(Icons.speed, size: 16),
-                                label: Text(
-                                  probe.result == null
-                                      ? context.l10n.tr('测速', en: 'Test')
-                                      : context.l10n.tr('重测', en: 'Retest'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 100),
+                    child: ValueListenableBuilder(
+                      valueListenable: probe,
+                      builder: (context, result, _) =>
+                          NetworkProbeStatus(probe: result),
                     ),
                   ),
                 ],
@@ -189,32 +159,55 @@ class NetworkHostOption extends StatelessWidget {
   }
 }
 
-class NetworkHostProbe extends ChangeNotifier {
-  NetworkHostProbe(this.request);
+typedef NetworkHostProbe = ValueNotifier<Future<int>?>;
 
-  final Future<int> Function() request;
-  Future<int>? result;
-  bool running = false;
-  bool _disposed = false;
+class NetworkHostProbes {
+  NetworkHostProbes(this._request);
 
-  Future<void> run() async {
-    if (running || _disposed) return;
-    running = true;
-    result = Future<int>.sync(request);
-    notifyListeners();
-    try {
-      await result;
-    } catch (_) {
-      // 失败由状态组件展示；保留结果直到用户主动重测。
-    } finally {
-      running = false;
-      if (!_disposed) notifyListeners();
+  final Future<int> Function(String) _request;
+  final _results = <String, NetworkHostProbe>{};
+  final _pending = Queue<(String, NetworkHostProbe)>();
+  int _active = 0;
+  bool _closed = false;
+
+  NetworkHostProbe operator [](String host) => _results[host.toLowerCase()]!;
+
+  void add(Iterable<String> hosts) {
+    for (final host in hosts) {
+      _results.putIfAbsent(host.toLowerCase(), () {
+        final probe = NetworkHostProbe(null);
+        if (!_closed) _pending.add((host, probe));
+        return probe;
+      });
+    }
+    _startPending();
+  }
+
+  void _startPending() {
+    // 两个分组共用同一线路的结果，每个弹窗最多同时测速三条。
+    while (_active < 3 && _pending.isNotEmpty) {
+      final (host, probe) = _pending.removeFirst();
+      _active++;
+      final result = Future<int>.sync(() => _request(host));
+      probe.value = result;
+      result.then<void>((_) => _finish(), onError: (Object _) => _finish());
     }
   }
 
-  @override
+  void _finish() {
+    _active--;
+    if (!_closed) _startPending();
+  }
+
+  void stop() {
+    _closed = true;
+    _pending.clear();
+  }
+
   void dispose() {
-    _disposed = true;
-    super.dispose();
+    stop();
+    for (final probe in _results.values) {
+      probe.dispose();
+    }
   }
 }

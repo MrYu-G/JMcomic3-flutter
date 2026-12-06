@@ -140,7 +140,7 @@ void main() {
   });
 
   testWidgets(
-    'CDN reloads current API provenance each time and shares explicit probes',
+    'CDN reloads current API provenance and shares automatic probes',
     (tester) async {
       imageHost = _backendHosts.first;
       final probed = <String>[];
@@ -154,14 +154,17 @@ void main() {
       expect(find.text('Current API'), findsOneWidget);
       expect(find.text('All routes'), findsOneWidget);
       expect(find.text(apiHost), findsOneWidget);
-      expect(probed, isEmpty);
+      expect(probed, unorderedEquals(_backendHosts));
       final current = find.byKey(Key('CDN:current-api:$imageHost'));
-      await tester.tap(
-        find.descendant(of: current, matching: find.text('Test')),
+      final allRoutes = find.byKey(Key('CDN:$imageHost'));
+      expect(
+        find.descendant(of: current, matching: find.text('120 ms')),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-      expect(probed, [imageHost]);
-      expect(find.text(' 120ms'), findsNWidgets(2));
+      expect(
+        find.descendant(of: allRoutes, matching: find.text('120 ms')),
+        findsOneWidget,
+      );
       expect(savedHosts, isEmpty);
       await cdnHostCheckpoint?.call('cdn-current-api-wide', tester);
       await tester.tap(find.text('Cancel'));
@@ -169,6 +172,7 @@ void main() {
 
       apiHost = 'new-api.example.invalid';
       imageHost = 'new-image.example.invalid';
+      probed.clear();
       await tester.tap(find.text('Open routing'));
       await tester.pumpAndSettle();
       expect(optionsCalls, 2);
@@ -186,7 +190,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(savedHosts, [imageHost]);
-      expect(probed, [_backendHosts.first]);
+      expect(probed, unorderedEquals([..._backendHosts, imageHost]));
       expect(tester.takeException(), isNull);
     },
   );
@@ -255,7 +259,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('CDN long routes remain readable with large Chinese text', (
+  testWidgets('CDN long routes ellipsize with large Chinese text', (
     tester,
   ) async {
     imageHost =
@@ -270,7 +274,11 @@ void main() {
     );
     expect(find.text('当前 API'), findsOneWidget);
     expect(find.text('全部分流'), findsOneWidget);
-    expect(tester.widget<Text>(find.text(imageHost).first).maxLines, isNull);
+    for (final host in [imageHost, apiHost]) {
+      final text = tester.widget<Text>(find.text(host).first);
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+    }
     expect(find.text('手动输入').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await cdnHostCheckpoint?.call('cdn-long-compact-zh-large-text', tester);
@@ -406,22 +414,19 @@ void main() {
       if (index == 0) throw StateError('Synthetic probe failure');
       return index == 1 ? 300 : 120;
     };
-    await _openChooser(tester, size: const Size(390, 844), dark: true);
-    expect(hosts, isEmpty);
-    for (final host in _backendHosts.take(2)) {
-      final row = find.byKey(Key('CDN:$host'));
-      await tester.ensureVisible(row);
-      await tester.tap(find.descendant(of: row, matching: find.text('Test')));
-      await tester.pump();
-    }
-    expect(hosts, _backendHosts.take(2).toList());
-    expect(find.text(' Testing'), findsWidgets);
+    await _openChooser(
+      tester,
+      size: const Size(390, 844),
+      dark: true,
+      settle: false,
+    );
+    expect(hosts, isNotEmpty);
     await cdnHostCheckpoint?.call('cdn-probes-pending-compact-dark', tester);
 
     ready.complete();
     await tester.pumpAndSettle();
-    expect(find.text(' Failed'), findsOneWidget);
-    expect(find.text(' 300ms'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('300 ms'), findsOneWidget);
     await cdnHostCheckpoint?.call('cdn-probes-ready-compact-dark', tester);
     final requests = hosts.length;
 
@@ -438,7 +443,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(hosts.length, requests);
-    expect(find.text(' Failed'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
     expect(savedHosts, isEmpty);
     expect(tester.takeException(), isNull);
   });

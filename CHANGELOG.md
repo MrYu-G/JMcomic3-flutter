@@ -1,5 +1,10 @@
 # 更新记录
 
+## v1.8.15+144 — 2026-12-06
+
+- 压缩 API 与图片分流弹窗，打开即测速。延迟与地址同行，长地址单行省略，选中线路用底色高亮。
+- Make the API and image routing dialogs more compact. Routes test on open, long addresses stay on one line, and the selected route uses a highlight color.
+
 ## v1.8.14+143 — 2026-12-06
 
 - 更新部分后端接口，清理旧实现。
