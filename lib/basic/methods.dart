@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'image_cache_stats.dart';
+import 'cdn_host_options.dart';
 import 'bridge/method_channel_transport.dart';
 import 'bridge/response_cache.dart';
 
@@ -345,6 +346,14 @@ class Methods {
 
   Future<String> loadCdnHost() {
     return _invoke("load_cdn_host", "");
+  }
+
+  Future<CdnHostOptions> loadCdnHostOptions() async {
+    return decodeEntityResponse(
+      await _invoke("load_cdn_host_options", ""),
+      "load_cdn_host_options",
+      CdnHostOptions.fromJson,
+    );
   }
 
   Future saveApiHost(String choose) async {

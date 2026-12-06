@@ -653,19 +653,6 @@ void main() {
     expect(() => list[0]['id'] = 9, throwsUnsupportedError);
   });
 
-  test('method response decoder can skip item immutability for hot paths', () {
-    final list = decodeMapListResponse(
-      '[{"id":"1","name":"a"}]',
-      'all_downloads',
-      immutableItems: false,
-    );
-
-    // 下载列表/图片列表会立即转实体；这条路径允许跳过每项只读包装以减少解码分配。
-    list[0]['id'] = 2;
-    expect(list[0]['id'], 2);
-    expect(() => list.add({'id': 3}), throwsUnsupportedError);
-  });
-
   test('method response decoder maps entities in one pass', () {
     final histories = decodeEntityListResponse(
       '[{"search_query":"alpha","last_search_time":"1"},{"search_query":"beta","last_search_time":2}]',
@@ -783,7 +770,7 @@ void main() {
     );
   });
 
-  test('method response decoder normalizes map payload with dynamic keys', () {
+  test('method response decoder preserves JSON object keys and nulls', () {
     final map = decodeMapResponse(
       '{"1":"one","name":"alpha","nullable":null}',
       'app_config',

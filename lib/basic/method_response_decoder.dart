@@ -14,7 +14,13 @@ const List<String> _listPayloadKeys = <String>[
   'Server',
 ];
 
-final Object _missingListPayload = Object();
+const List<String> _platformListPayloadKeys = <String>[
+  'modes',
+  'mode_list',
+  'modeList',
+  'items',
+  'data',
+];
 
 /// Native responses keep both envelope fields as strings, including errors.
 /// Decode only the envelope here; method-specific nesting stays below.
@@ -66,19 +72,6 @@ String _stripJsonBom(String input) {
   return input;
 }
 
-Map<String, dynamic> _normalizeMapEntries(Map<dynamic, dynamic> source) {
-  if (source is Map<String, dynamic>) {
-    return source;
-  }
-  final result = <String, dynamic>{};
-  source.forEach((key, value) {
-    // MethodChannel/JSON 混用场景里 key 可能是 int/null；统一字符串化，
-    // 保持与历史 "$key" 映射兼容，避免旧缓存字段被直接丢弃。
-    result['$key'] = value;
-  });
-  return result;
-}
-
 bool _looksLikeJsonValue(String input) {
   if (input.isEmpty) {
     return false;
@@ -97,96 +90,101 @@ bool _looksLikeJsonValue(String input) {
   return false;
 }
 
-dynamic _decodeBridgePayload(String rsp) {
-  dynamic decoded = jsonDecode(_stripJsonBom(rsp));
-  for (
-    var depth = 0;
-    decoded is String && depth < _maxBridgePayloadStringUnwrapDepth;
-    depth++
-  ) {
+Object? _decodeJson(String input, String method) {
+  try {
+    return jsonDecode(_stripJsonBom(input));
+  } on FormatException catch (error) {
+    // 保留方法名以便定位错误，避免将响应数据复制到诊断信息中。
+    throw FormatException('Invalid $method response JSON: ${error.message}');
+  }
+}
+
+Object? _decodeBridgePayload(String rsp, String method) {
+  final decoded = _decodeJson(rsp, method);
+  return decoded is String
+      ? _decodePayloadString(
+          decoded,
+          method,
+          maxDepth: _maxBridgePayloadStringUnwrapDepth,
+        )
+      : decoded;
+}
+
+/// 历史响应可能额外嵌套两层 JSON 字符串编码。
+/// IPv6 地址和 Android 模式文本也可能以 '[' 或 '{' 开头，因此可选解码失败时
+/// 保留原始标量，交由后续结构检查判断。
+Object? _decodePayloadString(
+  String payload,
+  String method, {
+  int maxDepth = _maxBridgePayloadStringUnwrapDepth + 1,
+}) {
+  Object? decoded = payload;
+  for (var depth = 0; decoded is String; depth++) {
     final nested = _stripJsonBom(decoded.trim());
     if (!_looksLikeJsonValue(nested)) {
       return decoded;
     }
+    final Object? next;
     try {
-      // Rust/MethodChannel 历史上出现过 response_data 被重复 JSON 编码的载荷。
-      // 只在内容本身像 JSON 值时按深度上限拆包，普通字符串仍按协议结构校验并报错。
-      decoded = jsonDecode(nested);
+      next = jsonDecode(nested);
     } on FormatException {
       return decoded;
     }
+    if (depth == maxDepth) {
+      // 判断剩余文本的类型，不再接受额外嵌套的结构层。
+      if (next is Map || next is List || next is String) {
+        throw FormatException(
+          'Unexpected $method response: JSON nesting limit',
+        );
+      }
+      return decoded;
+    }
+    decoded = next;
   }
   return decoded;
 }
 
-dynamic _decodeNestedPayloadString(String payload) {
-  final nested = payload.trim();
-  if (_looksLikeJsonValue(nested)) {
-    try {
-      return _decodeBridgePayload(nested);
-    } on FormatException {
-      // 像 JSON 但损坏的字符串仍交给外层按原始标量处理，方便调用方决定是否允许单值。
-    }
-  }
-  return payload;
-}
-
-dynamic _extractListPayloadFromMap(
-  Map<dynamic, dynamic> source, {
-  int depth = 0,
-}) {
-  for (final key in _listPayloadKeys) {
-    var payload = source[key];
-    if (payload == null && !source.containsKey(key)) {
-      continue;
-    }
-    if (payload is String) {
-      payload = _decodeNestedPayloadString(payload);
-    }
-    if (payload is Map && depth < _maxListPayloadMapUnwrapDepth) {
-      final nested = _extractListPayloadFromMap(payload, depth: depth + 1);
-      if (!identical(nested, _missingListPayload)) {
-        return nested;
+Object? _unwrapListPayload(Object? decoded, String method, List<String> keys) {
+  for (
+    var depth = 0;
+    decoded is Map && depth <= _maxListPayloadMapUnwrapDepth;
+    depth++
+  ) {
+    String? selectedKey;
+    for (final key in keys) {
+      if (decoded.containsKey(key)) {
+        selectedKey = key;
+        break;
       }
     }
-    return payload;
-  }
-  return _missingListPayload;
-}
-
-dynamic _unwrapListPayload(dynamic decoded) {
-  if (decoded is Map) {
-    // 后端、MethodChannel 或手工迁移脚本可能给列表加 data/items/hosts 等对象壳。
-    // 递归只拆约定字段且有层数上限，未知对象仍会在调用点按结构异常暴露。
-    final payload = _extractListPayloadFromMap(decoded);
-    if (!identical(payload, _missingListPayload)) {
-      return payload;
+    if (selectedKey == null) {
+      return decoded;
+    }
+    // 按字段是否存在确定优先级：显式 null 表示空值，不再尝试其他字段或对象中的全部值。
+    decoded = decoded[selectedKey];
+    if (decoded is String) {
+      decoded = _decodePayloadString(decoded, method);
     }
   }
   return decoded;
 }
 
-List<T> _decodeMappedMapListResponse<T>(
+/// 一次遍历完成 JSON 对象行的校验与转换，返回只读列表。
+List<T> decodeEntityListResponse<T>(
   String rsp,
-  String method, {
-  required T Function(Map<String, dynamic>) mapper,
-  bool immutableItems = true,
-}) {
+  String method,
+  T Function(Map<String, dynamic>) mapper,
+) {
   final list = decodeListResponse(rsp, method);
   final result = <T>[];
   for (var index = 0; index < list.length; index++) {
     final item = list[index];
-    if (item is! Map) {
+    if (item is! Map<String, dynamic>) {
       throw FormatException(
         "Unexpected $method response[$index] shape: ${item.runtimeType}",
       );
     }
-    final normalized = _normalizeMapEntries(item);
-    if (immutableItems) {
-      result.add(mapper(Map<String, dynamic>.unmodifiable(normalized)));
-      continue;
-    }
-    result.add(mapper(normalized));
+    result.add(mapper(item));
   }
   // 只读视图可维持“不允许外部增删改列表结构”的语义，同时避免再拷贝一份结果列表。
   return UnmodifiableListView<T>(result);
@@ -195,7 +193,11 @@ List<T> _decodeMappedMapListResponse<T>(
 /// 下载/历史等接口跨版本可能返回 `null` 表示空列表。
 /// 这里只兜底可恢复的空值，结构异常继续抛出，避免协议变更被静默吞掉。
 List<dynamic> decodeListResponse(String rsp, String method) {
-  var decoded = _unwrapListPayload(_decodeBridgePayload(rsp));
+  final decoded = _unwrapListPayload(
+    _decodeBridgePayload(rsp, method),
+    method,
+    _listPayloadKeys,
+  );
   if (decoded == null) {
     return const <dynamic>[];
   }
@@ -203,34 +205,24 @@ List<dynamic> decodeListResponse(String rsp, String method) {
     // jsonDecode 常见直接产出 List；复用原列表可避免下载列表等热路径的整表拷贝。
     return decoded;
   }
-  if (decoded is Iterable) {
-    return List<dynamic>.from(decoded);
-  }
   throw FormatException(
     "Unexpected $method response shape: ${decoded.runtimeType}",
   );
 }
 
 /// 读取对象接口时，按需允许 `null` 退化为空对象。
-/// 该函数会把动态 key 统一转成字符串，兼容旧导入数据里的非字符串键。
+/// JSON 对象键已经是实体解析器所需的字符串类型。
 Map<String, dynamic> decodeMapResponse(
   String rsp,
   String method, {
   bool nullAsEmpty = false,
 }) {
-  final decoded = _decodeBridgePayload(rsp);
-  if (decoded == null) {
-    if (nullAsEmpty) {
-      return <String, dynamic>{};
-    }
-    throw FormatException("Unexpected $method response shape: null");
+  final decoded = decodeNullableMapResponse(rsp, method);
+  if (decoded != null) {
+    return decoded;
   }
-  if (decoded is Map) {
-    return _normalizeMapEntries(decoded);
-  }
-  throw FormatException(
-    "Unexpected $method response shape: ${decoded.runtimeType}",
-  );
+  if (nullAsEmpty) return <String, dynamic>{};
+  throw FormatException("Unexpected $method response shape: null");
 }
 
 /// 单对象接口常见“对象响应 + 直接转实体”模式。
@@ -238,26 +230,17 @@ Map<String, dynamic> decodeMapResponse(
 T decodeEntityResponse<T>(
   String rsp,
   String method,
-  T Function(Map<String, dynamic>) mapper, {
-  bool immutableItem = false,
-  bool nullAsEmpty = false,
-}) {
-  final map = decodeMapResponse(rsp, method, nullAsEmpty: nullAsEmpty);
-  if (immutableItem) {
-    return mapper(Map<String, dynamic>.unmodifiable(map));
-  }
-  return mapper(map);
-}
+  T Function(Map<String, dynamic>) mapper,
+) => mapper(decodeMapResponse(rsp, method));
 
-/// MethodChannel/JSON 解码后常见 Map<dynamic, dynamic>，这里统一转成实体层需要的键类型。
 /// `null` 仅表示后端明确返回空对象，例如 `download_by_id` 未命中。
 Map<String, dynamic>? decodeNullableMapResponse(String rsp, String method) {
-  final decoded = _decodeBridgePayload(rsp);
+  final decoded = _decodeBridgePayload(rsp, method);
   if (decoded == null) {
     return null;
   }
-  if (decoded is Map) {
-    return _normalizeMapEntries(decoded);
+  if (decoded is Map<String, dynamic>) {
+    return decoded;
   }
   throw FormatException(
     "Unexpected $method response shape: ${decoded.runtimeType}",
@@ -266,32 +249,11 @@ Map<String, dynamic>? decodeNullableMapResponse(String rsp, String method) {
 
 /// 列表接口里每一项都应该是对象；这里额外校验元素类型并给出索引，便于快速定位脏数据来源。
 /// 返回的每一项都包装成只读 Map，避免调用方误改桥接响应并污染后续实体解析逻辑。
-List<Map<String, dynamic>> decodeMapListResponse(
-  String rsp,
-  String method, {
-  bool immutableItems = true,
-}) {
-  return _decodeMappedMapListResponse(
+List<Map<String, dynamic>> decodeMapListResponse(String rsp, String method) {
+  return decodeEntityListResponse(
     rsp,
     method,
-    immutableItems: immutableItems,
-    mapper: (item) => item,
-  );
-}
-
-/// 列表接口常见“解码后立刻转实体”模式，这里一次遍历完成解码+映射，
-/// 避免先构建 `List<Map<...>>` 再 map 的二次遍历和临时对象开销。
-List<T> decodeEntityListResponse<T>(
-  String rsp,
-  String method,
-  T Function(Map<String, dynamic>) mapper, {
-  bool immutableItems = false,
-}) {
-  return _decodeMappedMapListResponse(
-    rsp,
-    method,
-    mapper: mapper,
-    immutableItems: immutableItems,
+    Map<String, dynamic>.unmodifiable,
   );
 }
 
@@ -300,15 +262,11 @@ List<T> decodeEntityListResponse<T>(
 T? decodeNullableEntityResponse<T>(
   String rsp,
   String method,
-  T Function(Map<String, dynamic>) mapper, {
-  bool immutableItem = false,
-}) {
+  T Function(Map<String, dynamic>) mapper,
+) {
   final map = decodeNullableMapResponse(rsp, method);
   if (map == null) {
     return null;
-  }
-  if (immutableItem) {
-    return mapper(Map<String, dynamic>.unmodifiable(map));
   }
   return mapper(map);
 }
@@ -320,85 +278,60 @@ List<String> decodeStringListResponse(
   String method, {
   bool dedupe = false,
 }) {
-  return decodeStringListValue(
-    _unwrapListPayload(_decodeBridgePayload(rsp)),
+  return _normalizeStringList(
+    _unwrapListPayload(
+      _decodeBridgePayload(rsp, method),
+      method,
+      _listPayloadKeys,
+    ),
     method,
     dedupe: dedupe,
-    allowUnknownMapValues: false,
   );
 }
 
-/// 统一归一化来自 MethodChannel 或 JSON 响应的字符串列表。
-/// 平台通道和后端桥接共享同一套空值、对象壳、嵌套 JSON、去空白和去重规则，
-/// 调用方只负责声明方法名，不再重复实现动态类型校验。
+/// 解码原生显示模式列表，兼容既有的包装字段别名。
+/// 后端域名列表使用各自的字段别名，并共用相同的归一化过程。
 List<String> decodeStringListValue(
-  dynamic raw,
+  Object? raw,
   String method, {
   bool dedupe = false,
-  bool allowUnknownMapValues = true,
-  Iterable<String> objectKeys = const <String>[
-    'modes',
-    'mode_list',
-    'modeList',
-    'items',
-    'data',
-  ],
 }) {
-  dynamic decoded = raw;
-  if (decoded is String) {
-    final trimmed = decoded.trim();
-    if (trimmed.isEmpty) {
-      decoded = const <dynamic>[];
-    } else {
-      try {
-        decoded = jsonDecode(trimmed);
-      } on FormatException {
-        decoded = <dynamic>[decoded];
-      }
-    }
+  final decoded = raw is String ? _decodePayloadString(raw, method) : raw;
+  return _normalizeStringList(
+    _unwrapListPayload(decoded, method, _platformListPayloadKeys),
+    method,
+    dedupe: dedupe,
+  );
+}
+
+List<String> _normalizeStringList(
+  Object? decoded,
+  String method, {
+  required bool dedupe,
+}) {
+  if (decoded == null) return const <String>[];
+  if (decoded is! List &&
+      decoded is! String &&
+      decoded is! num &&
+      decoded is! bool) {
+    throw FormatException(
+      'Unexpected $method response shape: ${decoded.runtimeType}',
+    );
   }
-  if (decoded is Map) {
-    dynamic payload;
-    for (final key in objectKeys) {
-      if (decoded.containsKey(key)) {
-        payload = decoded[key];
-        break;
-      }
-    }
-    if (payload is String) {
-      final trimmed = payload.trim();
-      if (trimmed.isEmpty) {
-        payload = const <dynamic>[];
-      } else {
-        try {
-          payload = jsonDecode(trimmed);
-        } on FormatException {
-          payload = <dynamic>[payload];
-        }
-      }
-    }
-    if (payload == null && !allowUnknownMapValues) {
-      throw FormatException(
-        "Unexpected $method response shape: ${decoded.runtimeType}",
-      );
-    }
-    decoded = payload ?? decoded.values;
-  }
-  final Iterable<dynamic> values;
-  if (decoded == null) {
-    values = const <dynamic>[];
-  } else if (decoded is Iterable && decoded is! String) {
-    values = decoded;
-  } else {
-    values = <dynamic>[decoded];
-  }
+  final values = decoded is List ? decoded : <Object?>[decoded];
   final result = <String>[];
   final seen = dedupe ? <String>{} : null;
-  for (final item in values) {
+  for (var index = 0; index < values.length; index++) {
+    final item = values[index];
     if (item == null) {
       continue;
     }
-    final normalized = (item is String ? item : "$item").trim();
+    if (item is! String && item is! num && item is! bool) {
+      throw FormatException(
+        'Unexpected $method response[$index] shape: ${item.runtimeType}',
+      );
+    }
+    final normalized = '$item'.trim();
     if (normalized.isEmpty) {
       continue;
     }

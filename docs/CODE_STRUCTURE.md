@@ -20,6 +20,8 @@ checks reject backend-source paths and common credential files/token patterns.
 | `lib/screens/components/login_form.dart` | Shared credential fields, validation, request state and input lifecycle |
 | `lib/screens/components/login_agreement.dart` | Localized Terms of Use, login hint and one shared sheet for login and settings |
 | `lib/screens/components/network_probe_status.dart` | Shared pending, latency and failure presentation for API/CDN probes; configuration rows own requests |
+| `lib/screens/components/network_host_dialog.dart` | Shared routing dialog layout, selected rows and user-triggered speed tests |
+| `lib/basic/cdn_host_options.dart` | Image routing options consumed by the settings UI |
 | `lib/screens/components/chapter_flow.dart`, `comic_detail_chapters.dart` | Cached title measurements, filled wrapping rows and shared online/offline chapter buttons |
 | `lib/screens/reader/` | Reader viewers, controls, visible-position calculation and information bar |
 | `lib/basic/methods.dart` | Named backend calls, method-specific parameters and typed entities |
@@ -45,6 +47,17 @@ the default presentation remains available to other callers. No editor keeps a
 global controller. Entity integer conversion is shared inside `entities.dart`;
 its historic numeric truncation is deliberately separate from strict bridge and
 configuration decoding.
+
+Response decoders validate the required JSON shape once and share bounded
+unwrapping for historical string encodings and known list wrappers. The first
+present wrapper wins, including an explicit `null` list; unrelated object values
+are not display modes or hosts. String lists retain scalar text and numeric
+values, but reject nested objects/arrays with the method and item index. Scalar
+IPv6 hosts and native Android mode labels can resemble JSON, so optional nested
+decoding preserves their text. JSON object keys already have string types;
+do not add dynamic-key conversion or non-JSON collection fallbacks to this path.
+Entity mapping returns read-only lists without copying each intermediate map;
+map-list callers explicitly receive read-only maps.
 
 The reader uses `jmPageImage`, `ReaderImageQueue` and `ReaderImageSession`.
 The unused app batch adapter and its whole-request fallback were removed. Keep
@@ -121,6 +134,12 @@ Backend `rust/README.md` documents the router and private domain modules. Defaul
 native builds omit the optional FRB runtime; migration/Cargokit consumers select
 the `frb` Cargo feature explicitly. Do not remove compatibility parsing or
 stored-data formats solely because their callers are less common.
+
+Network settings use the shared routing dialog components and backend-provided
+addresses. Image routes are grouped by current API and all routes, with saved
+custom addresses retained. Speed tests run only on explicit user action.
+Keep backend implementation details in the backend repository and local task
+records; public update notes describe user-visible changes only.
 
 Catalog response conversion belongs in the backend catalog module; favorites
 owns its response envelope and reuses the common comic summary conversion.

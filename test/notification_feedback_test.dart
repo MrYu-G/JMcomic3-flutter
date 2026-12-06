@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/network_api_host.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/components/network_host_dialog.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 
 Future<void> Function(String name, WidgetTester tester)? notificationCheckpoint;
@@ -123,7 +124,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Routing list updated'), findsOneWidget);
       expect(find.text('fresh.example.invalid'), findsOneWidget);
-      expect(find.byType(SimpleDialog), findsOneWidget);
+      expect(find.byType(NetworkHostDialog), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(
         find.ancestor(of: find.byKey(_bubble), matching: find.byType(Scaffold)),
@@ -144,7 +145,7 @@ void main() {
       );
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byType(SimpleDialog), findsNothing);
+      expect(find.byType(NetworkHostDialog), findsNothing);
       await tester.pump(const Duration(seconds: 2));
       expect(find.byKey(_bubble), findsNothing);
       expect(tester.takeException(), isNull);
@@ -160,7 +161,7 @@ void main() {
       await tester.tap(find.text('Refresh list'));
       await tester.pumpAndSettle();
       expect(find.text('Refresh failed'), findsOneWidget);
-      expect(find.byType(SimpleDialog), findsOneWidget);
+      expect(find.byType(NetworkHostDialog), findsOneWidget);
       await notificationCheckpoint?.call('api-refresh-failure-dark', tester);
       fixture.fail = false;
       await tester.tap(find.text('Refresh list'));
