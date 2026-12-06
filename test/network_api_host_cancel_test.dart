@@ -8,9 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/network_api_host.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
+import 'package:jmcomic3/screens/components/network_host_dialog.dart';
 
 const _channel = MethodChannel('methods');
 const _initialHost = 'api.example.invalid';
+const _backendHosts = [
+  'api-one.example.invalid',
+  'api-two.example.invalid',
+  'api-three.example.invalid',
+  _initialHost,
+];
 
 Future<void> Function(String name, WidgetTester tester)? apiHostCheckpoint;
 
@@ -18,6 +25,9 @@ Future<void> _openChooser(
   WidgetTester tester, {
   Size size = const Size(1000, 1200),
   bool dark = false,
+  Locale locale = const Locale('en'),
+  double textScale = 1,
+  bool settle = true,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -27,7 +37,12 @@ Future<void> _openChooser(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: dark ? app_theme.darkTheme : app_theme.lightTheme,
-        locale: const Locale('en'),
+        locale: locale,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -47,7 +62,12 @@ Future<void> _openChooser(
     ),
   );
   await tester.tap(find.text('Open routing'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 }
 
 Future<void> _openManualEditor(
@@ -66,10 +86,14 @@ Future<void> _openManualEditor(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<String> savedHosts;
+  late bool failHostList;
+  late List<String> backendHosts;
   late Future<int> Function(String host) probe;
 
   setUp(() async {
     savedHosts = [];
+    failHostList = false;
+    backendHosts = [..._backendHosts];
     probe = (_) async => 120;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, (call) async {
@@ -79,7 +103,8 @@ void main() {
             case 'load_api_host':
               response = _initialHost;
             case 'load_api_host_list':
-              response = '[]';
+              if (failHostList) throw StateError('Synthetic host list failure');
+              response = jsonEncode(backendHosts);
             case 'ping_server':
               response = '${await probe(request['params'] as String)}';
             case 'save_api_host':
@@ -96,6 +121,65 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
+  });
+
+  testWidgets('API probes only the requested route and selects it once', (
+    tester,
+  ) async {
+    final probed = <String>[];
+    probe = (host) async {
+      probed.add(host);
+      return 120;
+    };
+    await _openChooser(tester);
+    expect(probed, isEmpty);
+    final row = find.byKey(Key('API:${_backendHosts.first}'));
+    await tester.tap(find.descendant(of: row, matching: find.text('Test')));
+    await tester.pumpAndSettle();
+    expect(probed, [_backendHosts.first]);
+    expect(savedHosts, isEmpty);
+    await tester.tap(find.text(_backendHosts.first));
+    await tester.pumpAndSettle();
+    expect(savedHosts, [_backendHosts.first]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'API long routes wrap with large Chinese text and fixed actions',
+    (tester) async {
+      const longHost =
+          'api-with-a-long-region-name-and-mirror-label.example.invalid';
+      backendHosts = [longHost, ..._backendHosts];
+      await initApiHost();
+      await _openChooser(
+        tester,
+        size: const Size(320, 700),
+        locale: const Locale('zh'),
+        textScale: 1.6,
+      );
+      final hostText = tester.widget<Text>(find.text(longHost));
+      expect(hostText.maxLines, isNull);
+      expect(find.text('刷新列表').hitTestable(), findsOneWidget);
+      expect(find.text('手动输入').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await apiHostCheckpoint?.call('api-long-compact-zh-large-text', tester);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(savedHosts, isEmpty);
+    },
+  );
+
+  testWidgets('API list failure retains the selected backend host', (
+    tester,
+  ) async {
+    failHostList = true;
+    await initApiHost();
+    await _openChooser(tester);
+    expect(currentApiHostName, _initialHost);
+    expect(find.byType(ApiOptionRow), findsOneWidget);
+    expect(find.byKey(const Key('API:$_initialHost')), findsOneWidget);
+    expect(savedHosts, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   for (final dismissal in ['Cancel', 'Back', 'barrier']) {
@@ -121,7 +205,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.byType(SimpleDialog), findsOneWidget);
+      expect(find.byType(NetworkHostDialog), findsOneWidget);
       expect(currentApiHostName, _initialHost);
       expect(savedHosts, isEmpty);
 
@@ -144,7 +228,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.byType(SimpleDialog), findsNothing);
+    expect(find.byType(NetworkHostDialog), findsNothing);
     expect(currentApiHostName, 'confirmed.example.invalid');
     expect(savedHosts, ['confirmed.example.invalid']);
   });
@@ -171,7 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(SimpleDialog).last,
+        of: find.byType(NetworkHostDialog).last,
         matching: find.text('Cancel'),
       ),
     );
@@ -200,6 +284,14 @@ void main() {
       return index == 1 ? 300 : 120;
     };
     await _openChooser(tester, size: const Size(390, 844), dark: true);
+    expect(hosts, isEmpty);
+    for (final host in _backendHosts.take(2)) {
+      final row = find.byKey(Key('API:$host'));
+      await tester.ensureVisible(row);
+      await tester.tap(find.descendant(of: row, matching: find.text('Test')));
+      await tester.pump();
+    }
+    expect(hosts, _backendHosts.take(2).toList());
     expect(find.text(' Testing'), findsWidgets);
     await apiHostCheckpoint?.call('api-probes-pending-compact-dark', tester);
 
@@ -207,7 +299,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(' Failed'), findsOneWidget);
     expect(find.text(' 300ms'), findsOneWidget);
-    expect(find.text(' 120ms'), findsWidgets);
     await apiHostCheckpoint?.call('api-probes-ready-compact-dark', tester);
     final requests = hosts.length;
 

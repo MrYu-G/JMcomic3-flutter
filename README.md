@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The current app version is **v1.8.11+140**.
+and local release tools. The current app version is **v1.8.14+143**.
 
 ## Download and Install
 
@@ -40,20 +40,17 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Published Version 1.8.11
+### Published Version 1.8.14
 
-This version corrects publication dates and simplifies settings and maintenance.
+This version improves network settings and updates some backend interfaces.
 
-- Publication dates use the API's `adddate`; multi-chapter comics use the first
-  chapter's publication date. The calendar day stays unchanged across time zones.
-- `update_at` keeps the API's whole-comic update meaning. It remains separate
-  from publication and is not replaced with the latest chapter's timestamp.
-- Details reuse dates already loaded by lists and fetch missing publication
-  dates asynchronously, without delaying chapters or reading controls. HTML
-  page fetching is removed.
-- Network routing dialogs keep independent input state and share probe status
-  presentation. Maintenance removes unused image-batch fallback code and
-  consolidates response conversion and Android native compilation.
+- Redesign the API and image routing dialogs with clearer selection and layout.
+- Separate current-API and all-route groups, display complete addresses, and
+  keep custom addresses and on-demand speed tests easy to use.
+- Update some backend interfaces, remove obsolete code, and improve data
+  compatibility and error feedback.
+- Adopt MIT as the project default license while preserving third-party notices,
+  and improve contribution and security documentation.
 
 Related behavior checks and Windows native UI checks used synthetic fixtures.
 Android device runtime acceptance was not performed. Release package checks and
