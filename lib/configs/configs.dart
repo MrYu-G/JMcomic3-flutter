@@ -55,37 +55,42 @@ Future initConfigs(BuildContext context) async {
   await initVersion();
   await initApiHost();
   await initCdnHost();
-  await initPagerControllerMode();
-  await initPagerViewMode();
-  await initReaderType();
-  await initTwoPageDirection();
-  await initReaderDirection();
-  await initReaderPreload();
-  await initReaderControllerType();
-  await initReaderSliderPosition();
-  await initQuietReadingMode();
-  await initPagerColumnCount();
-  await initPagerCoverRate();
-  await initAutoClean();
+  // These independent local preferences have no ordering or platform effects.
+  await Future.wait([
+    initPagerControllerMode(),
+    initPagerViewMode(),
+    initReaderType(),
+    initTwoPageDirection(),
+    initReaderDirection(),
+    initReaderPreload(),
+    initReaderControllerType(),
+    initReaderSliderPosition(),
+    initQuietReadingMode(),
+    initPagerColumnCount(),
+    initPagerCoverRate(),
+    initAutoClean(),
+  ]);
   // Run periodic cache cleanup in background to avoid slowing startup.
   unawaited(runAutoCleanIfNeeded());
   await initTheme();
   await initAppLocale();
   await reloadIsPro();
-  await initDisableRecommendContent();
-  await initRecommendLinks();
-  await initExportPath();
-  await initDownloadThreadCount();
-  await initProxy();
-  await initUsingRightClickPop();
-  await initWebDavSyncSwitch();
-  await initWebDavUrl();
-  await initWebDavUserName();
-  await initWebDavPassword();
-  await initVolumeKeyControl();
-  await initNoAnimation();
-  await initDownloadAndExportTo();
-  await initExportRename();
+  await Future.wait([
+    initDisableRecommendContent(),
+    initRecommendLinks(),
+    initExportPath(),
+    initDownloadThreadCount(),
+    initProxy(),
+    initUsingRightClickPop(),
+    initWebDavSyncSwitch(),
+    initWebDavUrl(),
+    initWebDavUserName(),
+    initWebDavPassword(),
+    initVolumeKeyControl(),
+    initNoAnimation(),
+    initDownloadAndExportTo(),
+    initExportRename(),
+  ]);
   await initLogin(context);
   await initDisplayJmcode();
   await initSearchTitleWords();

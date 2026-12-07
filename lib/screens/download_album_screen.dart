@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/basic/reader_pages.dart';
@@ -13,6 +11,7 @@ import 'comic_reader_screen.dart';
 import 'comic_search_screen.dart';
 import 'components/right_click_pop.dart';
 import 'components/comic_detail_chapters.dart';
+import 'components/download_polling.dart';
 
 class DownloadAlbumScreen extends StatefulWidget {
   final DownloadAlbum album;
@@ -23,14 +22,13 @@ class DownloadAlbumScreen extends StatefulWidget {
   State<StatefulWidget> createState() => _DownloadAlbumScreenState();
 }
 
-class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
-  static const _autoRefreshInterval = Duration(seconds: 2);
-
+class _DownloadAlbumScreenState
+    extends DownloadPollingState<DownloadAlbumScreen> {
   late DownloadAlbum _album;
   late Future<DownloadCreate?> _future;
   late Future<ViewLog?> _viewFuture;
-  Timer? _autoRefreshTimer;
   bool _loadingAlbum = false;
+  bool _refreshAfterPending = false;
   bool _taskRemoved = false;
 
   @override
@@ -42,21 +40,16 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
     _syncAutoRefresh();
   }
 
-  @override
-  void dispose() {
-    _autoRefreshTimer?.cancel();
-    super.dispose();
-  }
-
   Future<void> _refreshAlbum() async {
     if (_loadingAlbum) {
-      _syncAutoRefresh();
+      _refreshAfterPending = true;
       return;
     }
+    stopDownloadPolling();
     _loadingAlbum = true;
     try {
       final album = await methods.downloadAlbumById(_album.id);
-      if (!mounted) {
+      if (!downloadScreenVisible || _refreshAfterPending) {
         return;
       }
       if (album == null) {
@@ -71,22 +64,25 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
       // 下载状态刷新失败不打断详情页阅读入口
     } finally {
       _loadingAlbum = false;
+      final refreshAgain = _refreshAfterPending;
+      _refreshAfterPending = false;
       if (mounted && !_taskRemoved) {
-        _syncAutoRefresh();
+        if (refreshAgain && downloadScreenVisible) {
+          // Ignore an older missing-task result until this fresh read completes.
+          _refreshAlbum();
+        } else {
+          _syncAutoRefresh();
+        }
       }
     }
   }
 
   void _syncAutoRefresh() {
-    _autoRefreshTimer?.cancel();
-    _autoRefreshTimer = null;
-    if (_taskRemoved || !_album.shouldAutoRefreshStatus) {
-      return;
-    }
-    _autoRefreshTimer = Timer(_autoRefreshInterval, () {
-      _refreshAlbum();
-    });
+    scheduleDownloadPolling(!_taskRemoved && _album.shouldAutoRefreshStatus);
   }
+
+  @override
+  void refreshDownloadStatus() => _refreshAlbum();
 
   void _reloadViewLog() {
     if (!mounted) {

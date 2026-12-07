@@ -1210,11 +1210,34 @@ class SearchHistory {
   }
 }
 
+enum DownloadFailureKind { chapter, image, storage }
+
+class DownloadFailure {
+  const DownloadFailure(this.kind, this.chapterId);
+
+  final DownloadFailureKind kind;
+  final int chapterId;
+
+  static DownloadFailure? fromJson(dynamic json) {
+    if (json is! Map) return null;
+    final kind = switch (json['kind']) {
+      'chapter' => DownloadFailureKind.chapter,
+      'image' => DownloadFailureKind.image,
+      'storage' => DownloadFailureKind.storage,
+      _ => null,
+    };
+    return kind == null
+        ? null
+        : DownloadFailure(kind, _toInt(json['chapter_id']));
+  }
+}
+
 class DownloadCreate {
-  DownloadCreate({required this.album, required this.chapters});
+  DownloadCreate({required this.album, required this.chapters, this.lastError});
 
   late final DownloadCreateAlbum album;
   late final List<DownloadCreateChapter> chapters;
+  late final DownloadFailure? lastError;
   late final Map<int, DownloadCreateChapter> _chapterByIdMap =
       _indexChaptersById(chapters);
   late final List<Series> _readerSeries = List.unmodifiable(
@@ -1247,6 +1270,7 @@ class DownloadCreate {
   List<Series> get readerSeries => _readerSeries;
 
   DownloadCreate.fromJson(Map<String, dynamic> json) {
+    lastError = DownloadFailure.fromJson(json['last_error']);
     album = DownloadCreateAlbum.fromJson(_toStringDynamicMap(json['album']));
     chapters = _toIterable(json['chapters'])
         .whereType<Map>()
@@ -1374,6 +1398,7 @@ class DownloadAlbum {
     required this.dlStatus,
     required this.imageCount,
     required this.dledImageCount,
+    this.lastError,
   });
 
   late final int id;
@@ -1387,6 +1412,7 @@ class DownloadAlbum {
   late final int dlStatus;
   late final int imageCount;
   late final int dledImageCount;
+  late final DownloadFailure? lastError;
   late final List<String> _authorList = List.unmodifiable(
     _downloadMetadataList(author),
   );
@@ -1428,6 +1454,7 @@ class DownloadAlbum {
   }
 
   DownloadAlbum.fromJson(Map<String, dynamic> json) {
+    lastError = DownloadFailure.fromJson(json['last_error']);
     id = _toInt(json['id']);
     name = "${json['name'] ?? ''}";
     author = _downloadMetadataWireValue(json['author']);

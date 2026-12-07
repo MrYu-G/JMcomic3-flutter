@@ -4,6 +4,23 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 import '../../basic/methods.dart';
 import 'images.dart';
 
+String? downloadFailureText(BuildContext context, DownloadFailure? failure) =>
+    switch (failure?.kind) {
+      DownloadFailureKind.chapter => context.l10n.tr(
+        '章节信息加载失败',
+        en: 'Could not load chapters',
+      ),
+      DownloadFailureKind.image => context.l10n.tr(
+        '图片下载失败',
+        en: 'Image download failed',
+      ),
+      DownloadFailureKind.storage => context.l10n.tr(
+        '进度保存失败',
+        en: 'Could not save progress',
+      ),
+      null => null,
+    };
+
 class ComicDownloadCard extends StatelessWidget {
   final DownloadAlbum comic;
   final VoidCallback? onActions;
@@ -13,7 +30,12 @@ class ComicDownloadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = _statusText(context);
+    final reason = downloadFailureText(context, comic.lastError);
+    final status = reason == null
+        ? _statusText(context)
+        : comic.isFailed
+        ? reason
+        : '${_statusText(context)} · $reason';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(

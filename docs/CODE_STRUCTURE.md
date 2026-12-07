@@ -23,6 +23,7 @@ checks reject backend-source paths and common credential files/token patterns.
 | `lib/screens/components/network_host_dialog.dart` | Shared routing dialog layout, selected rows and user-triggered speed tests |
 | `lib/basic/cdn_host_options.dart` | Image routing options consumed by the settings UI |
 | `lib/screens/components/chapter_flow.dart`, `comic_detail_chapters.dart` | Cached title measurements, filled wrapping rows and shared online/offline chapter buttons |
+| `lib/screens/components/download_polling.dart` | Shared timer, route visibility and foreground lifecycle for download screens; each screen owns its requests |
 | `lib/screens/reader/` | Reader viewers, controls, visible-position calculation and information bar |
 | `lib/basic/methods.dart` | Named backend calls, method-specific parameters and typed entities |
 | `lib/basic/bridge/method_channel_transport.dart` | Native channel, string request/response envelope and operation timing |
@@ -47,6 +48,11 @@ the default presentation remains available to other callers. No editor keeps a
 global controller. Entity integer conversion is shared inside `entities.dart`;
 its historic numeric truncation is deliberately separate from strict bridge and
 configuration decoding.
+
+Startup groups independent preference reads with `Future.wait`. Platform setup,
+theme, locale, authentication, login and automatic WebDAV sync retain their
+existing boundaries. Automatic sync failure retains the brief toast and proceeds
+to the home screen.
 
 Response decoders validate the required JSON shape once and share bounded
 unwrapping for historical string encodings and known list wrappers. The first
@@ -109,6 +115,12 @@ action. The available-count heading remains; the duplicate total count is omitte
 Shared feedback uses the root navigator overlay so modal barriers cannot hide
 completion and error messages. These transient bubbles expire after two seconds;
 replacement feedback dismisses the previous bubble immediately.
+
+The download list, offline detail and chapter selection share visibility-aware
+polling. Covered or inactive screens stop their timers and refresh on return;
+a refresh requested during an older read is coalesced into one subsequent read.
+Brief download failure reasons reuse existing status text and localization.
+They do not change progress, completion state, available actions or layout.
 
 Immersive reading (`沉浸阅读`) is owned by `configs/quiet_reading_mode.dart`
 and persisted as `quietReadingMode`, defaulting to false to keep the status strip

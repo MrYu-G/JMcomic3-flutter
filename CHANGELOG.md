@@ -1,5 +1,14 @@
 # 更新记录
 
+## Unreleased
+
+- 并行加载独立的启动配置，合并下载页面的轮询管理，页面被遮挡或应用进入后台时暂停刷新。
+- 下载状态沿用现有布局，以简短文字提示失败阶段。
+- 更新部分后端接口，清理旧实现。
+- Load independent startup preferences concurrently and share download polling, pausing refresh while the page is covered or the app is inactive.
+- Show brief download failure reasons within the existing status layout.
+- Update some backend interfaces and remove obsolete code.
+
 ## v1.8.15+144 — 2026-12-06
 
 - 压缩 API 与图片分流弹窗，打开即测速。延迟与地址同行，长地址单行省略，选中线路用底色高亮。

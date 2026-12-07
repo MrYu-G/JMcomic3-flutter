@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
@@ -11,6 +9,7 @@ import 'package:jmcomic3/screens/components/content_loading.dart';
 import 'package:jmcomic3/screens/download_import_screen.dart';
 
 import 'components/comic_download_card.dart';
+import 'components/download_polling.dart';
 import 'components/right_click_pop.dart';
 import 'download_album_screen.dart';
 import 'download_export_selection_screen.dart';
@@ -24,13 +23,11 @@ class DownloadsScreen extends StatefulWidget {
   State<StatefulWidget> createState() => _DownloadsScreenState();
 }
 
-class _DownloadsScreenState extends State<DownloadsScreen> {
-  static const _autoRefreshInterval = Duration(seconds: 2);
-
+class _DownloadsScreenState extends DownloadPollingState<DownloadsScreen> {
   bool _loading = true;
   bool _loadingDownloads = false;
+  bool _refreshAfterPending = false;
   List<DownloadAlbum> _downloads = [];
-  Timer? _autoRefreshTimer;
   String? _downloadDirectory;
   String? _directoryError;
   String? _loadError;
@@ -56,9 +53,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Future<void> _load({bool showLoading = false}) async {
     if (_loadingDownloads) {
-      _syncAutoRefresh();
+      _refreshAfterPending = true;
       return;
     }
+    stopDownloadPolling();
     _loadingDownloads = true;
     if (showLoading && mounted) {
       setState(() {
@@ -67,7 +65,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     }
     try {
       final downloads = await methods.allDownloads();
-      if (!mounted) {
+      if (!mounted || _refreshAfterPending) {
         return;
       }
       setState(() {
@@ -76,30 +74,35 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         _loading = false;
       });
     } catch (error) {
-      if (mounted) setState(() => _loadError = '$error');
+      if (mounted && !_refreshAfterPending) {
+        setState(() => _loadError = '$error');
+      }
     } finally {
       _loadingDownloads = false;
+      final refreshAgain = _refreshAfterPending;
+      _refreshAfterPending = false;
       if (mounted) {
-        if (showLoading && _loading) {
-          setState(() {
-            _loading = false;
-          });
+        if (refreshAgain && downloadScreenVisible) {
+          // A return/action during the read needs a snapshot taken afterward.
+          _load(showLoading: showLoading);
+        } else {
+          if (showLoading && _loading) {
+            setState(() {
+              _loading = false;
+            });
+          }
+          _syncAutoRefresh();
         }
-        _syncAutoRefresh();
       }
     }
   }
 
   void _syncAutoRefresh() {
-    _autoRefreshTimer?.cancel();
-    _autoRefreshTimer = null;
-    if (!_downloads.any((e) => e.shouldAutoRefreshStatus)) {
-      return;
-    }
-    _autoRefreshTimer = Timer(_autoRefreshInterval, () {
-      _load();
-    });
+    scheduleDownloadPolling(_downloads.any((e) => e.shouldAutoRefreshStatus));
   }
+
+  @override
+  void refreshDownloadStatus() => _load();
 
   @override
   void initState() {
@@ -111,7 +114,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   @override
   void dispose() {
-    _autoRefreshTimer?.cancel();
     downloadThreadCountEvent.unsubscribe(_setState);
     super.dispose();
   }

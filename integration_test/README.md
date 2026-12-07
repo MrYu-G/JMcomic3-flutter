@@ -140,6 +140,20 @@ Windows 中的安装权限状态是模拟响应，仍需在 Android 设备上验
 流式章节按钮、长标题、上次阅读标记，以及返回后刷新历史。可用
 `--name 'offline chapter flow'` 单独运行布局用例；截图仍写入 `DOWNLOAD_CAPTURE_DIR`。
 
+## Windows 下载失败文本回归
+
+`download_failure_test.dart` 复用下载卡片和选章页的简略失败文本回归，覆盖紧凑中文
+大字体亮色布局与宽屏英文暗色布局。请求由合成数据拦截，不访问账号或在线服务。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/download_failure_test.dart -d windows --dart-define=DOWNLOAD_FAILURE_CAPTURE_DIR=<仓库绝对路径>/build/checks/reliability-efficiency/native
+```
+
+截图来自实际 Windows 引擎，仅保存在本地任务输出目录。紧凑视口不能替代 Android
+设备验收。对应的启动顺序和可见性轮询检查在 `test/startup_config_test.dart` 与
+`test/download_polling_test.dart` 中运行。
+
 ## Windows 沉浸阅读与设置面板回归
 
 `reader_ui_test.dart` 复用阅读器、状态栏与沉浸阅读设置的控件回归，检查紧凑/宽屏下
