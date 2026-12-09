@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'components/feedback.dart';
@@ -157,6 +158,7 @@ class _ComicDownloadScreenState
           ),
           chapters: chapters,
         ),
+        locale: Localizations.localeOf(context).languageCode,
       );
       if (!mounted) return;
       setState(() {
@@ -326,9 +328,7 @@ class _ComicDownloadScreenState
   }
 
   Color _downloadGreen(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF81C995)
-      : const Color(0xFF27834A);
+      AppSemanticColors.of(context).success;
 
   Widget _summary(BuildContext context, {required bool compact}) {
     final theme = Theme.of(context);
@@ -648,9 +648,7 @@ class _ComicDownloadScreenState
               strokeWidth: 2.5,
               strokeCap: StrokeCap.round,
               color: _downloadGreen(context),
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF555B60)
-                  : const Color(0xFFD6DBDE),
+              backgroundColor: colors.outlineVariant,
             ),
           ),
           Icon(Icons.arrow_downward_rounded, color: colors.primary, size: 19),

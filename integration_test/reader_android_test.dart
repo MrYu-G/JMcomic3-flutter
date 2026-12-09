@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart' show ValueKey;
+import 'package:material_ui/material_ui.dart' show ValueKey;
 import 'package:flutter/rendering.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +14,8 @@ void main() {
   reader_regressions.readerCheckpoint = (name, tester) async {
     await tester.pump();
     final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const ValueKey('reader-regression-surface')));
+      find.byKey(const ValueKey('reader-regression-surface')),
+    );
     // Capture the tested Flutter surface directly. Android's ImageView capture
     // can wait indefinitely for a native frame after the test resizes the view.
     await tester.runAsync(() async {
@@ -25,8 +26,10 @@ void main() {
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         if (png == null) throw StateError('Reader screenshot is empty: $name');
         binding.reportData ??= <String, dynamic>{};
-        final screenshots = binding.reportData!
-            .putIfAbsent('screenshots', () => <Map<String, dynamic>>[]) as List;
+        final screenshots = binding.reportData!.putIfAbsent(
+          'screenshots',
+          () => <Map<String, dynamic>>[],
+        ) as List;
         screenshots.add({
           'screenshotName': name,
           'bytes': png.buffer.asUint8List(),

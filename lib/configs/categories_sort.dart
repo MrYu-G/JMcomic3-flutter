@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:event/event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/content_error.dart';
 
@@ -139,15 +139,15 @@ void _sortCategoriesByOrder(List<Categories> categories, List<int> sort) {
 Widget categoriesSortSetting(BuildContext context) {
   return ListTile(
     onTap: () {
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (BuildContext context) {
-          return const CategoriesSortScreen();
-        },
-      ));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (BuildContext context) {
+            return const CategoriesSortScreen();
+          },
+        ),
+      );
     },
-    title: Text(
-      context.l10n.tr("首页分类排序", en: "Homepage category order"),
-    ),
+    title: Text(context.l10n.tr("首页分类排序", en: "Homepage category order")),
   );
 }
 
@@ -170,40 +170,39 @@ class _CategoriesSortScreenState extends State<CategoriesSortScreen> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-        key: _key,
-        future: _categoriesFuture,
-        builder:
-            (BuildContext context, AsyncSnapshot<CategoriesResponse> snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Scaffold(
-              appBar: AppBar(
-                title: Text(context.l10n.tr("分类排序", en: "Category order")),
-              ),
-              body: const Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
-          if (snapshot.hasError) {
-            return Scaffold(
-              appBar: AppBar(
-                title: Text(context.l10n.tr("分类排序", en: "Category order")),
-              ),
-              body: ContentError(
-                error: snapshot.error,
-                stackTrace: snapshot.stackTrace,
-                onRefresh: () async {
-                  setState(() {
-                    _categoriesFuture = methods.categories();
-                    _key = UniqueKey();
-                  });
-                },
-              ),
-            );
-          }
-          var categories = snapshot.requireData.categories;
-          return CategoriesSortPanel(categories);
-        });
+      key: _key,
+      future: _categoriesFuture,
+      builder:
+          (BuildContext context, AsyncSnapshot<CategoriesResponse> snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Scaffold(
+                appBar: AppBar(
+                  title: Text(context.l10n.tr("分类排序", en: "Category order")),
+                ),
+                body: const Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError) {
+              return Scaffold(
+                appBar: AppBar(
+                  title: Text(context.l10n.tr("分类排序", en: "Category order")),
+                ),
+                body: ContentError(
+                  error: snapshot.error,
+                  stackTrace: snapshot.stackTrace,
+                  onRefresh: () async {
+                    setState(() {
+                      _categoriesFuture = methods.categories();
+                      _key = UniqueKey();
+                    });
+                  },
+                ),
+              );
+            }
+            var categories = snapshot.requireData.categories;
+            return CategoriesSortPanel(categories);
+          },
+    );
   }
 }
 
@@ -223,8 +222,10 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
   @override
   void initState() {
     super.initState();
-    _categoriesSort =
-        restoreCategoriesSortSelection(getCategoriesSort(), widget.categories);
+    _categoriesSort = restoreCategoriesSortSelection(
+      getCategoriesSort(),
+      widget.categories,
+    );
   }
 
   _switch(int value) {
@@ -250,10 +251,12 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(context.l10n.tr(
-              "无法保存分类排序，请重试",
-              en: "Unable to save category order. Please try again.",
-            )),
+            content: Text(
+              context.l10n.tr(
+                "无法保存分类排序，请重试",
+                en: "Unable to save category order. Please try again.",
+              ),
+            ),
           ),
         );
       }
@@ -278,9 +281,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.tr('分类排序', en: 'Category order')),
-        actions: [
-          _saveIcon(),
-        ],
+        actions: [_saveIcon()],
       ),
       body: ListView(
         children: [
@@ -296,11 +297,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
     );
   }
 
-  List<Widget> _wrapItems(
-    double blockSize,
-    double imageRs,
-    double imageSize,
-  ) {
+  List<Widget> _wrapItems(double blockSize, double imageRs, double imageSize) {
     List<Widget> list = [];
     final selectedIndexById = <int, int>{};
     for (var index = 0; index < _categoriesSort.length; index++) {
@@ -327,35 +324,34 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
                     Card(
                       elevation: .5,
                       child: ClipRRect(
-                        borderRadius:
-                            BorderRadius.all(Radius.circular(imageRs)),
-                        child: Container(
-                          color: Colors.black,
-                          child: widget,
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(imageRs),
                         ),
+                        child: Container(color: Colors.black, child: widget),
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.all(Radius.circular(imageRs)),
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(imageRs),
+                        ),
                       ),
                     ),
                     if (!selected)
                       Container(
                         width: imageSize,
                         height: imageSize,
-                        color: Colors.black.withOpacity(.6),
+                        color: Colors.black.withValues(alpha: .6),
                         margin: const EdgeInsets.all(4.0),
                       ),
                     if (selected)
                       Container(
                         width: imageSize,
                         height: imageSize,
-                        color: Colors.black.withOpacity(.2),
+                        color: Colors.black.withValues(alpha: .2),
                         margin: const EdgeInsets.all(4.0),
                       ),
                     if (selected)
                       Container(
-                        color: Colors.black.withOpacity(.2),
+                        color: Colors.black.withValues(alpha: .2),
                         padding: const EdgeInsets.all(10),
                         child: Text(
                           "${selectedIndex + 1}",
@@ -369,9 +365,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
                   ],
                 ),
                 Container(height: 5),
-                Center(
-                  child: Text(title),
-                ),
+                Center(child: Text(title)),
               ],
             ),
           ),

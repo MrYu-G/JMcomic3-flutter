@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/methods.dart';
@@ -157,86 +157,113 @@ class _DownloadsScreenState extends DownloadPollingState<DownloadsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Column(
               children: [
-                const Icon(Icons.folder_outlined, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Container(
+                  margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant
+                          .withValues(alpha: .7),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        l10n.tr('新下载保存到', en: 'New downloads are saved to'),
-                        style: Theme.of(context).textTheme.labelMedium,
+                      Icon(
+                        Icons.folder_outlined,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                      if (_directoryError != null)
-                        Text(
-                          l10n.tr(
-                            '无法读取下载目录：$_directoryError',
-                            en: 'Could not read download directory: $_directoryError',
-                          ),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        )
-                      else
-                        SelectableText(
-                          _downloadDirectory ?? l10n.loading,
-                          style: Theme.of(context).textTheme.bodySmall,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.tr(
+                                '新下载保存到',
+                                en: 'New downloads are saved to',
+                              ),
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                            if (_directoryError != null)
+                              Text(
+                                l10n.tr(
+                                  '无法读取下载目录：$_directoryError',
+                                  en: 'Could not read download directory: $_directoryError',
+                                ),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              )
+                            else
+                              SelectableText(
+                                _downloadDirectory ?? l10n.loading,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
                         ),
+                      ),
+                      IconButton(
+                        tooltip: _directoryError != null
+                            ? l10n.tr('重试', en: 'Retry')
+                            : l10n.tr('更改目录', en: 'Change directory'),
+                        onPressed: () async {
+                          if (_directoryError == null) {
+                            await chooseDownloadDirectory(context);
+                          }
+                          if (mounted) await _loadDirectory();
+                        },
+                        icon: Icon(
+                          _directoryError != null
+                              ? Icons.refresh
+                              : Icons.edit_outlined,
+                          size: 20,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: _directoryError != null
-                      ? l10n.tr('重试', en: 'Retry')
-                      : l10n.tr('更改目录', en: 'Change directory'),
-                  onPressed: () async {
-                    if (_directoryError == null) {
-                      await chooseDownloadDirectory(context);
-                    }
-                    if (mounted) await _loadDirectory();
-                  },
-                  icon: Icon(
-                    _directoryError != null
-                        ? Icons.refresh
-                        : Icons.edit_outlined,
+                if (_loadError != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: Theme.of(context).colorScheme.error,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.tr('无法加载下载列表', en: 'Could not load downloads'),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.tr('重试', en: 'Retry'),
+                          onPressed: () =>
+                              _load(showLoading: _downloads.isEmpty),
+                          icon: const Icon(Icons.refresh),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                Expanded(child: _body()),
               ],
             ),
           ),
-          if (_loadError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    color: Theme.of(context).colorScheme.error,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.tr('无法加载下载列表', en: 'Could not load downloads'),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.tr('重试', en: 'Retry'),
-                    onPressed: () => _load(showLoading: _downloads.isEmpty),
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-            ),
-          Expanded(child: _body()),
-        ],
+        ),
       ),
     );
   }
@@ -246,15 +273,29 @@ class _DownloadsScreenState extends DownloadPollingState<DownloadsScreen> {
       return ContentLoading(label: context.l10n.loading);
     }
     if (_downloads.isEmpty && _loadError == null) {
+      final scheme = Theme.of(context).colorScheme;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            context.l10n.tr(
-              '暂无下载，可从漫画详情添加或导入已有备份。',
-              en: 'No downloads yet. Add chapters from comic details or import a backup.',
-            ),
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.download_for_offline_outlined,
+                size: 36,
+                color: scheme.onSurfaceVariant.withValues(alpha: .6),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                context.l10n.tr(
+                  '暂无下载，可从漫画详情添加或导入已有备份。',
+                  en: 'No downloads yet. Add chapters from comic details or import a backup.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
       );
@@ -322,7 +363,10 @@ class _DownloadsScreenState extends DownloadPollingState<DownloadsScreen> {
       if (action == pauseLabel) {
         await methods.pauseDownload(download.id);
       } else if (action == resumeLabel) {
-        await methods.resumeDownload(download.id);
+        await methods.resumeDownload(
+          download.id,
+          locale: Localizations.localeOf(context).languageCode,
+        );
       } else if (action == deleteLabel) {
         await methods.deleteDownload(download.id);
       }
@@ -383,7 +427,9 @@ class _DownloadsScreenState extends DownloadPollingState<DownloadsScreen> {
           await chooseDownloadThread(context);
           break;
         case _DownloadsAction.refresh:
-          await methods.renewAllDownloads();
+          await methods.renewAllDownloads(
+            locale: Localizations.localeOf(context).languageCode,
+          );
           break;
       }
       if (mounted) await _load(showLoading: _downloads.isEmpty);

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/log.dart';
 import 'package:jmcomic3/basic/methods.dart';
@@ -36,6 +36,8 @@ class _InitScreenState extends State<InitScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: StartupSplash(
+        stage: _stage,
+        totalStages: 3,
         status: switch (_stage) {
           0 => context.l10n.tr('正在准备阅读空间', en: 'Preparing your reading space'),
           1 => context.l10n.tr('正在载入你的偏好', en: 'Loading your preferences'),
@@ -112,28 +114,54 @@ class _AuthScreenState extends State<AuthScreen> {
 
   test() async {
     if (await verifyAuthentication(context)) {
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (BuildContext context) {
-          return const AppScreen();
-        }),
+        MaterialPageRoute(
+          builder: (BuildContext context) {
+            return const AppScreen();
+          },
+        ),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.authTitle),
-      ),
-      body: Center(
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          child: MaterialButton(
-            onPressed: () async {
-              test();
-            },
-            child: Text(context.l10n.authPrompt),
+      appBar: AppBar(title: Text(context.l10n.authTitle)),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.lock_outline_rounded,
+                      size: 28,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: test,
+                    icon: const Icon(Icons.fingerprint_rounded, size: 20),
+                    label: Text(context.l10n.authPrompt),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

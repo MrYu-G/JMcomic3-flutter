@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/navigator.dart';
 
 /// The three download screens poll only while their route and app are visible.

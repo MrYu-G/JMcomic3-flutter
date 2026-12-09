@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/theme.dart';
 
@@ -111,20 +111,20 @@ void main() {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Radio<int>(
-                              value: 1,
+                            RadioGroup<int>(
                               groupValue: 1,
                               onChanged: (_) {},
+                              child: const Radio<int>(value: 1),
                             ),
-                            Radio<int>(
-                              value: 2,
+                            RadioGroup<int>(
                               groupValue: 1,
                               onChanged: (_) {},
+                              child: const Radio<int>(value: 2),
                             ),
-                            const Radio<int>(
-                              value: 1,
+                            RadioGroup<int>(
                               groupValue: 1,
-                              onChanged: null,
+                              onChanged: (_) {},
+                              child: const Radio<int>(value: 1, enabled: false),
                             ),
                           ],
                         ),

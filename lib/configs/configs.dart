@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/platform.dart';
 import 'package:jmcomic3/configs/Authentication.dart';
 import 'package:jmcomic3/configs/android_display_mode.dart';

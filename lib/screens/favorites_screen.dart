@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/log.dart';
@@ -131,35 +131,41 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ComicPager(
-              key: Key("FAVOUR:$_folderId:$_sort"),
-              onPage: (int page) async {
-                final response = await methods.favorites(
-                  _folderId,
-                  page,
-                  _sort,
-                );
-                if (mounted) {
-                  setState(() {
-                    favData = response.folderList;
-                    _folderMap
-                      ..clear()
-                      ..addAll({
-                        0: context.l10n.all,
-                        for (final folder in response.folderList)
-                          folder.fid: folder.name,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1440),
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : ComicPager(
+                  key: Key("FAVOUR:$_folderId:$_sort"),
+                  onPage: (int page) async {
+                    final response = await methods.favorites(
+                      _folderId,
+                      page,
+                      _sort,
+                    );
+                    if (mounted) {
+                      setState(() {
+                        favData = response.folderList;
+                        _folderMap
+                          ..clear()
+                          ..addAll({
+                            0: context.l10n.all,
+                            for (final folder in response.folderList)
+                              folder.fid: folder.name,
+                          });
                       });
-                  });
-                }
-                // count 会随尾页条数变化，分页器应保留首批条数作为容量。
-                return InnerComicPage(
-                  total: response.total,
-                  list: response.list,
-                );
-              },
-            ),
+                    }
+                    // count 会随尾页条数变化，分页器应保留首批条数作为容量。
+                    return InnerComicPage(
+                      total: response.total,
+                      list: response.list,
+                    );
+                  },
+                ),
+        ),
+      ),
     );
   }
 }

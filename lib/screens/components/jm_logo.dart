@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keep the in-app identity aligned with the packaged launcher icon.
 class JmLogo extends StatelessWidget {

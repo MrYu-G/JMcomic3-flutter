@@ -137,12 +137,11 @@ class _ContinuousReaderState extends _ComicReaderState {
             );
           }
           final source = _sizes[index];
-          final ratio = source == null
-              ? size.width / size.height
-              : source.width / source.height;
-          final extent = _vertical
-              ? Size(size.width, size.width / ratio)
-              : Size(size.height * ratio, size.height);
+          final extent = source == null
+              ? size
+              : _vertical
+              ? Size(size.width, size.width * source.height / source.width)
+              : Size(size.height * source.width / source.height, size.height);
           final page = _pageAt(index);
           return Builder(
             builder: (pageContext) {
@@ -211,6 +210,25 @@ class _PagedReaderState extends _ComicReaderState {
   late final PageController _pageController;
   final Map<int, PhotoViewController> _zoomControllers = {};
   final Map<int, int> _reloadVersions = {};
+  List<PagePair> _pairs = const [];
+  ({int pageCount, TwoPageDirection direction})? _pairingKey;
+
+  List<PagePair> get _pagePairs {
+    if (!_paired) return const [];
+    final key = (
+      pageCount: widget.chapter.images.length,
+      direction: currentTwoPageDirection,
+    );
+    if (_pairingKey != key) {
+      _pairs = buildPagePairs(
+        key.pageCount,
+        cover: false,
+        rtl: key.direction == TwoPageDirection.rightToLeft,
+      );
+      _pairingKey = key;
+    }
+    return _pairs;
+  }
 
   @override
   void initState() {
@@ -285,11 +303,7 @@ class _PagedReaderState extends _ComicReaderState {
   Widget _buildViewer() => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
-      final pairs = buildPagePairs(
-        widget.chapter.images.length,
-        cover: false,
-        rtl: currentTwoPageDirection == TwoPageDirection.rightToLeft,
-      );
+      final pairs = _pagePairs;
       return Listener(
         onPointerDown: (_) => _cancelJump(),
         onPointerSignal: (_) => _cancelJump(),

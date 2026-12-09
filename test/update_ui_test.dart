@@ -3,10 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/android_update_installer.dart';
 import 'package:jmcomic3/basic/trusted_updates.dart';
@@ -15,6 +14,7 @@ import 'package:jmcomic3/configs/versions.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/about_screen.dart';
 import 'package:jmcomic3/screens/components/update_dialog.dart';
+import 'package:jmcomic3/screens/components/legacy_material_boundary.dart';
 
 import 'trusted_updates_test.dart' show releaseFixture;
 
@@ -122,14 +122,15 @@ Widget _host(
   locale: Locale(locale),
   localizationsDelegates: const [
     AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-    child: RepaintBoundary(key: _preview, child: child!),
+    child: RepaintBoundary(
+      key: _preview,
+      child: legacyMaterialBoundary(context, child),
+    ),
   ),
   home: child,
 );

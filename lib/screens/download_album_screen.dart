@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/basic/reader_pages.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/comic_download_card.dart';
 import 'package:jmcomic3/screens/components/item_builder.dart';
-import 'package:jmcomic3/screens/components/my_flat_button.dart';
 
 import 'comic_info_screen.dart';
 import 'comic_reader_screen.dart';
@@ -128,106 +127,130 @@ class _DownloadAlbumScreenState
           ),
         ],
       ),
-      body: ListView(
-        children: [
-          ComicDownloadCard(_album),
-          _buildTags(_album.tagList),
-          ..._album.description == ""
-              ? []
-              : [
-                  const Divider(),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    child: SelectableText(_album.description),
-                  ),
-                ],
-          ItemBuilder(
-            future: _future,
-            onRefresh: () async {
-              setState(() {
-                _future = methods.downloadById(_album.id);
-              });
-            },
-            successBuilder:
-                (
-                  BuildContext context,
-                  AsyncSnapshot<DownloadCreate?> snapshot,
-                ) {
-                  var data = snapshot.data;
-                  if (data == null) {
-                    return MyFlatButton(
-                      title: context.l10n.tr(
-                        "下载任务不存在",
-                        en: "Download task not found",
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920),
+            child: ListView(
+              children: [
+                ComicDownloadCard(_album),
+                if (_album.tagList.isNotEmpty) _buildTags(_album.tagList),
+                if (_album.description.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _future = methods.downloadById(_album.id);
-                        });
-                        _refreshAlbum();
+                      child: SelectableText(
+                        _album.description.trim(),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          height: 1.55,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ItemBuilder(
+                  future: _future,
+                  onRefresh: () async {
+                    setState(() {
+                      _future = methods.downloadById(_album.id);
+                    });
+                  },
+                  successBuilder:
+                      (
+                        BuildContext context,
+                        AsyncSnapshot<DownloadCreate?> snapshot,
+                      ) {
+                        final data = snapshot.data;
+                        if (data == null) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                            child: OutlinedButton(
+                              onPressed: () {
+                                setState(() {
+                                  _future = methods.downloadById(_album.id);
+                                });
+                                _refreshAlbum();
+                              },
+                              child: Text(
+                                context.l10n.tr(
+                                  "下载任务不存在",
+                                  en: "Download task not found",
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildContinueButton(data),
+                            _buildSeries(data),
+                          ],
+                        );
                       },
-                    );
-                  }
-                  return Column(
-                    children: [_buildContinueButton(data), _buildSeries(data)],
-                  );
-                },
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildTags(List<String> tags) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return Container(
-          width: constraints.maxWidth,
-          padding: const EdgeInsets.all(10),
-          child: Wrap(
-            children: tags.map((e) {
-              return InkWell(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final tag in tags)
+            Material(
+              color: scheme.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: .8),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (BuildContext context) {
-                        return ComicSearchScreen(initKeywords: e);
+                        return ComicSearchScreen(initKeywords: tag);
                       },
                     ),
                   );
                 },
-                child: Container(
-                  padding: const EdgeInsets.only(
-                    left: 10,
-                    right: 10,
-                    top: 3,
-                    bottom: 3,
-                  ),
-                  margin: const EdgeInsets.only(
-                    left: 5,
-                    right: 5,
-                    top: 3,
-                    bottom: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.pink.shade100,
-                    border: Border.all(
-                      style: BorderStyle.solid,
-                      color: Colors.pink.shade400,
-                    ),
-                    borderRadius: const BorderRadius.all(Radius.circular(30)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
                   child: Text(
-                    e,
-                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
-                    strutStyle: const StrutStyle(height: 1.4),
+                    tag,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-        );
-      },
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -235,34 +258,46 @@ class _DownloadAlbumScreenState
     if (!create.hasChapters) {
       return const SizedBox.shrink();
     }
-    return FutureBuilder(
-      future: _viewFuture,
-      builder: (BuildContext context, AsyncSnapshot<ViewLog?> snapshot) {
-        if (snapshot.hasError) {
-          return MyFlatButton(
-            title: context.l10n.tr("出错了, 点击重试", en: "Error, tap to retry"),
-            onPressed: _reloadViewLog,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: FutureBuilder<ViewLog?>(
+        future: _viewFuture,
+        builder: (BuildContext context, AsyncSnapshot<ViewLog?> snapshot) {
+          if (snapshot.hasError) {
+            return OutlinedButton.icon(
+              onPressed: _reloadViewLog,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: Text(
+                context.l10n.tr("出错了, 点击重试", en: "Error, tap to retry"),
+              ),
+            );
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+              onPressed: null,
+              child: Text(context.l10n.loading),
+            );
+          }
+          final log = snapshot.data;
+          final canResume =
+              log != null && create.containsChapterId(log.lastViewChapterId);
+          return FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+            onPressed: () => _push(
+              create,
+              canResume ? log.lastViewChapterId : create.initialChapterId,
+              canResume ? log.lastViewPage : 0,
+            ),
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: Text(
+              canResume
+                  ? context.l10n.tr("继续阅读", en: "Continue reading")
+                  : context.l10n.tr("从头开始", en: "Start from beginning"),
+            ),
           );
-        }
-        if (snapshot.connectionState != ConnectionState.done) {
-          return MyFlatButton(title: context.l10n.loading, onPressed: null);
-        }
-        var log = snapshot.data;
-        if (log != null && create.containsChapterId(log.lastViewChapterId)) {
-          return MyFlatButton(
-            title: context.l10n.tr("继续阅读", en: "Continue reading"),
-            onPressed: () {
-              _push(create, log.lastViewChapterId, log.lastViewPage);
-            },
-          );
-        }
-        return MyFlatButton(
-          title: context.l10n.tr("从头开始", en: "Start from beginning"),
-          onPressed: () {
-            _push(create, create.initialChapterId, 0);
-          },
-        );
-      },
+        },
+      ),
     );
   }
 

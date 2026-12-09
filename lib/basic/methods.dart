@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'download_notifications.dart';
+
+import 'android_display_mode.dart';
 import 'image_cache_stats.dart';
 import 'cdn_host_options.dart';
 import 'bridge/method_channel_transport.dart';
@@ -33,6 +36,59 @@ class Methods {
   Future<String> _invoke(String method, dynamic params) =>
       _transport.invoke(method, params);
 
+  Future<T> _entity<T>(
+    String method,
+    Object params,
+    T Function(Map<String, dynamic>) mapper,
+  ) async =>
+      decodeEntityResponse(await _invoke(method, params), method, mapper);
+
+  Future<List<T>> _entities<T>(
+    String method,
+    Object params,
+    T Function(Map<String, dynamic>) mapper,
+  ) async =>
+      decodeEntityListResponse(await _invoke(method, params), method, mapper);
+
+  Future<T?> _nullableEntity<T>(
+    String method,
+    Object params,
+    T Function(Map<String, dynamic>) mapper,
+  ) async => decodeNullableEntityResponse(
+    await _invoke(method, params),
+    method,
+    mapper,
+  );
+
+  Future<T> _cachedEntity<T extends Object>(
+    ResponseCache cache,
+    String key,
+    String method,
+    Object params,
+    T Function(Map<String, dynamic>) mapper,
+  ) async {
+    T? decoded;
+    final response = await cache.load(
+      key,
+      () => _invoke(method, params),
+      allowStaleOnError: true,
+      validate: (value) =>
+          decoded = decodeEntityResponse(value, method, mapper),
+    );
+    // The loading caller already decoded its response before caching. Cache
+    // hits and joined requests each create their own mutable entity instance.
+    return decoded ?? decodeEntityResponse(response, method, mapper);
+  }
+
+  Future<String> _changeRoute(String method, String value) async {
+    _clearResponseCaches();
+    try {
+      return await _invoke(method, value);
+    } finally {
+      _clearResponseCaches();
+    }
+  }
+
   void _clearResponseCaches() {
     _categoriesCache.clear();
     _comicsCache.clear();
@@ -58,24 +114,19 @@ class Methods {
     return _invoke("load_property", propertyKey);
   }
 
-  Future<TagBlockState> tagBlock() async => decodeEntityResponse(
-    await _invoke('tag_block', ''),
-    'tag_block',
-    TagBlockState.fromJson,
-  );
+  Future<TagBlockState> tagBlock() =>
+      _entity('tag_block', '', TagBlockState.fromJson);
 
   Future<void> setTagBlock(
     Set<String> tags, {
     required String accountGeneration,
   }) async {
-    final response = jsonDecode(
-      await _invoke('set_tag_block', {
-        'tags': tags.toList(),
-        'confirmed': true,
-        'expected_account_generation': accountGeneration,
-      }),
-    );
-    if (response is! Map || response['status'] != 'ok') {
+    final response = await _entity('set_tag_block', {
+      'tags': tags.toList(),
+      'confirmed': true,
+      'expected_account_generation': accountGeneration,
+    }, (json) => json);
+    if (response['status'] != 'ok') {
       throw const FormatException('Unconfirmed tag-block save');
     }
     // Existing category/search results may now contain blocked content.
@@ -85,16 +136,11 @@ class Methods {
   Future<ComicsResponse> comics(String slug, SortBy sortBy, int page) async {
     final normalizedSlug = slug.trim();
     final cacheKey = "$normalizedSlug|${sortBy.value}|$page";
-    final rsp = await _comicsCache.load(
-      cacheKey,
-      () => _invoke("comics", {
-        "categories_slug": normalizedSlug,
-        "sort_by": sortBy.value,
-        "page": page,
-      }),
-      allowStaleOnError: true,
-    );
-    return decodeEntityResponse(rsp, "comics", ComicsResponse.fromJson);
+    return _cachedEntity(_comicsCache, cacheKey, 'comics', {
+      "categories_slug": normalizedSlug,
+      "sort_by": sortBy.value,
+      "page": page,
+    }, ComicsResponse.fromJson);
   }
 
   Future<ComicsResponse> comicSearch(
@@ -102,18 +148,15 @@ class Methods {
     SortBy sortBy,
     int page,
   ) async {
-    final rsp = await _invoke("comic_search", {
+    return _entity("comic_search", {
       "search_query": searchQuery,
       "sort_by": sortBy.value,
       "page": page,
-    });
-    return decodeEntityResponse(rsp, "comic_search", ComicsResponse.fromJson);
+    }, ComicsResponse.fromJson);
   }
 
-  Future<ComicsResponse> pageViewLog(int page) async {
-    final rsp = await _invoke("page_view_log", page);
-    return decodeEntityResponse(rsp, "page_view_log", ComicsResponse.fromJson);
-  }
+  Future<ComicsResponse> pageViewLog(int page) =>
+      _entity('page_view_log', page, ComicsResponse.fromJson);
 
   Future<dynamic> deleteViewLogByComicId(int comicId) async {
     final rsp = await _invoke("delete_view_log_by_comic_id", comicId);
@@ -121,12 +164,13 @@ class Methods {
   }
 
   Future<CategoriesResponse> categories() async {
-    final rsp = await _categoriesCache.load(
+    return _cachedEntity(
+      _categoriesCache,
       _defaultCategoriesCacheKey,
-      () => _invoke("categories", ""),
-      allowStaleOnError: true,
+      'categories',
+      '',
+      CategoriesResponse.fromJson,
     );
-    return decodeEntityResponse(rsp, "categories", CategoriesResponse.fromJson);
   }
 
   Future saveImageFileToGallery(String path) {
@@ -141,19 +185,30 @@ class Methods {
     int id, {
     bool ignoreViewLog = false,
     bool includeListingDate = true,
+    bool forceRefresh = false,
   }) async {
     final cacheKey = "$id|$ignoreViewLog|$includeListingDate";
-    Future<String> fetch() => _invoke("album", {
+    final params = {
       "id": id,
       "ignore_view_log": ignoreViewLog,
       if (!includeListingDate) "include_listing_date": false,
-    });
-    // A real visit updates backend history and clears deletion tombstones.
-    // Only callers which explicitly opt out of history may reuse cached data.
-    final rsp = ignoreViewLog
-        ? await _albumCache.load(cacheKey, fetch, allowStaleOnError: true)
-        : await fetch();
-    return decodeEntityResponse(rsp, "album", AlbumResponse.fromJson);
+      if (forceRefresh) "force_refresh": true,
+    };
+    if (forceRefresh) {
+      _evictAlbumCache(id);
+    }
+    // A real visit updates backend history and clears deletion tombstones;
+    // the backend caches the album payload while still recording visits.
+    if (ignoreViewLog) {
+      return _cachedEntity(
+        _albumCache,
+        cacheKey,
+        'album',
+        params,
+        AlbumResponse.fromJson,
+      );
+    }
+    return _entity('album', params, AlbumResponse.fromJson);
   }
 
   /// API publication date, separate from the core album request.
@@ -169,42 +224,27 @@ class Methods {
     throw const FormatException('Invalid album listing date');
   }
 
-  Future<ChapterResponse> chapter(int id) async {
-    return decodeEntityResponse(
-      await _invoke("chapter", id),
-      "chapter",
-      ChapterResponse.fromJson,
-    );
-  }
+  Future<ChapterResponse> chapter(int id) =>
+      _entity('chapter', id, ChapterResponse.fromJson);
 
   Future<CommentPage> forum(String? mode, int? aid, int? uid, int page) async {
-    return decodeEntityResponse(
-      await _invoke("forum", {
-        "mode": mode,
-        "aid": aid,
-        "uid": uid,
-        "page": page,
-      }),
-      "forum",
-      CommentPage.fromJson,
-    );
+    return _entity('forum', {
+      "mode": mode,
+      "aid": aid,
+      "uid": uid,
+      "page": page,
+    }, CommentPage.fromJson);
   }
 
   Future<Favorite> favorites(int folderId, int page, String o) async {
-    return decodeEntityResponse(
-      await _invoke("favorites", {"folder_id": folderId, "page": page, "o": o}),
-      "favorites",
-      Favorite.fromJson,
-    );
+    return _entity('favorites', {
+      'folder_id': folderId,
+      'page': page,
+      'o': o,
+    }, Favorite.fromJson);
   }
 
-  Future<Favorite> favorite() async {
-    return decodeEntityResponse(
-      await _invoke("favorite", ""),
-      "favorite",
-      Favorite.fromJson,
-    );
-  }
+  Future<Favorite> favorite() => _entity('favorite', '', Favorite.fromJson);
 
   Future<ActionResponse> setFavorite(int aid) async {
     final rsp = await _invoke("set_favorite", aid);
@@ -228,13 +268,7 @@ class Methods {
     return _invoke("rename_favorite_folder", ["$folderId", name]);
   }
 
-  Future<GamePage> games(int page) async {
-    return decodeEntityResponse(
-      await _invoke("games", page),
-      "games",
-      GamePage.fromJson,
-    );
-  }
+  Future<GamePage> games(int page) => _entity('games', page, GamePage.fromJson);
 
   Future updateViewLog(int id, int lastViewChapterId, int lastViewPage) {
     return _invoke("update_view_log", {
@@ -244,13 +278,8 @@ class Methods {
     });
   }
 
-  Future<ViewLog?> findViewLog(int id) async {
-    return decodeNullableEntityResponse(
-      await _invoke("find_view_log", id),
-      "find_view_log",
-      ViewLog.fromJson,
-    );
-  }
+  Future<ViewLog?> findViewLog(int id) =>
+      _nullableEntity('find_view_log', id, ViewLog.fromJson);
 
   Future cleanAllCache() async {
     final rsp = await _invoke("clean_all_cache", "params");
@@ -258,13 +287,8 @@ class Methods {
     return rsp;
   }
 
-  Future<List<ImageCacheDay>> imageCacheStats() async {
-    final rows = decodeMapListResponse(
-      await _invoke('image_cache_stats', ''),
-      'image_cache_stats',
-    );
-    return rows.map(ImageCacheDay.fromJson).toList(growable: false);
-  }
+  Future<List<ImageCacheDay>> imageCacheStats() =>
+      _entities('image_cache_stats', '', ImageCacheDay.fromJson);
 
   Future<void> cleanImageCacheDates(List<String> dates) async {
     if (dates.isEmpty) return;
@@ -316,13 +340,8 @@ class Methods {
     return _invoke("jm_photo_image", imageName);
   }
 
-  Future<ImageSize> imageSize(String path) async {
-    return decodeEntityResponse(
-      await _invoke("image_size", path),
-      "image_size",
-      ImageSize.fromJson,
-    );
-  }
+  Future<ImageSize> imageSize(String path) =>
+      _entity('image_size', path, ImageSize.fromJson);
 
   Future<String> loadApiHost() {
     return _invoke("load_api_host", "");
@@ -348,39 +367,17 @@ class Methods {
     return _invoke("load_cdn_host", "");
   }
 
-  Future<CdnHostOptions> loadCdnHostOptions() async {
-    return decodeEntityResponse(
-      await _invoke("load_cdn_host_options", ""),
-      "load_cdn_host_options",
-      CdnHostOptions.fromJson,
-    );
-  }
+  Future<CdnHostOptions> loadCdnHostOptions() =>
+      _entity('load_cdn_host_options', '', CdnHostOptions.fromJson);
 
-  Future saveApiHost(String choose) async {
-    _clearResponseCaches();
-    try {
-      return await _invoke("save_api_host", choose);
-    } finally {
-      _clearResponseCaches();
-    }
-  }
+  Future<String> saveApiHost(String choose) =>
+      _changeRoute('save_api_host', choose);
 
-  Future saveCdnHost(String choose) async {
-    _clearResponseCaches();
-    try {
-      return await _invoke("save_cdn_host", choose);
-    } finally {
-      _clearResponseCaches();
-    }
-  }
+  Future<String> saveCdnHost(String choose) =>
+      _changeRoute('save_cdn_host', choose);
 
-  Future<PreLoginResponse> preLogin() async {
-    return decodeEntityResponse(
-      await _invoke("pre_login", ""),
-      "pre_login",
-      PreLoginResponse.fromJson,
-    );
-  }
+  Future<PreLoginResponse> preLogin() =>
+      _entity('pre_login', '', PreLoginResponse.fromJson);
 
   Future<SelfInfo> login(String username, String password) async {
     final rsp = await _invoke("login", {
@@ -396,28 +393,22 @@ class Methods {
     _clearResponseCaches();
   }
 
-  Future<CommentResponse> comment(int aid, String comment) async {
-    return decodeEntityResponse(
-      await _invoke("comment", {"aid": aid, "comment": comment}),
-      "comment",
-      CommentResponse.fromJson,
-    );
-  }
+  Future<CommentResponse> comment(int aid, String comment) => _entity(
+    'comment',
+    {'aid': aid, 'comment': comment},
+    CommentResponse.fromJson,
+  );
 
   Future<CommentResponse> childComment(
     int aid,
     String comment,
     int? commentId,
   ) async {
-    return decodeEntityResponse(
-      await _invoke("child_comment", {
-        "aid": aid,
-        "comment": comment,
-        "comment_id": commentId,
-      }),
-      "child_comment",
-      CommentResponse.fromJson,
-    );
+    return _entity('child_comment', {
+      "aid": aid,
+      "comment": comment,
+      "comment_id": commentId,
+    }, CommentResponse.fromJson);
   }
 
   Future<String> loadUsername() {
@@ -441,70 +432,55 @@ class Methods {
       // 调用方用 0 表示不展示搜索历史；直接在 Dart 侧短路，避免一次无意义桥接调用。
       return const <SearchHistory>[];
     }
-    return decodeEntityListResponse(
-      await _invoke("last_search_histories", "$count"),
-      "last_search_histories",
-      SearchHistory.fromJson,
-    );
+    return _entities('last_search_histories', '$count', SearchHistory.fromJson);
   }
 
   /// Download list
-  Future<List<DownloadAlbum>> allDownloads() async {
-    return decodeEntityListResponse(
-      await _invoke("all_downloads", ""),
-      "all_downloads",
-      DownloadAlbum.fromJson,
-    );
-  }
+  Future<List<DownloadAlbum>> allDownloads() =>
+      _entities('all_downloads', '', DownloadAlbum.fromJson);
 
   Future<void> pauseDownload(int id) async {
     await _invoke('pause_download', id);
   }
 
-  Future<void> resumeDownload(int id) async {
+  Future<void> resumeDownload(int id, {String? locale}) async {
+    await DownloadNotifications.request(locale: locale);
     await _invoke('resume_download', id);
   }
 
   Future<DownloadAlbum?> downloadAlbumById(int id) async {
     // 下载详情页轮询只需要摘要字段；后端单项接口复用 all_downloads 的 wire 形状。
-    return decodeNullableEntityResponse(
-      await _invoke("download_album_by_id", "$id"),
-      "download_album_by_id",
+    return _nullableEntity(
+      'download_album_by_id',
+      '$id',
       DownloadAlbum.fromJson,
     );
   }
 
   /// Find download item
-  Future<DownloadCreate?> downloadById(int id) async {
-    return decodeNullableEntityResponse(
-      await _invoke("download_by_id", "$id"),
-      "download_by_id",
-      DownloadCreate.fromJson,
-    );
-  }
+  Future<DownloadCreate?> downloadById(int id) =>
+      _nullableEntity('download_by_id', '$id', DownloadCreate.fromJson);
 
   /// Create download task
-  Future<dynamic> createDownload(DownloadCreate create) async {
+  Future<dynamic> createDownload(
+    DownloadCreate create, {
+    String? locale,
+  }) async {
+    await DownloadNotifications.request(locale: locale);
     return _invoke("create_download", create);
   }
 
   /// Download image list
-  Future<List<DlImage>> dlImageByChapterId(int id) async {
-    return decodeEntityListResponse(
-      await _invoke("dl_image_by_chapter_id", "$id"),
-      "dl_image_by_chapter_id",
-      DlImage.fromJson,
-    );
-  }
+  Future<List<DlImage>> dlImageByChapterId(int id) =>
+      _entities('dl_image_by_chapter_id', '$id', DlImage.fromJson);
 
   /// Optional, read-only local availability probe. Older backends may not
   /// implement it; callers must treat errors/unknown payloads as unavailable.
   Future<List<DlImage>> dlImageLocalAvailability(int id) async {
     try {
-      final raw = await _invoke("dl_image_local_availability", "$id");
-      return decodeEntityListResponse(
-        raw,
-        "dl_image_local_availability",
+      return await _entities(
+        'dl_image_local_availability',
+        '$id',
         DlImage.fromJson,
       );
     } catch (_) {
@@ -516,30 +492,28 @@ class Methods {
     return _invoke("delete_download", id);
   }
 
-  Future<dynamic> renewAllDownloads() async {
+  Future<dynamic> renewAllDownloads({String? locale}) async {
+    await DownloadNotifications.request(locale: locale);
     return _invoke("renew_all_downloads", "");
   }
 
   /// Get Android refresh modes
-  Future<List<String>> loadAndroidModes() async {
+  Future<List<AndroidDisplayMode>> loadAndroidModes() async {
     try {
       final raw = await _transport.invokePlatform("androidGetModes");
-      return decodeStringListValue(raw, "androidGetModes", dedupe: true);
+      return AndroidDisplayMode.decode(raw);
     } on PlatformException catch (e, s) {
       // 刷新率模式只影响设置页展示；通道异常时降级为空列表，避免应用初始化被阻断。
       debugPrient(
         "androidGetModes fallback []: ${e.runtimeType}/${s.runtimeType}",
       );
-      return const <String>[];
+      return const <AndroidDisplayMode>[];
     }
   }
 
   /// Set Android refresh mode
-  Future setAndroidMode(String androidDisplayMode) {
-    final normalizedMode = androidDisplayMode.trim();
-    return _transport.invokePlatform("androidSetMode", {
-      "mode": normalizedMode,
-    });
+  Future<void> setAndroidMode(int modeId) async {
+    await _transport.invokePlatform('androidSetMode', {'modeId': modeId});
   }
 
   /// Get Android SDK version
@@ -683,21 +657,10 @@ class Methods {
     return _invoke("import_jm_dir", path);
   }
 
-  Future<IsPro> isPro() async {
-    return decodeEntityResponse(
-      await _invoke("is_pro", ""),
-      "is_pro",
-      IsPro.fromJson,
-    );
-  }
+  Future<IsPro> isPro() => _entity('is_pro', '', IsPro.fromJson);
 
-  Future<ProInfoAll> proInfoAll() async {
-    return decodeEntityResponse(
-      await _invoke("pro_info_all", ""),
-      "pro_info_all",
-      ProInfoAll.fromJson,
-    );
-  }
+  Future<ProInfoAll> proInfoAll() =>
+      _entity('pro_info_all', '', ProInfoAll.fromJson);
 
   Future reloadPro() {
     return _invoke("reload_pro", "");
@@ -747,14 +710,7 @@ class Methods {
     return _invoke("clear_a_search_log", log);
   }
 
-  Future setProxy(String url) async {
-    _clearResponseCaches();
-    try {
-      return await _invoke("set_proxy", url);
-    } finally {
-      _clearResponseCaches();
-    }
-  }
+  Future<String> setProxy(String url) => _changeRoute('set_proxy', url);
 
   Future<String> getProxy() {
     return _invoke("get_proxy", "");
@@ -770,6 +726,17 @@ class Methods {
 
   Future<String> androidDefaultExportsDir() async {
     return await _transport.invokePlatform("androidDefaultExportsDir");
+  }
+
+  Future<String> androidDirectoryPath(Uri directory) async {
+    final path = await _transport.invokePlatform(
+      'androidDirectoryPath',
+      directory.toString(),
+    );
+    if (path is! String || path.isEmpty) {
+      throw const FormatException('Missing Android directory path');
+    }
+    return path;
   }
 
   Future<String> getDownloadAndExportTo() async {
@@ -841,27 +808,18 @@ class Methods {
     return _invoke("daily", uid);
   }
 
-  Future<WeekData> week(int page) async {
-    return decodeEntityResponse(
-      await _invoke("week", {"page": page}),
-      "week",
-      WeekData.fromJson,
-    );
-  }
+  Future<WeekData> week(int page) =>
+      _entity('week', {'page': page}, WeekData.fromJson);
 
   Future<WeekFilterResponse> weekFilter(
     String categoryId,
     String typeId,
     int page,
   ) async {
-    return decodeEntityResponse(
-      await _invoke("week_filter", {
-        "category_id": categoryId,
-        "type_id": typeId,
-        "page": page,
-      }),
-      "week_filter",
-      WeekFilterResponse.fromJson,
-    );
+    return _entity('week_filter', {
+      "category_id": categoryId,
+      "type_id": typeId,
+      "page": page,
+    }, WeekFilterResponse.fromJson);
   }
 }

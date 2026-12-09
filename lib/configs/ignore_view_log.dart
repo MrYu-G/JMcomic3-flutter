@@ -1,6 +1,6 @@
 /// 自动全屏
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import '../basic/methods.dart';

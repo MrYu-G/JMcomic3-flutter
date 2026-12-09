@@ -1,6 +1,6 @@
 /// 全屏操作
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/configs/enum_property.dart';

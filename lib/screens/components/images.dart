@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:jmcomic3/screens/components/file_actions.dart';
 import 'package:jmcomic3/basic/image_decode_targets.dart';
@@ -388,6 +388,7 @@ class _JMPageImageState extends State<JMPageImage> {
     final pageIndex = widget.pageIndex;
     final localOnly = widget.localOnly;
     final onTrueSize = widget.onTrueSize;
+    final session = widget.provider?.readerSession;
     final suppliedPath = widget.localPath?.trim();
     final path = await resolvePageImagePath(
       id,
@@ -395,7 +396,7 @@ class _JMPageImageState extends State<JMPageImage> {
       localPath: suppliedPath,
       localOnly: localOnly,
       forceRefresh: forceRefresh,
-      readerSession: widget.provider?.readerSession,
+      readerSession: session,
     );
     // A newer widget/reload may have replaced this request while the path was
     // loading. Do not start a force-refresh size lookup from the stale
@@ -416,6 +417,7 @@ class _JMPageImageState extends State<JMPageImage> {
           imageName,
           path,
           forceRefresh: forceRefresh,
+          readerSession: session,
         );
         if (mounted &&
             generation == _generation &&
@@ -430,7 +432,6 @@ class _JMPageImageState extends State<JMPageImage> {
 
       // Dimensions refine layout independently. A slow/failed metadata query
       // must never keep valid image bytes behind a loading placeholder.
-      final session = widget.provider?.readerSession;
       unawaited(
         (session?.run(measure) ?? measure()).catchError((
           Object error,
@@ -601,7 +602,7 @@ Widget _buildOfflineImageUnavailable(
               size: (width != null && height != null)
                   ? math.min(width, height).clamp(24.0, 56.0).toDouble()
                   : 32,
-              color: Colors.grey,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 8),
             Text(
@@ -612,7 +613,7 @@ Widget _buildOfflineImageUnavailable(
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.grey),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),
@@ -642,11 +643,17 @@ Widget buildError(
   final size = width != null && height != null
       ? math.min(width, height).clamp(24.0, 48.0).toDouble()
       : 32.0;
-  final error = SizedBox(
+  final scheme = Theme.of(context).colorScheme;
+  final error = Container(
     width: width,
     height: height,
+    color: scheme.surfaceContainerLow,
     child: Center(
-      child: Icon(Icons.error_outline, size: size, color: Colors.grey),
+      child: Icon(
+        Icons.error_outline,
+        size: size,
+        color: scheme.onSurfaceVariant.withValues(alpha: .55),
+      ),
     ),
   );
   if (onReload != null ||
@@ -697,14 +704,16 @@ Widget _buildLoading(
   final size = width != null && height != null
       ? math.min(width, height).clamp(24.0, 72.0).toDouble()
       : 32.0;
-  final loading = SizedBox(
+  final scheme = Theme.of(context).colorScheme;
+  final loading = Container(
     width: width,
     height: height,
+    color: scheme.surfaceContainerLow,
     child: Center(
       child: Icon(
         Icons.downloading,
         size: size,
-        color: Colors.grey.withAlpha(150),
+        color: scheme.onSurfaceVariant.withValues(alpha: .38),
       ),
     ),
   );

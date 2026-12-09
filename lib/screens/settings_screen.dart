@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/configs/app_font_size.dart';
 import 'package:jmcomic3/configs/app_locale.dart';
 import 'package:jmcomic3/configs/app_orientation.dart';
-import 'package:jmcomic3/configs/network_api_host.dart';
-import 'package:jmcomic3/configs/network_cdn_host.dart';
+import 'package:jmcomic3/screens/components/network_api_host_setting.dart';
+import 'package:jmcomic3/screens/components/network_cdn_host_setting.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/download_export_selection_screen.dart';
 
@@ -13,7 +13,7 @@ import 'package:jmcomic3/screens/components/login_agreement.dart';
 
 import '../basic/web_dav_sync.dart';
 import '../configs/Authentication.dart';
-import '../configs/android_display_mode.dart';
+import 'components/android_display_mode_setting.dart';
 import '../configs/categories_sort.dart';
 import '../configs/display_jmcode.dart';
 import '../configs/download_and_export_to.dart';
@@ -90,9 +90,66 @@ class _SettingsState extends State<SettingsScreen> {
     return rightClickPop(child: buildScreen(context), context: context);
   }
 
+  Widget _subHeader(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget buildScreen(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final groupSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
+    final borderColor = scheme.outlineVariant.withValues(alpha: .75);
+
+    Widget section({
+      required IconData icon,
+      required String title,
+      required String summary,
+      required List<Widget> children,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: groupSurface,
+        shape: wide
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: borderColor),
+              )
+            : Border.symmetric(
+                horizontal: BorderSide(color: borderColor, width: .7),
+              ),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          minTileHeight: 56,
+          leading: Icon(icon, size: 22, color: scheme.primary),
+          title: Text(title, style: theme.textTheme.titleSmall),
+          subtitle: Text(
+            summary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall,
+          ),
+          children: children,
+        ),
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: SafeArea(
@@ -113,28 +170,45 @@ class _SettingsState extends State<SettingsScreen> {
                 ),
                 expansionTileTheme: theme.expansionTileTheme.copyWith(
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                  childrenPadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 6),
                   shape: const Border(),
                   collapsedShape: const Border(),
                 ),
-                dividerTheme: theme.dividerTheme.copyWith(space: 8),
+                dividerTheme: theme.dividerTheme.copyWith(space: 6),
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: EdgeInsets.symmetric(vertical: wide ? 14 : 8),
                 child: Column(
                   children: [
-                    ExpansionTile(
-                      minTileHeight: 48,
-                      leading: const Icon(
-                        Icons.manage_accounts_outlined,
-                        size: 24,
+                    section(
+                      icon: Icons.palette_outlined,
+                      title: l10n.tr('外观与显示', en: 'Appearance & Display'),
+                      summary: l10n.tr(
+                        '主题 · 语言 · 屏幕与字号',
+                        en: 'Theme · Language · Display & font',
                       ),
-                      title: Text(l10n.sectionUserNetwork),
                       children: [
+                        themeSetting(context),
+                        appLocaleSetting(context),
+                        androidDisplayModeSetting(),
+                        appOrientationWidget(),
+                        categoriesSortSetting(context),
+                        ...fontSizeAdjustSettings(),
+                      ],
+                    ),
+                    section(
+                      icon: Icons.manage_accounts_outlined,
+                      title: l10n.sectionUserNetwork,
+                      summary: l10n.tr(
+                        '线路分流 · 代理 · 收藏夹 · 屏蔽标签',
+                        en: 'Routes · Proxy · Folders · Blocked tags',
+                      ),
+                      children: [
+                        _subHeader(context, l10n.tr('网络连接', en: 'Network')),
                         apiHostSetting(),
                         cdnHostSetting(),
                         proxySetting(),
-                        const Divider(),
+                        _subHeader(context, l10n.tr('账号偏好', en: 'Account')),
                         createFavoriteFolderItemTile(context),
                         deleteFavoriteFolderItemTile(context),
                         renameFavoriteFolderItemTile(context),
@@ -165,42 +239,84 @@ class _SettingsState extends State<SettingsScreen> {
                         ListTile(
                           enabled: !_clearingAccount,
                           onTap: _clearingAccount ? null : _clearAccount,
-                          title: Text(l10n.clearAccount),
+                          title: Text(
+                            l10n.clearAccount,
+                            style: TextStyle(color: scheme.error),
+                          ),
                           subtitle: _clearingAccount
                               ? Text(l10n.tr('处理中…', en: 'Processing…'))
                               : null,
                         ),
                       ],
                     ),
-                    ExpansionTile(
-                      minTileHeight: 48,
-                      leading: const Icon(Icons.menu_book_outlined, size: 24),
-                      title: Text(l10n.sectionReading),
+                    section(
+                      icon: Icons.menu_book_outlined,
+                      title: l10n.sectionReading,
+                      summary: l10n.tr(
+                        '沉浸阅读 · 翻页操控 · 浏览记录',
+                        en: 'Immersive · Controls · Reading history',
+                      ),
                       children: [
                         const ReaderQuietModeSetting(),
                         volumeKeyControlSetting(),
                         noAnimationSetting(),
                         twoGalleryDirectionSetting(context),
+                        const Divider(),
+                        ignoreVewLogSetting(),
+                        searchTitleWordsSetting(),
+                        usingRightClickPopSetting(),
                       ],
                     ),
-                    ExpansionTile(
-                      minTileHeight: 48,
-                      leading: const Icon(Icons.sync_outlined, size: 24),
-                      title: Text(l10n.sectionSync),
+                    section(
+                      icon: Icons.sync_outlined,
+                      title: l10n.sectionSync,
+                      summary: l10n.tr(
+                        'WebDAV 配置与跨设备同步',
+                        en: 'WebDAV server & cross-device sync',
+                      ),
                       children: [
                         webDavSyncSwitchSetting(),
                         webDavUrlSetting(),
                         webDavUserNameSetting(),
                         webDavPasswordSetting(),
+                        const Divider(),
                         webDavSyncClick(context),
                         webDavSyncUploadClick(context),
                         webDavSyncDownloadClick(context),
                       ],
                     ),
-                    ExpansionTile(
-                      minTileHeight: 48,
-                      leading: const Icon(Icons.tune_outlined, size: 24),
-                      title: Text(l10n.sectionSystemApp),
+                    section(
+                      icon: Icons.download_outlined,
+                      title: l10n.tr('下载与导出', en: 'Downloads & Export'),
+                      summary: l10n.tr(
+                        '保存路径 · 导出命名 · JM 编号',
+                        en: 'Storage path · Export naming · JM code',
+                      ),
+                      children: [
+                        downloadAndExportToSetting(),
+                        exportRenameSetting(),
+                        displayJmcodeSetting(),
+                        ListTile(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (c) =>
+                                    const DownloadExportSelectionScreen.includingIncomplete(),
+                              ),
+                            );
+                          },
+                          title: Text(l10n.exportIncomplete),
+                          trailing: const Icon(Icons.chevron_right, size: 20),
+                        ),
+                      ],
+                    ),
+                    section(
+                      icon: Icons.tune_outlined,
+                      title: l10n.sectionSystemApp,
+                      summary: l10n.tr(
+                        '缓存清理 · 日志 · 应用锁 · 更新与协议',
+                        en: 'Cache · Logs · App lock · Updates & terms',
+                      ),
                       children: [
                         ListTile(
                           title: Text(l10n.tr('图片缓存', en: 'Image cache')),
@@ -220,43 +336,15 @@ class _SettingsState extends State<SettingsScreen> {
                             ),
                           ),
                         ),
-                        disableRecommendContentSetting(),
-                        userAgreementSetting(context),
+                        authenticationSetting(),
                         if (hasProAccess) ...[
                           const Divider(),
                           autoUpdateCheckSetting(),
                           ignoreUpgradePopSetting(),
                         ],
                         const Divider(),
-                        ignoreVewLogSetting(),
-                        appOrientationWidget(),
-                        const Divider(),
-                        categoriesSortSetting(context),
-                        themeSetting(context),
-                        appLocaleSetting(context),
-                        androidDisplayModeSetting(),
-                        usingRightClickPopSetting(),
-                        const Divider(),
-                        authenticationSetting(),
-                        const Divider(),
-                        exportRenameSetting(),
-                        downloadAndExportToSetting(),
-                        displayJmcodeSetting(),
-                        ListTile(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (c) =>
-                                    const DownloadExportSelectionScreen.includingIncomplete(),
-                              ),
-                            );
-                          },
-                          title: Text(l10n.exportIncomplete),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
-                        ),
-                        const Divider(),
-                        searchTitleWordsSetting(),
-                        ...fontSizeAdjustSettings(),
+                        disableRecommendContentSetting(),
+                        userAgreementSetting(context),
                       ],
                     ),
                   ],

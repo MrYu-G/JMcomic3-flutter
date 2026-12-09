@@ -192,7 +192,17 @@ class UpdateDownloadProgress {
 
 class UpdateDownloadCancelled implements Exception {}
 
-class UpdateDownloader {
+abstract class UpdateDownloadTask {
+  bool get supportsBackground => false;
+  Future<File> download(
+    UpdateAsset asset,
+    void Function(UpdateDownloadProgress) onProgress,
+  );
+  void cancel();
+  void detach() => cancel();
+}
+
+class UpdateDownloader extends UpdateDownloadTask {
   UpdateDownloader({HttpClient? client}) : _client = client ?? HttpClient() {
     _client.connectionTimeout = const Duration(seconds: 15);
     _client.autoUncompress = false;
@@ -201,6 +211,7 @@ class UpdateDownloader {
   final HttpClient _client;
   bool _cancelled = false;
 
+  @override
   void cancel() {
     _cancelled = true;
     _client.close(force: true);
@@ -216,6 +227,7 @@ class UpdateDownloader {
 
   /// Caller owns the returned temporary directory after success. Until then,
   /// errors/cancellation remove the partial file and its task-owned directory.
+  @override
   Future<File> download(
     UpdateAsset asset,
     void Function(UpdateDownloadProgress) onProgress,

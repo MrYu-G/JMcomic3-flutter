@@ -30,8 +30,6 @@ Windows 构建包装脚本自动选择此目标。默认 `All` 保持完整环�
 Android 工具链。CMake/Ninja 优先使用独立工具目录，其次使用 Visual Studio 自带版本。
 执行前确认 `_flutter/flutter/bin/flutter --version` 与 `.fvmrc` 一致；切换 SDK 后重新运行
 `flutter pub get --enforce-lockfile`。分析和测试可以直接使用这个 SDK，不必加载完整发布环境。
-`window_manager` 0.7 使用 nativeapi 的 C++ native assets；Windows 上的 widget/unit 测试
-也需要可用的 MSVC 编译器、Windows SDK 及其头文件和库，只有 Flutter SDK 不再足够。
 
 以下后端检出与环境加载步骤需要私有后端访问权限。发布时 Rust 后端使用
 `ci/backend.commit.txt` 的固定 SHA；可以检出到 `rust-backend/`
@@ -63,8 +61,7 @@ flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
 ```
 
-Windows 控件测试仍需要 MSVC 和 Windows SDK 来编译依赖的原生资产。按改动范围
-选择相关测试；单个文件可用 `flutter test --no-pub --concurrency=1 test/<文件>.dart`。
+按改动范围选择相关测试；单个文件可用 `flutter test --no-pub --concurrency=1 test/<文件>.dart`。
 分析必须没有 error / warning；现有风格和弃用 info 单独记录。测试使用合成数据与
 模拟通道，不能据此认定在线服务、账号功能或后端实现已通过验收。
 
@@ -164,10 +161,8 @@ Android 包检查还会审查归档内的源码、凭据、测试输出和调试
 
 脚本构建 Rust 静态库、准备 `windows/rust.h` 与 `windows/rust.lib`，再编译 Flutter。
 静态库不提交。完整分发 `build/windows/x64/runner/Release/` 中的 EXE、DLL 和 `data`
-目录，不可只复制 EXE。
-安装规则包含 Flutter build hooks 生成的原生资产；例如 `cnativeapi.dll` 必须随 EXE
-一起分发。打包时核对本次 `build/windows/x64/install_manifest.txt` 与 EXE，避免把旧
-构建残留、源码或调试符号放入 ZIP，并运行归档检查。
+目录，不可只复制 EXE。打包时核对本次 `build/windows/x64/install_manifest.txt` 与 EXE，
+避免把旧构建残留、源码或调试符号放入 ZIP，并运行归档检查。
 
 ## 已知环境边界
 

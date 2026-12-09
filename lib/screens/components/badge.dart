@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/configs/versions.dart';
 
 // 提示信息, 组件右上角的小红点
@@ -13,6 +13,7 @@ class Badged extends StatelessWidget {
     if (badge == null) {
       return child;
     }
+    final scheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
         child,
@@ -21,19 +22,13 @@ class Badged extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(1),
             decoration: BoxDecoration(
-              color: Colors.red,
+              color: scheme.error,
               borderRadius: BorderRadius.circular(6),
             ),
-            constraints: const BoxConstraints(
-              minWidth: 12,
-              minHeight: 12,
-            ),
+            constraints: const BoxConstraints(minWidth: 12, minHeight: 12),
             child: Text(
               badge!,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 8,
-              ),
+              style: TextStyle(color: scheme.onError, fontSize: 8),
               textAlign: TextAlign.center,
             ),
           ),

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'json_response.dart';
+
 class SortBy {
   final String _value;
   final String _name;
@@ -139,8 +141,6 @@ class CountPage<T> {
 }
 
 class SearchPage {
-  SearchPage({required this.searchQuery, required this.total});
-
   late final String searchQuery;
   late final int total;
   late final int? redirectAid;
@@ -166,10 +166,11 @@ class ComicsResponse extends SearchPage {
 
   ComicsResponse.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
     pageSize = _toNullableInt(json['page_size']);
-    content = List.from(json['content'] ?? [])
-        .whereType<Map>()
-        .map((e) => ComicSimple.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    content = jsonObjectList(
+      json['content'] ?? [],
+      'ComicsResponse.content',
+      ComicSimple.fromJson,
+    );
   }
 
   @override
@@ -206,19 +207,17 @@ class ComicSimple extends ComicBasic {
   late final ComicSimpleCategory categorySub;
 
   ComicSimple.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    final categoryMap = json['category'];
-    final categorySubMap = json['category_sub'];
     category = ComicSimpleCategory.fromJson(
-      categoryMap is Map<String, dynamic>
-          ? categoryMap
-          : (categoryMap is Map ? Map<String, dynamic>.from(categoryMap) : {}),
+      jsonValue<Map<String, dynamic>>(
+        json['category'] ?? const <String, dynamic>{},
+        'ComicSimple.category',
+      ),
     );
     categorySub = ComicSimpleCategory.fromJson(
-      categorySubMap is Map<String, dynamic>
-          ? categorySubMap
-          : (categorySubMap is Map
-                ? Map<String, dynamic>.from(categorySubMap)
-                : {}),
+      jsonValue<Map<String, dynamic>>(
+        json['category_sub'] ?? const <String, dynamic>{},
+        'ComicSimple.category_sub',
+      ),
     );
   }
 
@@ -263,10 +262,16 @@ class CategoriesResponse {
   late final List<Block> blocks;
 
   CategoriesResponse.fromJson(Map<String, dynamic> json) {
-    categories = List.from(json['categories'])
-        .map((e) => Categories.fromJson(e))
-        .toList();
-    blocks = List.from(json['blocks']).map((e) => Block.fromJson(e)).toList();
+    categories = jsonObjectList(
+      json['categories'],
+      'CategoriesResponse.categories',
+      Categories.fromJson,
+    );
+    blocks = jsonObjectList(
+      json['blocks'],
+      'CategoriesResponse.blocks',
+      Block.fromJson,
+    );
   }
 
   Map<String, dynamic> toJson() {
@@ -293,10 +298,13 @@ class Categories {
   late final String? type;
 
   Categories.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    slug = json['slug'];
-    totalAlbums = json['total_albums'];
+    id = jsonValue<int>(json['id'], 'Categories.id');
+    name = jsonValue<String>(json['name'], 'Categories.name');
+    slug = jsonValue<String>(json['slug'], 'Categories.slug');
+    totalAlbums = jsonValue<int>(
+      json['total_albums'],
+      'Categories.total_albums',
+    );
     type = null;
   }
 
@@ -318,8 +326,8 @@ class Block {
   late final List<String> content;
 
   Block.fromJson(Map<String, dynamic> json) {
-    title = json['title'];
-    content = List.castFrom<dynamic, String>(json['content']);
+    title = jsonValue<String>(json['title'], 'Block.title');
+    content = jsonList<String>(json['content'], 'Block.content');
   }
 
   Map<String, dynamic> toJson() {
@@ -374,23 +382,41 @@ class AlbumResponse {
   int get initialReadableChapterId => _firstSeriesBySort(series)?.id ?? id;
 
   AlbumResponse.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    author = List.castFrom<dynamic, String>(json['author']);
-    images = List.castFrom<dynamic, String>(json['images']);
-    description = json['description'];
-    totalViews = json['total_views'];
-    likes = json['likes'];
-    series = List.from(json['series']).map((e) => Series.fromJson(e)).toList();
-    seriesId = json['series_id'];
-    commentTotal = json['comment_total'];
-    tags = List.castFrom<dynamic, String>(json['tags']);
-    works = List.castFrom<dynamic, String>(json['works']);
-    relatedList = List.from(json['related_list'])
-        .map((e) => ComicBasic.fromJson(e))
-        .toList();
-    liked = json['liked'];
-    isFavorite = json['is_favorite'];
+    id = jsonValue<int>(json['id'], 'AlbumResponse.id');
+    name = jsonValue<String>(json['name'], 'AlbumResponse.name');
+    author = jsonList<String>(json['author'], 'AlbumResponse.author');
+    images = jsonList<String>(json['images'], 'AlbumResponse.images');
+    description = jsonValue<String>(
+      json['description'],
+      'AlbumResponse.description',
+    );
+    totalViews = jsonValue<int>(
+      json['total_views'],
+      'AlbumResponse.total_views',
+    );
+    likes = jsonValue<int>(json['likes'], 'AlbumResponse.likes');
+    series = jsonObjectList(
+      json['series'],
+      'AlbumResponse.series',
+      Series.fromJson,
+    );
+    seriesId = jsonValue<int>(json['series_id'], 'AlbumResponse.series_id');
+    commentTotal = jsonValue<int>(
+      json['comment_total'],
+      'AlbumResponse.comment_total',
+    );
+    tags = jsonList<String>(json['tags'], 'AlbumResponse.tags');
+    works = jsonList<String>(json['works'], 'AlbumResponse.works');
+    relatedList = jsonObjectList(
+      json['related_list'],
+      'AlbumResponse.related_list',
+      ComicBasic.fromJson,
+    );
+    liked = jsonValue<bool>(json['liked'], 'AlbumResponse.liked');
+    isFavorite = jsonValue<bool>(
+      json['is_favorite'],
+      'AlbumResponse.is_favorite',
+    );
     updateAt = _toNullableInt(json['update_at']);
     addtime = _toNullableInt(json['addtime']);
   }
@@ -474,10 +500,10 @@ class ComicBasic {
 
   ComicBasic.fromJson(Map<String, dynamic> json) {
     id = _toInt(json['id']);
-    author = "${json['author'] ?? ''}";
-    description = "${json['description'] ?? ''}";
-    name = "${json['name'] ?? ''}";
-    image = "${json['image'] ?? ''}";
+    author = jsonScalarText(json['author'], 'ComicBasic.author');
+    description = jsonScalarText(json['description'], 'ComicBasic.description');
+    name = jsonScalarText(json['name'], 'ComicBasic.name');
+    image = jsonScalarText(json['image'], 'ComicBasic.image');
     updateAt = _toNullableInt(json['update_at']);
     addtime = _toNullableInt(json['addtime']);
   }
@@ -523,10 +549,14 @@ class ChapterResponse {
 
   ChapterResponse.fromJson(Map<String, dynamic> json) {
     id = json['id'];
-    series = List.from(json['series']).map((e) => Series.fromJson(e)).toList();
+    series = jsonObjectList(
+      json['series'],
+      'ChapterResponse.series',
+      Series.fromJson,
+    );
     tags = json['tags'];
     name = json['name'];
-    images = List.castFrom<dynamic, String>(json['images']);
+    images = jsonList<String>(json['images'], 'ChapterResponse.images');
     seriesId = json['series_id'];
     isFavorite = json['is_favorite'];
     liked = json['liked'];
@@ -620,10 +650,7 @@ class Comment {
     content = json['content'];
     photo = json['photo'];
     spoiler = json['spoiler'];
-    replys = List.from(json['replys'])
-        .map((e) => Comment.fromJson(e))
-        .cast<Comment>()
-        .toList();
+    replys = jsonObjectList(json['replys'], 'Comment.replys', Comment.fromJson);
   }
 
   Map<String, dynamic> toJson() {
@@ -672,9 +699,12 @@ class Expinfo {
     level = json['level'];
     nextLevelExp = json['nextLevelExp'];
     exp = json['exp'];
-    expPercent = json['expPercent'];
+    expPercent = jsonValue<num>(
+      json['expPercent'],
+      'Expinfo.expPercent',
+    ).toDouble();
     uid = json['uid'];
-    badges = List.from(json['badges']).map((e) => Badge.fromJson(e)).toList();
+    badges = jsonObjectList(json['badges'], 'Expinfo.badges', Badge.fromJson);
   }
 
   Map<String, dynamic> toJson() {
@@ -714,7 +744,7 @@ class Badge {
 
 class CommentPage extends Page<Comment> {
   CommentPage.fromJson(Map<String, dynamic> json) {
-    list = List.from(json['list']).map((e) => Comment.fromJson(e)).toList();
+    list = jsonObjectList(json['list'], 'CommentPage.list', Comment.fromJson);
     total = json['total'];
   }
 }
@@ -810,8 +840,11 @@ class SelfInfo {
     level = json['level'];
     nextLevelExp = json['nextLevelExp'];
     exp = json['exp'];
-    expPercent = json['expPercent'];
-    badges = List.castFrom<dynamic, dynamic>(json['badges']);
+    expPercent = jsonValue<num>(
+      json['expPercent'],
+      'SelfInfo.expPercent',
+    ).toDouble();
+    badges = jsonValue<List<dynamic>>(json['badges'], 'SelfInfo.badges');
     albumFavoritesMax = json['album_favorites_max'];
   }
 
@@ -839,35 +872,15 @@ class SelfInfo {
   }
 }
 
-class FavoriteFolder {
-  FavoriteFolder({required this.fid, required this.uid, required this.name});
-
-  late final String fid;
-  late final String uid;
-  late final String name;
-
-  FavoriteFolder.fromJson(Map<String, dynamic> json) {
-    fid = json['FID'];
-    uid = json['UID'];
-    name = json['name'];
-  }
-
-  Map<String, dynamic> toJson() {
-    final _data = <String, dynamic>{};
-    _data['FID'] = fid;
-    _data['UID'] = uid;
-    _data['name'] = name;
-    return _data;
-  }
-}
-
 class Favorite extends CountPage<ComicSimple> {
   late final List<FavoriteFolderItem> folderList;
   Favorite.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    list = List.from(json['list']).map((e) => ComicSimple.fromJson(e)).toList();
-    folderList = List.from(json['folder_list'])
-        .map((e) => FavoriteFolderItem.fromJson(e))
-        .toList();
+    list = jsonObjectList(json['list'], 'Favorite.list', ComicSimple.fromJson);
+    folderList = jsonObjectList(
+      json['folder_list'],
+      'Favorite.folder_list',
+      FavoriteFolderItem.fromJson,
+    );
   }
 
   @override
@@ -910,22 +923,13 @@ class FavoriteFolderItem {
   }
 }
 
-class FavoritesResponse extends CountPage<ComicSimple> {
-  FavoritesResponse.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
-    list = List.from(json['list']).map((e) => ComicSimple.fromJson(e)).toList();
-  }
-
-  @override
-  Map<String, dynamic> toJson() {
-    final _data = super.toJson();
-    _data['list'] = list;
-    return _data;
-  }
-}
-
 class WeekFilterResponse extends Page<ComicSimple> {
   WeekFilterResponse.fromJson(Map<String, dynamic> json) {
-    list = List.from(json['list']).map((e) => ComicSimple.fromJson(e)).toList();
+    list = jsonObjectList(
+      json['list'],
+      'WeekFilterResponse.list',
+      ComicSimple.fromJson,
+    );
     total = json['total'];
   }
 }
@@ -1071,14 +1075,18 @@ class GamePage {
   late final List<Game> hotGames;
 
   GamePage.fromJson(Map<String, dynamic> json) {
-    games = List.from(json['games']).map((e) => Game.fromJson(e)).toList();
+    games = jsonObjectList(json['games'], 'GamePage.games', Game.fromJson);
     gamesTotal = json['games_total'];
-    categories = List.from(json['categories'])
-        .map((e) => GameCategory.fromJson(e))
-        .toList();
-    hotGames = List.from(json['hot_games'])
-        .map((e) => Game.fromJson(e))
-        .toList();
+    categories = jsonObjectList(
+      json['categories'],
+      'GamePage.categories',
+      GameCategory.fromJson,
+    );
+    hotGames = jsonObjectList(
+      json['hot_games'],
+      'GamePage.hot_games',
+      Game.fromJson,
+    );
   }
 
   Map<String, dynamic> toJson() {
@@ -1132,13 +1140,13 @@ class Game {
     link = json['link'];
     linkTitle = json['link_title'];
     photo = json['photo'];
-    type = List.castFrom<dynamic, String>(json['type']);
+    type = jsonList<String>(json['type'], 'Game.type');
     categories = GameCategory.fromJson(json['categories']);
     updateAt = json['update_at'];
     totalClicks = json['total_clicks'];
     orderRank = json['order_rank'];
     status = json['status'];
-    showLang = List.castFrom<dynamic, String>(json['show_lang']);
+    showLang = jsonList<String>(json['show_lang'], 'Game.show_lang');
   }
 
   Map<String, dynamic> toJson() {
@@ -1521,7 +1529,7 @@ List<String> _downloadMetadataList(dynamic value, {int depth = 0}) {
         if (decoded is String || decoded is num || decoded is bool) {
           return _downloadMetadataList(decoded, depth: depth + 1);
         }
-      } catch (_) {
+      } on FormatException {
         // 兼容旧下载库：历史版本可能直接存储纯文本作者/标签，而不是 JSON 数组。
       }
     }
@@ -1711,10 +1719,12 @@ class WeekData {
   late List<WeekType> types;
 
   WeekData.fromJson(Map<String, dynamic> json) {
-    categories = List.from(json['categories'])
-        .map((e) => WeekCategory.fromJson(e))
-        .toList();
-    types = List.from(json['type']).map((e) => WeekType.fromJson(e)).toList();
+    categories = jsonObjectList(
+      json['categories'],
+      'WeekData.categories',
+      WeekCategory.fromJson,
+    );
+    types = jsonObjectList(json['type'], 'WeekData.type', WeekType.fromJson);
   }
 }
 

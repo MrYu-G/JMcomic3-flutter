@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:jmcomic3/basic/android_update_installer.dart';
+import 'package:jmcomic3/basic/background_update.dart';
+import 'package:jmcomic3/configs/app_locale.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/trusted_updates.dart';
@@ -89,12 +91,50 @@ Future<void> chooseUpdatePackage(
           values: {for (final asset in assets) asset.name: asset},
         );
   if (asset == null || !context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) =>
-        UpdateDownloadDialog(version: release.tag, asset: asset),
-  );
+  await _showUpdateDownload(context, release.tag, asset);
+}
+
+bool _backgroundDialogOpen = false;
+
+Future<void> _showUpdateDownload(
+  BuildContext context,
+  String version,
+  UpdateAsset asset,
+) async {
+  if (_backgroundDialogOpen) return;
+  _backgroundDialogOpen = true;
+  try {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          UpdateDownloadDialog(version: version, asset: asset),
+    );
+  } finally {
+    _backgroundDialogOpen = false;
+  }
+}
+
+/// A notification tap is consumed after app authentication/startup completes.
+Future<bool> openBackgroundUpdateIfRequested(BuildContext context) async {
+  if (_backgroundDialogOpen) return true;
+  try {
+    final update = await takeBackgroundUpdateRequest();
+    if (update == null || !context.mounted) return false;
+    unawaited(_showUpdateDownload(context, update.version, update.asset));
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      defaultToast(
+        context,
+        context.l10n.tr(
+          '无法读取更新进度，请重试',
+          en: 'Could not read update progress. Retry.',
+        ),
+      );
+    }
+    return false;
+  }
 }
 
 String _size(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
@@ -105,11 +145,13 @@ class UpdateDownloadDialog extends StatefulWidget {
     required this.version,
     required this.asset,
     this.downloader,
+    this.downloaderFactory,
     this.installer,
   });
   final String version;
   final UpdateAsset asset;
-  final UpdateDownloader? downloader;
+  final UpdateDownloadTask? downloader;
+  final UpdateDownloadTask Function({required bool retry})? downloaderFactory;
   final AndroidUpdateInstaller? installer;
 
   @override
@@ -117,12 +159,13 @@ class UpdateDownloadDialog extends StatefulWidget {
 }
 
 class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
-  UpdateDownloader? _downloader;
+  UpdateDownloadTask? _downloader;
   UpdateDownloadProgress? _progress;
   File? _file;
   bool _failed = false;
   bool _saving = false;
   bool _installing = false;
+  bool _cancelling = false;
   bool _installerOpened = false;
   String? _installError;
   String? _savedPath;
@@ -130,7 +173,8 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
   late final _installer = widget.installer ?? const AndroidUpdateInstaller();
   bool get _canInstall =>
       _installer.supported && widget.asset.name.endsWith('.apk');
-  bool get _busy => _saving || _installing;
+  bool get _busy => _saving || _installing || _cancelling;
+  bool get _background => _downloader?.supportsBackground ?? false;
 
   @override
   void initState() {
@@ -138,8 +182,27 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
     _download();
   }
 
-  Future<void> _download() async {
-    final downloader = widget.downloader ?? UpdateDownloader();
+  Future<void> _download({bool retry = false}) async {
+    _downloader?.detach();
+    final downloader =
+        widget.downloaderFactory?.call(retry: retry) ??
+        widget.downloader ??
+        (isAndroidBackgroundUpdateSupported
+            ? AndroidBackgroundUpdateDownloader(
+                version: widget.version,
+                locale:
+                    (currentAppLocale ??
+                                WidgetsBinding
+                                    .instance
+                                    .platformDispatcher
+                                    .locale)
+                            .languageCode ==
+                        'zh'
+                    ? 'zh'
+                    : 'en',
+                retry: retry,
+              )
+            : UpdateDownloader());
     _downloader = downloader;
     setState(() {
       _failed = false;
@@ -156,12 +219,14 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
         }
       });
       if (!mounted) {
-        await file.parent.delete(recursive: true);
+        if (!downloader.supportsBackground) {
+          await file.parent.delete(recursive: true);
+        }
         return;
       }
       setState(() => _file = file);
     } on UpdateDownloadCancelled {
-      // The downloader owns partial-file cleanup when the dialog closes.
+      // Native tasks can detach while continuing; foreground tasks clean up.
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -175,7 +240,9 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
       // Android uses the system document picker (SAF), which needs no broad
       // storage permission. Only bytes that passed verification reach export.
       final bytes = await file.readAsBytes();
+      if (!mounted) return;
       final uri = await FilePicker.saveFile(
+        windowsOptions: const WindowsOptions(addToRecent: true),
         dialogTitle: context.l10n.tr('保存更新安装包', en: 'Save update package'),
         fileName: widget.asset.name,
         mimeType: widget.asset.name.endsWith('.apk')
@@ -246,9 +313,9 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
 
   @override
   void dispose() {
-    _downloader?.cancel();
+    _downloader?.detach();
     final file = _file;
-    if (file != null) {
+    if (file != null && !_background) {
       unawaited(
         file.parent.delete(recursive: true).catchError((_) => file.parent),
       );
@@ -391,7 +458,32 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
         actions: [
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-            onPressed: _busy ? null : () => Navigator.pop(context),
+            onPressed: _busy
+                ? null
+                : () async {
+                    final task = _downloader;
+                    if (!ready &&
+                        !_failed &&
+                        task is AndroidBackgroundUpdateDownloader) {
+                      setState(() => _cancelling = true);
+                      try {
+                        await task.cancelNative();
+                      } catch (_) {
+                        if (mounted) setState(() => _cancelling = false);
+                        if (context.mounted) {
+                          defaultToast(
+                            context,
+                            context.l10n.tr(
+                              '取消失败，请重试',
+                              en: 'Could not cancel. Retry.',
+                            ),
+                          );
+                        }
+                        return;
+                      }
+                    }
+                    if (context.mounted) Navigator.pop(context);
+                  },
             child: Text(
               ready || _failed
                   ? context.l10n.tr('关闭', en: 'Close')
@@ -401,7 +493,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
           if (_failed)
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: _download,
+              onPressed: () => _download(retry: true),
               icon: const Icon(Icons.refresh, size: 20),
               label: Text(context.l10n.tr('重试', en: 'Retry')),
             ),
@@ -414,6 +506,15 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
                 _saving
                     ? context.l10n.tr('保存中…', en: 'Saving…')
                     : context.l10n.tr('保存安装包', en: 'Save package'),
+              ),
+            ),
+          if (_background && !ready && !_failed)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              icon: const Icon(Icons.download_outlined, size: 20),
+              label: Text(
+                context.l10n.tr('后台下载', en: 'Download in background'),
               ),
             ),
           if (ready && _canInstall)

@@ -1,11 +1,13 @@
-/// 代理设置
+/// 导出路径设置
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/file_actions.dart';
+import 'package:jmcomic3/screens/components/feedback.dart';
+
 import '../basic/methods.dart';
 import 'string_property.dart';
 
@@ -61,7 +63,7 @@ Widget displayExportPathInfo() {
           margin: const EdgeInsets.all(15),
           padding: const EdgeInsets.all(15),
           color: (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
-              .withOpacity(.01),
+              .withValues(alpha: 3 / 255),
           child: Text(
             l10n.tr(
               "您正在使用iOS设备:\n导出到文件的内容请打开系统自带文件管理进行浏览",
@@ -70,36 +72,51 @@ Widget displayExportPathInfo() {
           ),
         );
       }
-      return Column(children: [
-        if (!Platform.isMacOS)
-          ListTile(
-            onTap: () async {
-              await chooseEx(context);
-              setState(() {});
-            },
-            title:
-                Text(l10n.tr("导出路径 (点击可修改)", en: "Export path (tap to edit)")),
-            subtitle: Text(_currentExportPath),
-          ),
-        ...Platform.isAndroid
-            ? [
-                Container(height: 15),
-                Container(
-                  margin: const EdgeInsets.all(15),
-                  padding: const EdgeInsets.all(15),
-                  color: (Theme.of(context).textTheme.bodyMedium?.color ??
-                          Colors.black)
-                      .withOpacity(.01),
-                  child: Text(
+      return Column(
+        children: [
+          if (!Platform.isMacOS)
+            ListTile(
+              onTap: () async {
+                try {
+                  await chooseEx(context);
+                  if (context.mounted) setState(() {});
+                } catch (error) {
+                  if (!context.mounted) return;
+                  defaultToast(
+                    context,
                     l10n.tr(
-                      "您正在使用安卓设备:\n如果不能成功导出并且提示权限不足, 可以尝试在Download或Document下建立子目录进行导出",
-                      en: "You are using Android:\nIf export fails due to insufficient permissions, try creating a subfolder under Download or Document",
+                      '修改导出路径失败，请重试',
+                      en: 'Could not change export folder. Retry.',
+                    ),
+                  );
+                }
+              },
+              title: Text(
+                l10n.tr("导出路径 (点击可修改)", en: "Export path (tap to edit)"),
+              ),
+              subtitle: Text(_currentExportPath),
+            ),
+          ...Platform.isAndroid
+              ? [
+                  Container(height: 15),
+                  Container(
+                    margin: const EdgeInsets.all(15),
+                    padding: const EdgeInsets.all(15),
+                    color:
+                        (Theme.of(context).textTheme.bodyMedium?.color ??
+                                Colors.black)
+                            .withValues(alpha: 3 / 255),
+                    child: Text(
+                      l10n.tr(
+                        "您正在使用安卓设备:\n如果不能成功导出并且提示权限不足, 可以尝试在Download或Document下建立子目录进行导出",
+                        en: "You are using Android:\nIf export fails due to insufficient permissions, try creating a subfolder under Download or Document",
+                      ),
                     ),
                   ),
-                ),
-              ]
-            : [],
-      ]);
+                ]
+              : [],
+        ],
+      );
     },
   );
 }
@@ -124,7 +141,7 @@ Future<String> attachExportPath(BuildContext context) async {
 
 Future chooseEx(BuildContext context) async {
   String? choose = await chooseFolder(context);
-  if (choose != null) {
+  if (choose != null && context.mounted) {
     await _setExportPath(choose);
   }
 }

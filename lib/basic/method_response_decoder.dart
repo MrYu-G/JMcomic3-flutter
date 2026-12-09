@@ -1,6 +1,8 @@
 import 'dart:collection';
 import 'dart:convert';
 
+import 'json_response.dart';
+
 const int _maxBridgePayloadStringUnwrapDepth = 2;
 const int _maxListPayloadMapUnwrapDepth = 3;
 const List<String> _listPayloadKeys = <String>[
@@ -12,14 +14,6 @@ const List<String> _listPayloadKeys = <String>[
   'servers',
   'server',
   'Server',
-];
-
-const List<String> _platformListPayloadKeys = <String>[
-  'modes',
-  'mode_list',
-  'modeList',
-  'items',
-  'data',
 ];
 
 /// Native responses keep both envelope fields as strings, including errors.
@@ -111,7 +105,7 @@ Object? _decodeBridgePayload(String rsp, String method) {
 }
 
 /// 历史响应可能额外嵌套两层 JSON 字符串编码。
-/// IPv6 地址和 Android 模式文本也可能以 '[' 或 '{' 开头，因此可选解码失败时
+/// IPv6 地址也可能以 '[' 开头，因此可选解码失败时
 /// 保留原始标量，交由后续结构检查判断。
 Object? _decodePayloadString(
   String payload,
@@ -175,17 +169,11 @@ List<T> decodeEntityListResponse<T>(
   String method,
   T Function(Map<String, dynamic>) mapper,
 ) {
-  final list = decodeListResponse(rsp, method);
-  final result = <T>[];
-  for (var index = 0; index < list.length; index++) {
-    final item = list[index];
-    if (item is! Map<String, dynamic>) {
-      throw FormatException(
-        "Unexpected $method response[$index] shape: ${item.runtimeType}",
-      );
-    }
-    result.add(mapper(item));
-  }
+  final result = jsonObjectList(
+    decodeListResponse(rsp, method),
+    method,
+    mapper,
+  );
   // 只读视图可维持“不允许外部增删改列表结构”的语义，同时避免再拷贝一份结果列表。
   return UnmodifiableListView<T>(result);
 }
@@ -284,21 +272,6 @@ List<String> decodeStringListResponse(
       method,
       _listPayloadKeys,
     ),
-    method,
-    dedupe: dedupe,
-  );
-}
-
-/// 解码原生显示模式列表，兼容既有的包装字段别名。
-/// 后端域名列表使用各自的字段别名，并共用相同的归一化过程。
-List<String> decodeStringListValue(
-  Object? raw,
-  String method, {
-  bool dedupe = false,
-}) {
-  final decoded = raw is String ? _decodePayloadString(raw, method) : raw;
-  return _normalizeStringList(
-    _unwrapListPayload(decoded, method, _platformListPayloadKeys),
     method,
     dedupe: dedupe,
   );

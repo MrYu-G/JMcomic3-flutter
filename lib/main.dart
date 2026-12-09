@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/configs/app_locale.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/mouse_and_touch_scroll_behavior.dart';
+import 'package:jmcomic3/screens/components/legacy_material_boundary.dart';
 import 'package:jmcomic3/screens/init_screen.dart';
+
 import 'basic/desktop.dart';
 import 'basic/navigator.dart';
 import 'configs/theme.dart';
@@ -44,15 +45,14 @@ class _JennyState extends State<Jenny> {
   Widget build(BuildContext context) {
     return MaterialApp(
       scrollBehavior: mouseAndTouchScrollBehavior,
+      builder: legacyMaterialBoundary,
       debugShowCheckedModeBanner: false,
       theme: lightTheme,
       darkTheme: darkTheme,
       locale: currentAppLocale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorObservers: [routeObserver],

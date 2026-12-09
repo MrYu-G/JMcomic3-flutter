@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/export_path.dart';
@@ -96,7 +96,7 @@ void main() {
     expect(find.byType(ContentError), findsOneWidget);
     fixture.failLoads = false;
     fixture.loadGate = Completer<void>();
-    await tester.tap(find.text('(Tap to refresh)'));
+    await tester.tap(find.text('Reload'));
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(
@@ -176,7 +176,7 @@ void main() {
     await tester.pumpAndSettle();
     fixture.failLoads = false;
     fixture.loadGate = Completer<void>();
-    await tester.tap(find.text('(Tap to refresh)'));
+    await tester.tap(find.text('Reload'));
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

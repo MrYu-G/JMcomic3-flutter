@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class AppLocalizations {
   AppLocalizations(this.locale);
@@ -9,14 +9,13 @@ class AppLocalizations {
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
-  static const supportedLocales = <Locale>[
-    Locale('zh'),
-    Locale('en'),
-  ];
+  static const supportedLocales = <Locale>[Locale('zh'), Locale('en')];
 
   static AppLocalizations of(BuildContext context) {
-    final result =
-        Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final result = Localizations.of<AppLocalizations>(
+      context,
+      AppLocalizations,
+    );
     assert(result != null, 'No AppLocalizations found in context');
     return result!;
   }
@@ -330,8 +329,8 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
-        (value) => value.languageCode == locale.languageCode,
-      );
+    (value) => value.languageCode == locale.languageCode,
+  );
 
   @override
   Future<AppLocalizations> load(Locale locale) {

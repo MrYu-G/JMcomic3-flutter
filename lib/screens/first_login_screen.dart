@@ -1,14 +1,14 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/app_links.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import '../configs/versions.dart';
 import '../configs/is_pro.dart';
 import '../configs/login.dart';
-import '../configs/network_api_host.dart';
-import '../configs/network_cdn_host.dart';
+import 'components/network_api_host_setting.dart';
+import 'components/network_cdn_host_setting.dart';
 import 'app_screen.dart';
 import 'components/login_agreement.dart';
 import 'components/login_form.dart';
@@ -67,12 +67,24 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final appIcon = Image.asset(
-      'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-      key: const ValueKey('login-app-icon'),
-      width: 72,
-      height: 72,
-      excludeFromSemantics: true,
+    final cardSurface = theme.brightness == Brightness.dark
+        ? colors.surfaceContainerLow
+        : colors.surfaceContainerLowest;
+    final appIcon = Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .8)),
+      ),
+      child: Image.asset(
+        'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+        key: const ValueKey('login-app-icon'),
+        width: 72,
+        height: 72,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true,
+      ),
     );
     return Scaffold(
       body: SafeArea(
@@ -101,38 +113,11 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: theme.brightness == Brightness.dark
-                              ? ColorFiltered(
-                                  colorFilter: const ColorFilter.matrix([
-                                    -1,
-                                    0,
-                                    0,
-                                    0,
-                                    255,
-                                    0,
-                                    -1,
-                                    0,
-                                    0,
-                                    255,
-                                    0,
-                                    0,
-                                    -1,
-                                    0,
-                                    255,
-                                    0,
-                                    0,
-                                    0,
-                                    1,
-                                    0,
-                                  ]),
-                                  child: appIcon,
-                                )
-                              : appIcon,
-                        ),
+                        Center(child: appIcon),
                         const SizedBox(height: 18),
                         Text(
                           l10n.tr('登录 JMComic3', en: 'Sign in to JMComic3'),
+                          textAlign: TextAlign.center,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                             height: 1.2,

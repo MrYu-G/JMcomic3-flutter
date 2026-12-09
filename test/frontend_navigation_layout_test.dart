@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/basic/methods.dart' as native;
 import 'package:jmcomic3/configs/categories_sort.dart';
+import 'package:jmcomic3/configs/ignore_view_log.dart';
 import 'package:jmcomic3/configs/login.dart' as login_config;
 import 'package:jmcomic3/configs/no_animation.dart';
 import 'package:jmcomic3/configs/pager_column_number.dart';
@@ -18,8 +18,10 @@ import 'package:jmcomic3/configs/pager_controller_mode.dart';
 import 'package:jmcomic3/configs/pager_cover_rate.dart';
 import 'package:jmcomic3/configs/pager_view_mode.dart';
 import 'package:jmcomic3/configs/proxy.dart';
+import 'package:jmcomic3/configs/search_title_words.dart';
 import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/configs/two_page_direction.dart';
+import 'package:jmcomic3/configs/using_right_click_pop.dart';
 import 'package:jmcomic3/configs/versions.dart';
 import 'package:jmcomic3/configs/volume_key_control.dart';
 import 'package:jmcomic3/configs/web_dav_password.dart';
@@ -243,9 +245,7 @@ Widget _host(Widget child, {double textScale = 1}) => MaterialApp(
   locale: const Locale('en'),
   localizationsDelegates: const [
     AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => MediaQuery(
@@ -397,7 +397,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.byIcon(Icons.image_outlined),
+        matching: find.byIcon(Icons.collections_bookmark_outlined),
       ),
     );
     await tester.pumpAndSettle();
@@ -555,7 +555,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.byIcon(Icons.image_outlined),
+        matching: find.byIcon(Icons.collections_bookmark_outlined),
       ),
     );
     await tester.pumpAndSettle();
@@ -626,9 +626,9 @@ void main() {
         final delegate =
             grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
         expect(delegate.crossAxisCount, columns);
-        expect(delegate.mainAxisSpacing, 0);
-        expect(delegate.crossAxisSpacing, 0);
-        expect(grid.padding, const EdgeInsets.all(10));
+        expect(delegate.mainAxisSpacing, 6);
+        expect(delegate.crossAxisSpacing, 6);
+        expect(grid.padding, const EdgeInsets.all(6));
         expect(
           tester.getTopLeft(find.byType(ComicPager).first).dy -
               tester.getTopLeft(find.byType(BrowserScreen)).dy,
@@ -668,6 +668,9 @@ void main() {
         await initNoAnimation();
         await initTwoPageDirection();
         await initVolumeKeyControl();
+        await initIgnoreVewLog();
+        await initSearchTitleWords();
+        await initUsingRightClickPop();
         await initWebDavSyncSwitch();
         await initWebDavUrl();
         await initWebDavUserName();

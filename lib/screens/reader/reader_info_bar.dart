@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:jmcomic3/configs/quiet_reading_mode.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 /// Status belongs to this mounted reader, never to a chapter-global singleton.
@@ -204,7 +205,7 @@ class _ReaderInfoBarState extends State<_ReaderInfoBarContent>
     );
     final singleRowWidth = sideWidth * 2 + textWidth(pageText) + 16;
     return ColoredBox(
-      color: const Color(0x99000000),
+      color: ReaderChromeColors.bar,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         child: DefaultTextStyle(

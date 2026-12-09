@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/entities.dart';
@@ -15,38 +16,36 @@ class ComicInfoCard extends StatelessWidget {
   final ComicBasic comic;
 
   const ComicInfoCard(this.comic, {this.link = false, Key? key})
-      : super(key: key);
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final cardSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
     final titleStyle = theme.textTheme.titleSmall!.copyWith(
       fontWeight: FontWeight.w500,
       height: 1.4,
     );
     final authorStyle = theme.textTheme.bodySmall!.copyWith(
-      color: theme.colorScheme.primary,
+      color: scheme.primary,
       height: 1.4,
     );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: .18),
-        ),
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .75)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-            clipBehavior: Clip.antiAlias,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
             child: JM3x4Cover(
               comicId: comic.id,
               width: 100 * 3 / 4,
@@ -89,8 +88,9 @@ class ComicInfoCard extends StatelessWidget {
                                       TextSpan(
                                         text: "  (JM${comic.id})",
                                         style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.orange.shade700,
+                                          fontSize: 12,
+                                          color: semantic.warning,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         recognizer: LongPressGestureRecognizer()
                                           ..onLongPress = () {
@@ -114,26 +114,28 @@ class ComicInfoCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                const SizedBox(height: 6),
-                link
-                    ? GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (BuildContext context) {
-                                return ComicSearchScreen(
-                                  initKeywords: comic.author,
-                                );
-                              },
-                            ),
-                          );
-                        },
-                        onLongPress: () {
-                          confirmCopy(context, comic.author);
-                        },
-                        child: Text(comic.author, style: authorStyle),
-                      )
-                    : Text(comic.author, style: authorStyle),
+                if (comic.author.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  link
+                      ? GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (BuildContext context) {
+                                  return ComicSearchScreen(
+                                    initKeywords: comic.author,
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                          onLongPress: () {
+                            confirmCopy(context, comic.author);
+                          },
+                          child: Text(comic.author, style: authorStyle),
+                        )
+                      : Text(comic.author, style: authorStyle),
+                ],
                 const SizedBox(height: 6),
                 _buildCategoryRow(context),
                 ..._buildDateMetaRow(context),
@@ -149,7 +151,7 @@ class ComicInfoCard extends StatelessWidget {
     if (comic is ComicSimple) {
       final simple = comic as ComicSimple;
       return Wrap(
-        spacing: 8,
+        spacing: 6,
         runSpacing: 4,
         children: [
           ..._category(context, simple.category),
@@ -166,11 +168,7 @@ class ComicInfoCard extends StatelessWidget {
     if (published == null && updated == null) {
       return const [];
     }
-    final style = TextStyle(
-      fontSize: 12,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      height: 1.4,
-    );
+    final style = Theme.of(context).textTheme.bodySmall;
     return [
       const SizedBox(height: 6),
       Wrap(
@@ -210,17 +208,21 @@ class ComicInfoCard extends StatelessWidget {
       return [];
     }
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primary.withValues(alpha: .08),
+          color: scheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: .65),
+          ),
         ),
         child: Text(
           category.title!,
           style: theme.textTheme.labelSmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -228,47 +230,18 @@ class ComicInfoCard extends StatelessWidget {
   }
 
   List<TextSpan> titleProcess(String name, BuildContext context) {
-    RegExp regExp = RegExp(r"\[[^\]]+\]");
+    final primary = Theme.of(context).colorScheme.primary;
+    final regExp = RegExp(r"\[[^\]]+\]");
     int start = 0;
-    List<TextSpan> result = [];
-    Iterable<Match> matches = regExp.allMatches(name);
-    for (Match match in matches) {
-      // =======
-      // if (match.start > start) {
-      //   result.add(TextSpan(text: name.substring(start, match.start)));
-      // }
-      // result.add(TextSpan(
-      //   text: name.substring(match.start, match.end),
-      //   style: const TextStyle(
-      //     color: Colors.blue,
-      //     decoration: TextDecoration.underline,
-      //   ),
-      //   recognizer: TapGestureRecognizer()
-      //     ..onTap = () {
-      //       Navigator.of(context).push(MaterialPageRoute(
-      //         builder: (BuildContext context) {
-      //           return ComicSearchScreen(
-      //             initKeywords: name.substring(match.start + 1, match.end - 1),
-      //           );
-      //         },
-      //       ));
-      //     },
-      // ));
-      // start = match.end;
-      // =======
+    final List<TextSpan> result = [];
+    for (final match in regExp.allMatches(name)) {
       if (match.start > start) {
         result.add(TextSpan(text: name.substring(start, match.start + 1)));
       }
       result.add(
         TextSpan(
           text: name.substring(match.start + 1, match.end - 1),
-          style: TextStyle(
-            // 30%蓝色 叠加本该有的颜色
-            color: Color.alphaBlend(
-              Colors.blue.withValues(alpha: 0.3),
-              Theme.of(context).textTheme.bodyMedium!.color!,
-            ),
-          ),
+          style: TextStyle(color: primary),
           recognizer: TapGestureRecognizer()
             ..onTap = () {
               Navigator.of(context).push(

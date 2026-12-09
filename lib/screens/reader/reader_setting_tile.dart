@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jmcomic3/configs/theme.dart';
 
 class ReaderSettingTile extends StatelessWidget {
   const ReaderSettingTile({
@@ -21,9 +22,7 @@ class ReaderSettingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = toggled == true;
-    final foreground = active
-        ? Theme.of(context).colorScheme.primaryFixedDim
-        : Colors.white;
+    final foreground = active ? ReaderChromeColors.accent : Colors.white;
     final borderRadius = BorderRadius.circular(12);
     return Semantics(
       container: true,

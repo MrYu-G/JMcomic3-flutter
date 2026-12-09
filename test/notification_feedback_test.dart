@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/network_api_host.dart';
+import 'package:jmcomic3/screens/components/network_api_host_setting.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/network_host_dialog.dart';
@@ -66,9 +66,7 @@ Future<void> _pumpApp(
         locale: locale,
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home:
@@ -92,7 +90,7 @@ Future<void> _pumpApp(
 Future<void> _openApi(WidgetTester tester) async {
   await tester.tap(find.text('Open API routing'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Refresh list'));
+  await tester.ensureVisible(find.byTooltip('Refresh list'));
 }
 
 void main() {
@@ -115,10 +113,14 @@ void main() {
       fixture.refreshGate = Completer<void>();
       await _pumpApp(tester);
       await _openApi(tester);
-      await tester.tap(find.text('Refresh list'));
+      await tester.tap(find.byTooltip('Refresh list'));
       await tester.pump();
-      expect(find.text('Refreshing…'), findsOneWidget);
-      await tester.tap(find.text('Refreshing…'));
+      expect(find.byTooltip('Refreshing…'), findsOneWidget);
+      final pendingRefresh = find.byWidgetPredicate(
+        (widget) => widget is IconButton && widget.tooltip == 'Refreshing…',
+      );
+      expect(tester.widget<IconButton>(pendingRefresh).onPressed, isNull);
+      await tester.tap(find.byTooltip('Refreshing…'));
       expect(fixture.refreshCalls, 1);
       fixture.refreshGate!.complete();
       await tester.pumpAndSettle();
@@ -158,13 +160,13 @@ void main() {
       fixture.fail = true;
       await _pumpApp(tester, dark: true, size: const Size(1100, 800));
       await _openApi(tester);
-      await tester.tap(find.text('Refresh list'));
+      await tester.tap(find.byTooltip('Refresh list'));
       await tester.pumpAndSettle();
       expect(find.text('Refresh failed'), findsOneWidget);
       expect(find.byType(NetworkHostDialog), findsOneWidget);
       await notificationCheckpoint?.call('api-refresh-failure-dark', tester);
       fixture.fail = false;
-      await tester.tap(find.text('Refresh list'));
+      await tester.tap(find.byTooltip('Refresh list'));
       await tester.pumpAndSettle();
       expect(find.text('Refresh failed'), findsNothing);
       expect(find.text('Routing list updated'), findsOneWidget);
@@ -180,7 +182,7 @@ void main() {
     fixture.refreshGate = Completer<void>();
     await _pumpApp(tester);
     await _openApi(tester);
-    await tester.tap(find.text('Refresh list'));
+    await tester.tap(find.byTooltip('Refresh list'));
     await tester.pump();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

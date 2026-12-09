@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 class NetworkProbeStatus extends StatelessWidget {
@@ -23,12 +24,12 @@ class NetworkProbeStatus extends StatelessWidget {
         color = colors.error;
       } else {
         final ping = snapshot.requireData;
+        final semantic = AppSemanticColors.of(context);
         title = '$ping ms';
-        final dark = colors.brightness == Brightness.dark;
         color = ping <= 200
-            ? (dark ? const Color(0xFF95D5AD) : const Color(0xFF227248))
+            ? semantic.success
             : ping <= 500
-            ? (dark ? const Color(0xFFF1CC88) : const Color(0xFF815615))
+            ? semantic.warning
             : colors.error;
       }
       return Text(

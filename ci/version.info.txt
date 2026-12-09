@@ -1,13 +1,23 @@
-v1.8.16+145
+v1.8.26+155
 
-2026-12-06
+2026-12-09
 
 ## 更新内容
 
-- 压缩 API 与图片分流弹窗，打开即测速。延迟与地址同行，长地址单行省略，选中线路用底色高亮。
-- 图片分流保留「当前 API」与「全部分流」分组。
+- 全面重构亮暗主题配色、字重层级与语义色板，区分手机端紧凑布局与桌面端宽屏布局，重做漫画翻页启动页，清理旧组件与重复操作。
+- 新增 Android 首次下载通知权限请求、漫画前台下载服务与进度通知，支持应用更新在后台下载并从通知栏返回安装或重试，保留官方 SHA-256 校验与手动安装授权。
+- 缓存近期访问过的漫画详情，重复进入同一漫画时不再反复请求，保留浏览记录更新、收藏失效与下拉刷新强制获取最新内容。
+- Android 刷新率设置改为清晰的 Hz 与分辨率选项并新增「跟随系统」，保留旧设置兼容；合并下载页面可见性感知轮询，在状态中简短提示失败阶段。
+- 移除 `window_manager` 依赖及其附带原生库（消除 Android 安装包中的 `libcnativeapi.so` 与 Windows 中的 `cnativeapi.dll`），改为在 Windows 原生运行器中直接通过 Win32 API 处理窗口尺寸读写与缩放监听。
+- 迁移至当前 Flutter Material、返回导航、图片解码与滚动 API，更新文件选择、权限与缩放列表依赖；修复线路保存失败选中状态、导出目录修改失败反馈及窄屏大字体评论翻页截断问题。
+- 并行加载独立启动配置，更新部分后端接口并清理旧实现。
 
 ## What's new
 
-- Make the API and image routing dialogs more compact. Routes test on open, long addresses stay on one line, and the selected route uses a highlight color.
-- Image routing keeps separate sections for the current API and all routes.
+- Overhaul light and dark themes, typography hierarchy, and semantic surfaces across compact mobile and expanded desktop layouts, with a redesigned comic page-flip startup splash and legacy widget cleanup.
+- Request Android notification permission on the first download, run comic downloads with foreground progress notifications, and support background Android app-update downloads with notification reopen, cancel, retry, SHA-256 verification, and user-driven installation.
+- Cache recently viewed comic details to avoid redundant loads on repeated entry while preserving history updates, favorite invalidation, and pull-to-refresh.
+- Replace Android refresh-rate labels with readable Hz/resolution choices and a System default option while preserving saved-setting compatibility; share visibility-aware download polling and show brief failure stage labels.
+- Remove the `window_manager` dependency and its bundled native library (`libcnativeapi.so` on Android and `cnativeapi.dll` on Windows), handling window size read/write and resize events directly in the Windows runner with Win32 APIs.
+- Migrate to current Flutter Material, back-navigation, image decoding, and scrolling APIs and update file-picker, permission, and zoomable-list dependencies; fix route selection after failed saves, export-folder error feedback, and narrow-screen large-text comment pagination.
+- Load independent startup preferences concurrently, update some backend interfaces, and remove obsolete code.

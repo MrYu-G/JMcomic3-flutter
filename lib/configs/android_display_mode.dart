@@ -1,77 +1,76 @@
-/// 显示模式, 仅安卓有效
-
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:jmcomic3/basic/android_display_mode.dart';
 import 'package:jmcomic3/basic/methods.dart';
-import 'package:jmcomic3/configs/android_version.dart';
-import 'package:jmcomic3/l10n/app_localizations.dart';
 
-import 'package:jmcomic3/screens/components/dialogs.dart';
+import 'android_version.dart';
 import 'string_property.dart';
 
-const _propertyName = "androidDisplayMode";
-List<String> _modes = [];
-String _androidDisplayMode = "";
+const _propertyName = 'androidDisplayMode';
+final androidDisplayMode = AndroidDisplayModeConfig();
 
-Future initAndroidDisplayMode() async {
-  if (Platform.isAndroid) {
-    _modes = await methods.loadAndroidModes();
-    _androidDisplayMode = normalizeAndroidDisplayModeValue(
-      await methods.loadProperty(_propertyName),
-      _modes,
-    );
-    await _changeMode();
+Future<void> initAndroidDisplayMode() async {
+  if (Platform.isAndroid && androidVersion >= 23) {
+    await androidDisplayMode.load();
   }
 }
 
-String normalizeAndroidDisplayModeValue(String raw, Iterable<String> modes) {
+AndroidDisplayMode? normalizeAndroidDisplayModeValue(
+  String raw,
+  Iterable<AndroidDisplayMode> modes,
+) {
   final value = parseStringPropertyValue(raw, trim: true);
-  if (value.isEmpty) {
-    return "";
+  // Earlier releases persisted Android Display.Mode.toString(). Read only its
+  // verified physical fields, ignoring IDs and alternative rates that can change.
+  final legacy = RegExp(
+    r'\bwidth=(\d+), height=(\d+), refreshRate=(\d+(?:\.\d+)?)',
+  ).firstMatch(value);
+  final preference = legacy == null
+      ? value
+      : '${legacy[1]}x${legacy[2]}@${double.parse(legacy[3]!)}';
+  for (final mode in modes) {
+    if (mode.preference == preference) return mode;
   }
-  // 刷新率配置最终会传给平台层；只接受当前设备枚举出的模式，旧缓存/手工迁移的脏值回退默认模式。
-  return modes.contains(value) ? value : "";
+  return null;
 }
 
-Future _changeMode() async {
-  await methods.setAndroidMode(_androidDisplayMode);
-}
+class AndroidDisplayModeConfig extends ChangeNotifier {
+  List<AndroidDisplayMode> _modes = const [];
+  AndroidDisplayMode? _selected;
+  bool _applying = false;
 
-Future<void> _chooseAndroidDisplayMode(BuildContext context) async {
-  if (Platform.isAndroid) {
-    List<String> list = [""];
-    list.addAll(_modes);
-    String? result = await chooseListDialog<String>(
-      context,
-      title: context.l10n.tr("安卓屏幕刷新率", en: "Android refresh rate"),
-      values: list,
+  List<AndroidDisplayMode> get modes => _modes;
+  AndroidDisplayMode? get selected => _selected;
+  bool get applying => _applying;
+
+  Future<void> load() async {
+    _modes = await methods.loadAndroidModes();
+    _selected = normalizeAndroidDisplayModeValue(
+      await methods.loadProperty(_propertyName),
+      modes,
     );
-    if (result != null) {
-      final value = normalizeAndroidDisplayModeValue(result, _modes);
-      await methods.saveProperty(_propertyName, value);
-      _androidDisplayMode = value;
-      await _changeMode();
+    await methods.setAndroidMode(selected?.id ?? 0);
+    notifyListeners();
+  }
+
+  Future<void> select(AndroidDisplayMode? mode) async {
+    _applying = true;
+    notifyListeners();
+    try {
+      await methods.setAndroidMode(mode?.id ?? 0);
+      try {
+        await methods.saveProperty(_propertyName, mode?.preference ?? '');
+      } catch (_) {
+        // Persistence failed after applying. Restore the previous window request
+        // so the visible and saved preference still describe the active choice.
+        await methods.setAndroidMode(selected?.id ?? 0);
+        rethrow;
+      }
+      _selected = mode;
+    } finally {
+      _applying = false;
+      notifyListeners();
     }
   }
-}
-
-Widget androidDisplayModeSetting() {
-  if (Platform.isAndroid && androidVersion >= 23) {
-    return StatefulBuilder(
-      builder: (BuildContext context, void Function(void Function()) setState) {
-        return ListTile(
-          title: Text(
-            context.l10n.tr("屏幕刷新率(安卓)", en: "Refresh rate (Android)"),
-          ),
-          subtitle: Text(_androidDisplayMode),
-          onTap: () async {
-            await _chooseAndroidDisplayMode(context);
-            setState(() {});
-          },
-        );
-      },
-    );
-  }
-  return Container();
 }

@@ -62,17 +62,6 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
     readerSession: key.readerSession,
   );
 
-  @override
-  ImageStreamCompleter loadBuffer(
-    PageImageProvider key,
-    DecoderBufferCallback decode,
-  ) {
-    return MultiFrameImageStreamCompleter(
-      codec: _loadAsyncWithBuffer(key, decode),
-      scale: key.scale,
-    );
-  }
-
   /// Direct codec hook for deterministic fixture tests. Production callers
   /// should resolve the provider through the Image widget so Flutter's image cache and
   /// lifecycle remain in charge.
@@ -98,11 +87,6 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
     return SynchronousFuture<PageImageProvider>(this);
   }
 
-  Future<ui.Codec> _loadAsyncWithBuffer(
-    PageImageProvider key,
-    DecoderBufferCallback decode,
-  ) => _withSession(() => _decodeWithBuffer(key, decode));
-
   Future<T> _withSession<T>(Future<T> Function() operation) async {
     try {
       return await (readerSession?.run(operation) ?? operation());
@@ -112,34 +96,6 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
         // image-cache listener before it can retain that late decoded frame.
         imageCache.evict(this, includeLive: true);
       }
-    }
-  }
-
-  Future<ui.Codec> _decodeWithBuffer(
-    PageImageProvider key,
-    DecoderBufferCallback decode,
-  ) async {
-    assert(key == this);
-    final bytes = await File(await _pathForKey(key)).readAsBytes();
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    final width = key.cacheWidth;
-    final height = key.cacheHeight;
-    if (width == null && height == null) {
-      return decode(buffer);
-    }
-    try {
-      return await decode(
-        buffer,
-        cacheWidth: width,
-        cacheHeight: height,
-        allowUpscaling: false,
-      );
-    } catch (_) {
-      // A decoder/plugin may reject a target-size request even though the
-      // canonical image is valid. Retry the same canonical bytes without a
-      // target so an optimization failure cannot turn into a page failure.
-      final fallbackBuffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-      return decode(fallbackBuffer);
     }
   }
 
@@ -281,6 +237,32 @@ void evictPageImageMemoryCache(
 }) {
   evictPageImageFileCaches(id, imageName);
   evictPageImageDecodeCache(id, imageName, includeLive: includeLive);
+}
+
+/// Release a reader's concrete keys without evicting another reader's session
+/// or unrelated legacy file/resize variants registered for the same page.
+void evictReaderImageMemoryCaches(
+  int id,
+  Set<PageImageProvider> providers, {
+  ReaderImageSession? readerSession,
+}) {
+  evictReaderPageImageFileCaches(id, {
+    for (final provider in providers)
+      (name: provider.imageName, path: provider.localPath),
+  }, readerSession: readerSession);
+  for (final provider in providers) {
+    final pageKey = _pageImageCacheKey(id, provider.imageName);
+    final sharedLive =
+        readerSession == null && imageCache.statusForKey(provider).live;
+    final keys = _pageImageDecodeKeys[pageKey];
+    if (!sharedLive && keys != null) {
+      keys.remove(provider);
+      if (keys.isEmpty) _pageImageDecodeKeys.remove(pageKey);
+    }
+    // Offline readers can share an identical provider. Keep their active
+    // stream; its last widget listener releases it after the reader is gone.
+    imageCache.evict(provider, includeLive: readerSession != null);
+  }
 }
 
 /// 仅淘汰 Flutter 解码缓存，覆盖相册页图和长条阅读器的文件/缩放缓存键。

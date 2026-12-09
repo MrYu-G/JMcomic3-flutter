@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/export_path.dart';
@@ -70,8 +70,8 @@ Future<_Fixture> _prepare(WidgetTester tester, List<int> ids) async {
 }
 
 VoidCallback _export(WidgetTester tester) => tester
-    .widget<MaterialButton>(
-      find.widgetWithText(MaterialButton, 'Export JMI separately'),
+    .widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Export JMI separately'),
     )
     .onPressed!;
 

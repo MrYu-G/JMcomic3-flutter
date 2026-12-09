@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/network_cdn_host.dart';
+import 'package:jmcomic3/screens/components/network_cdn_host_setting.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/network_host_dialog.dart';
@@ -45,9 +45,7 @@ Future<void> _openChooser(
         ),
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -88,6 +86,8 @@ void main() {
   late List<String> savedHosts;
   late String loadedHost;
   late bool failHostList;
+  late bool failSave;
+  Completer<void>? saveGate;
   late String apiHost;
   late String imageHost;
   late List<String> backendHosts;
@@ -99,6 +99,8 @@ void main() {
     savedHosts = [];
     loadedHost = _initialHost;
     failHostList = false;
+    failSave = false;
+    saveGate = null;
     apiHost = 'api.example.invalid';
     imageHost = '';
     backendHosts = [..._backendHosts];
@@ -125,6 +127,13 @@ void main() {
               response = '${await probe(request['params'] as String)}';
             case 'save_cdn_host':
               savedHosts.add(request['params'] as String);
+              await saveGate?.future;
+              if (failSave) {
+                return jsonEncode({
+                  'error_message': 'Synthetic save failure',
+                  'response_data': '',
+                });
+              }
               response = '';
             default:
               throw StateError('Unexpected method: ${request['method']}');
@@ -138,6 +147,34 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
   });
+
+  for (final fail in [false, true]) {
+    testWidgets(
+      'CDN publishes a pending selection only on save success: $fail',
+      (tester) async {
+        failSave = fail;
+        saveGate = Completer<void>();
+        await _openManualEditor(tester);
+        const host = 'pending-cdn.example.invalid';
+        await tester.enterText(find.byType(TextField), host);
+        await tester.tap(find.text('Confirm'));
+        await tester.pumpAndSettle();
+        expect(savedHosts, [host]);
+        expect(currentCdnHostName, _initialHost);
+        expect(cdnHostCandidates, isNot(contains(host)));
+        saveGate!.complete();
+        await tester.pumpAndSettle();
+        expect(currentCdnHostName, fail ? _initialHost : host);
+        expect(cdnHostCandidates.contains(host), !fail);
+        expect(
+          find.text('Could not save route. Retry.'),
+          fail ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
+  }
 
   testWidgets(
     'CDN reloads current API provenance and shares automatic probes',
@@ -238,7 +275,7 @@ void main() {
   ) async {
     await _openChooser(tester);
     expect(find.text('No image route available'), findsOneWidget);
-    expect(find.byType(CdnOptionRow), findsNWidgets(_backendHosts.length));
+    expect(find.byType(NetworkHostOption), findsNWidgets(_backendHosts.length));
     await tester.tap(find.text(_initialHost));
     await tester.pumpAndSettle();
     expect(savedHosts, [_initialHost]);
@@ -296,7 +333,10 @@ void main() {
     expect(savedHosts, isEmpty);
     await _openChooser(tester);
     expect(find.byKey(Key('CDN:$loadedHost')), findsOneWidget);
-    expect(find.byType(CdnOptionRow), findsNWidgets(_backendHosts.length + 1));
+    expect(
+      find.byType(NetworkHostOption),
+      findsNWidgets(_backendHosts.length + 1),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -307,7 +347,7 @@ void main() {
     await initCdnHost();
     await _openChooser(tester);
     expect(currentCdnHostName, _initialHost);
-    expect(find.byType(CdnOptionRow), findsOneWidget);
+    expect(find.byType(NetworkHostOption), findsOneWidget);
     expect(find.byKey(const Key('CDN:$_initialHost')), findsOneWidget);
     expect(savedHosts, isEmpty);
     expect(tester.takeException(), isNull);

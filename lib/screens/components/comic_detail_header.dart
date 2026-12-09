@@ -1,10 +1,11 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/basic/publication_date.dart';
 import 'package:jmcomic3/configs/display_jmcode.dart';
 import 'package:jmcomic3/configs/search_title_words.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'images.dart';
@@ -53,9 +54,8 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
     final album = widget.album;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final panel = theme.brightness == Brightness.dark
-        ? Colors.white.withValues(alpha: .05)
-        : scheme.onSurface.withValues(alpha: .045);
+    final semantic = AppSemanticColors.of(context);
+    final panel = scheme.surfaceContainerLow;
     final tags = _uniqueValues(album.tags);
     final authors = _uniqueValues(album.author);
     final works = _uniqueValues(album.works);
@@ -65,10 +65,8 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
         : widget.simple?.name ?? 'JM${album.id}';
     final description = album.description.trim();
     final dark = theme.brightness == Brightness.dark;
-    final authorColor = dark
-        ? const Color(0xFFC4B5FD)
-        : const Color(0xFF6D48AD);
-    final workColor = dark ? const Color(0xFFF4CE83) : const Color(0xFF97651C);
+    final authorColor = semantic.authorAccent;
+    final workColor = semantic.workAccent;
     final updated = _formatTimestamp(album.updateAt ?? widget.simple?.updateAt);
     // Backend addtime represents API adddate, encoded as a UTC calendar day.
     // Historical preview metadata may contain an update date; do not reuse it.
@@ -80,7 +78,11 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
         final compact =
             constraints.maxWidth <= 360 ||
             MediaQuery.textScalerOf(context).scale(16) > 20;
-        final coverWidth = compact ? 104.0 : 120.0;
+        final coverWidth = compact
+            ? 104.0
+            : constraints.maxWidth >= 680
+            ? 136.0
+            : 120.0;
         final metaStyle = TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w400,
@@ -125,10 +127,10 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
                                   _DetailChip(
                                     label: categories[index],
                                     background: index == 0
-                                        ? const Color(0xFFD63D88)
+                                        ? scheme.primaryContainer
                                         : panel,
                                     foreground: index == 0
-                                        ? Colors.white
+                                        ? scheme.onPrimaryContainer
                                         : scheme.onSurfaceVariant,
                                     rounded: true,
                                     onTap: () =>
@@ -246,12 +248,12 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
                         label: tag,
                         background: _tagColor(
                           tag,
-                          dark,
+                          semantic.tagPalette,
                         ).withValues(alpha: dark ? .15 : .10),
-                        foreground: _tagColor(tag, dark),
+                        foreground: _tagColor(tag, semantic.tagPalette),
                         borderColor: _tagColor(
                           tag,
-                          dark,
+                          semantic.tagPalette,
                         ).withValues(alpha: dark ? .25 : .20),
                         onTap: () => widget.onSearch(tag),
                         onLongPress: () => confirmCopy(context, tag),
@@ -333,24 +335,12 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
       .toList();
 
   // Keep a tag's color consistent when tags are expanded or reordered.
-  static Color _tagColor(String tag, bool dark) {
-    const light = [
-      Color(0xFF087F9B),
-      Color(0xFF7353B5),
-      Color(0xFFA13773),
-      Color(0xFF28765E),
-    ];
-    const night = [
-      Color(0xFF7BDBEE),
-      Color(0xFFC5AEF4),
-      Color(0xFFF0A5C9),
-      Color(0xFF88D8B5),
-    ];
+  static Color _tagColor(String tag, List<Color> palette) {
     var hash = 0;
     for (final rune in tag.runes) {
-      hash = (hash * 31 + rune) % light.length;
+      hash = (hash * 31 + rune) % palette.length;
     }
-    return (dark ? night : light)[hash];
+    return palette[hash];
   }
 
   static String? _formatTimestamp(int? timestamp) {
@@ -612,9 +602,7 @@ class _DetailExpandButton extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      foregroundColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF22D3EE)
-          : const Color(0xFF087F9B),
+      foregroundColor: Theme.of(context).colorScheme.primary,
       padding: const EdgeInsets.symmetric(vertical: 4),
       minimumSize: const Size(0, 30),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,

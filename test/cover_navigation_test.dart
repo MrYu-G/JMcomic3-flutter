@@ -1,8 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/page_image_provider.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
@@ -51,9 +50,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             builder: (context, child) => RepaintBoundary(
               key: const ValueKey('cover-navigation-preview'),
@@ -65,7 +62,7 @@ void main() {
                   height: 320,
                   child: ListView.builder(
                     controller: controller,
-                    cacheExtent: 0,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(0),
                     itemExtent: 140,
                     itemCount: 30,
                     itemBuilder: (_, index) => index == 0
@@ -189,9 +186,7 @@ void main() {
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: const [
                 AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
               ],
               home: Scaffold(
                 body: Padding(
@@ -211,7 +206,8 @@ void main() {
                               )
                             : ListView.builder(
                                 controller: controller,
-                                cacheExtent: 2000,
+                                scrollCacheExtent:
+                                    const ScrollCacheExtent.pixels(2000),
                                 itemExtent: 140,
                                 itemCount: 30,
                                 itemBuilder: (_, index) => item(index),

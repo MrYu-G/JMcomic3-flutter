@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/methods.dart';
@@ -72,6 +72,7 @@ class ComicInfoScreen extends StatefulWidget {
 class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   static const _contentWidth = 800.0;
   bool _favouriteLoading = false;
+  bool _refreshing = false;
   int _tabIndex = 0;
   final Set<int> _visitedTabs = {0};
   ModalRoute<void>? _route;
@@ -80,13 +81,14 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   int _albumGeneration = 0;
   late Future<ViewLog?> _viewFuture = methods.findViewLog(widget.comicId);
 
-  Future<AlbumResponse> _loadAlbum() async {
+  Future<AlbumResponse> _loadAlbum({bool forceRefresh = false}) async {
     final generation = ++_albumGeneration;
     final comicId = widget.comicId;
     final album = await methods.album(
       comicId,
       ignoreViewLog: currentIgnoreVewLog(),
       includeListingDate: false,
+      forceRefresh: forceRefresh,
     );
     if (mounted &&
         widget.comicId == comicId &&
@@ -140,9 +142,10 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   }
 
   Future<void> _refresh() async {
-    if (_favouriteLoading) return;
-    final future = _loadAlbum();
+    if (_favouriteLoading || _refreshing) return;
+    final future = _loadAlbum(forceRefresh: true);
     setState(() {
+      _refreshing = true;
       _listingDateFuture = null;
       _albumFuture = future;
       _viewFuture = methods.findViewLog(widget.comicId);
@@ -151,6 +154,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
       await future;
     } catch (_) {
       // The album FutureBuilder owns the retry state.
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
@@ -246,10 +251,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final background = theme.brightness == Brightness.dark
-        ? const Color(0xFF0D0D0F)
-        : theme.colorScheme.surface;
+    final background = Theme.of(context).scaffoldBackgroundColor;
     return rightClickPop(
       context: context,
       child: FutureBuilder<AlbumResponse>(
@@ -264,9 +266,6 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
             backgroundColor: background,
             appBar: AppBar(
               backgroundColor: background,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              scrolledUnderElevation: 0,
               leading: _navButton(
                 Icons.chevron_left,
                 () => Navigator.maybePop(context),
@@ -435,82 +434,98 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   }
 
   Widget _body(AlbumResponse album) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final indicatorSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerHigh
+        : scheme.surfaceContainerLowest;
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: SingleChildScrollView(
-        key: const ValueKey('comic-detail-scroll'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _contentWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ComicDetailHeader(
-                  key: ValueKey(album.id),
-                  album: album,
-                  listingDateFuture: _listingDateFuture,
-                  simple: effectiveComicInfoSimple(
-                    widget.simple,
-                    widget.comicId,
+      displacement: 56,
+      strokeWidth: 2.2,
+      color: scheme.primary,
+      backgroundColor: indicatorSurface,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+        child: SingleChildScrollView(
+          key: const ValueKey('comic-detail-scroll'),
+          physics: _refreshing
+              ? const NeverScrollableScrollPhysics()
+              : const _DampedPullScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _contentWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ComicDetailHeader(
+                    key: ValueKey(album.id),
+                    album: album,
+                    listingDateFuture: _listingDateFuture,
+                    simple: effectiveComicInfoSimple(
+                      widget.simple,
+                      widget.comicId,
+                    ),
+                    onSearch: _search,
                   ),
-                  onSearch: _search,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                  child: _tabs(album),
-                ),
-                Divider(
-                  key: const ValueKey('comic-detail-directory-divider'),
-                  height: 24,
-                  thickness: .8,
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Offstage(
-                        key: const ValueKey('comic-detail-panel-chapters'),
-                        offstage: _tabIndex != 0,
-                        child: ComicDetailChapters(
-                          album: album,
-                          viewFuture: _viewFuture,
-                          onRead: (chapter, page) =>
-                              _read(album, chapter, page),
-                        ),
-                      ),
-                      if (_visitedTabs.contains(1))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                    child: _tabs(album),
+                  ),
+                  Divider(
+                    key: const ValueKey('comic-detail-directory-divider'),
+                    height: 24,
+                    thickness: .8,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Offstage(
-                          key: const ValueKey('comic-detail-panel-comments'),
-                          offstage: _tabIndex != 1,
-                          child: ComicCommentsList(
-                            mode: 'manhua',
-                            aid: album.id,
+                          key: const ValueKey('comic-detail-panel-chapters'),
+                          offstage: _tabIndex != 0,
+                          child: ComicDetailChapters(
+                            album: album,
+                            viewFuture: _viewFuture,
+                            onRead: (chapter, page) =>
+                                _read(album, chapter, page),
                           ),
                         ),
-                      if (_visitedTabs.contains(2))
-                        Offstage(
-                          key: const ValueKey('comic-detail-panel-related'),
-                          offstage: _tabIndex != 2,
-                          child: album.relatedList.isEmpty
-                              ? _emptyPanel(
-                                  context.l10n.tr(
-                                    '暂无推荐',
-                                    en: 'No recommendations',
+                        if (_visitedTabs.contains(1))
+                          Offstage(
+                            key: const ValueKey('comic-detail-panel-comments'),
+                            offstage: _tabIndex != 1,
+                            child: ComicCommentsList(
+                              mode: 'manhua',
+                              aid: album.id,
+                            ),
+                          ),
+                        if (_visitedTabs.contains(2))
+                          Offstage(
+                            key: const ValueKey('comic-detail-panel-related'),
+                            offstage: _tabIndex != 2,
+                            child: album.relatedList.isEmpty
+                                ? _emptyPanel(
+                                    context.l10n.tr(
+                                      '暂无推荐',
+                                      en: 'No recommendations',
+                                    ),
+                                  )
+                                : ComicList(
+                                    data: album.relatedList,
+                                    inScroll: true,
                                   ),
-                                )
-                              : ComicList(
-                                  data: album.relatedList,
-                                  inScroll: true,
-                                ),
-                        ),
-                    ],
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -526,7 +541,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
       '${context.l10n.tr('推荐', en: 'Recommended')}${album == null ? '' : ' ${album.relatedList.length}'}',
     ];
     return Material(
-      color: scheme.onSurface.withValues(alpha: .05),
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
@@ -581,11 +596,11 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     const SizedBox(height: 12),
                     const Spacer(),
                     Container(
-                      height: 2,
-                      width: 32,
+                      height: 2.5,
+                      width: 28,
                       decoration: BoxDecoration(
                         color: index == _tabIndex
-                            ? const Color(0xFF22CDE0)
+                            ? scheme.primary
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(2),
                       ),
@@ -701,70 +716,51 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                         final target = album == null
                             ? null
                             : comicDetailReadingTarget(album, snapshot.data);
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(28),
-                            gradient: ready
-                                ? const LinearGradient(
-                                    colors: [
-                                      Color(0xFF19CADE),
-                                      Color(0xFF347FF5),
-                                    ],
-                                  )
-                                : null,
-                          ),
-                          child: FilledButton(
-                            key: const ValueKey('comic-detail-read'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              foregroundColor: Colors.white,
-                              shadowColor: Colors.transparent,
-                              minimumSize: const Size(0, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 13,
-                              ),
-                              shape: const StadiumBorder(),
-                              textStyle: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                        return FilledButton(
+                          key: const ValueKey('comic-detail-read'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
                             ),
-                            onPressed: ready && target != null
-                                ? () => _read(
-                                    album,
-                                    target.chapterId,
-                                    target.page,
-                                  )
-                                : null,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  !ready
-                                      ? context.l10n.loading
-                                      : target!.continuing
-                                      ? context.l10n.tr(
-                                          '继续阅读',
-                                          en: 'Continue reading',
-                                        )
-                                      : context.l10n.tr(
-                                          '开始阅读',
-                                          en: 'Start reading',
-                                        ),
-                                  textAlign: TextAlign.center,
+                            shape: const StadiumBorder(),
+                            textStyle: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
                                 ),
-                                if (ready && target!.continuing)
-                                  Text(
-                                    'P${target.page + 1}',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w400,
-                                    ),
+                          ),
+                          onPressed: ready && target != null
+                              ? () =>
+                                    _read(album, target.chapterId, target.page)
+                              : null,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                !ready
+                                    ? context.l10n.loading
+                                    : target!.continuing
+                                    ? context.l10n.tr(
+                                        '继续阅读',
+                                        en: 'Continue reading',
+                                      )
+                                    : context.l10n.tr(
+                                        '开始阅读',
+                                        en: 'Start reading',
+                                      ),
+                                textAlign: TextAlign.center,
+                              ),
+                              if (ready && target!.continuing)
+                                Text(
+                                  'P${target.page + 1}',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w400,
                                   ),
-                              ],
-                            ),
+                                ),
+                            ],
                           ),
                         );
                       },
@@ -804,5 +800,24 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
         ),
       ),
     );
+  }
+}
+
+/// Adds deliberate resistance to downward pull-to-refresh at the top edge so
+/// refreshes do not trigger from accidental micro-drags while keeping normal
+/// in-page scrolling crisp and native.
+class _DampedPullScrollPhysics extends ScrollPhysics {
+  const _DampedPullScrollPhysics({super.parent});
+
+  @override
+  _DampedPullScrollPhysics applyTo(ScrollPhysics? ancestor) =>
+      _DampedPullScrollPhysics(parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    if (offset > 0 && position.pixels <= position.minScrollExtent) {
+      return offset * 0.42;
+    }
+    return super.applyPhysicsToUserOffset(position, offset);
   }
 }

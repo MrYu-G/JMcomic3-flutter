@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import '../../basic/methods.dart';
@@ -30,6 +31,8 @@ class ComicDownloadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final statusColor = _statusColor(context);
     final reason = downloadFailureText(context, comic.lastError);
     final status = reason == null
         ? _statusText(context)
@@ -37,10 +40,13 @@ class ComicDownloadCard extends StatelessWidget {
         ? reason
         : '${_statusText(context)} · $reason';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Theme.of(context).dividerColor),
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: .6),
+            width: .8,
+          ),
         ),
       ),
       child: Row(
@@ -49,7 +55,7 @@ class ComicDownloadCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: JM3x4Cover(comicId: comic.id, width: 60, height: 80),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +81,7 @@ class ComicDownloadCard extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Wrap(
                   spacing: 8,
                   runSpacing: 2,
@@ -84,13 +90,13 @@ class ComicDownloadCard extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(_statusIcon(), size: 14, color: _statusColor()),
+                        Icon(_statusIcon(), size: 14, color: statusColor),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             status,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: _statusColor(),
+                              color: statusColor,
                             ),
                           ),
                         ),
@@ -103,8 +109,8 @@ class ComicDownloadCard extends StatelessWidget {
                   ],
                 ),
                 if (comic.downloadProgress != null) ...[
-                  const SizedBox(height: 5),
-                  _buildProgress(context),
+                  const SizedBox(height: 6),
+                  _buildProgress(context, statusColor),
                 ],
               ],
             ),
@@ -121,19 +127,18 @@ class ComicDownloadCard extends StatelessWidget {
     );
   }
 
-  Widget _buildProgress(BuildContext context) {
+  Widget _buildProgress(BuildContext context, Color color) {
     final progress = comic.downloadProgress;
     if (progress == null) {
-      return Container();
+      return const SizedBox.shrink();
     }
-    final color = _statusColor();
     return ClipRRect(
       borderRadius: const BorderRadius.all(Radius.circular(3)),
       child: LinearProgressIndicator(
         value: comic.isDeleting ? null : progress,
         minHeight: 4,
         color: color,
-        backgroundColor: color.withValues(alpha: .14),
+        backgroundColor: color.withValues(alpha: .16),
       ),
     );
   }
@@ -160,23 +165,15 @@ class ComicDownloadCard extends StatelessWidget {
     return context.l10n.tr("未知状态", en: "Unknown status");
   }
 
-  Color _statusColor() {
-    if (comic.isQueuedOrDownloading) {
-      return Colors.blue;
-    }
-    if (comic.isDownloaded) {
-      return Colors.green;
-    }
-    if (comic.isFailed) {
-      return Colors.red;
-    }
-    if (comic.isPaused) {
-      return Colors.blueGrey;
-    }
-    if (comic.isDeleting) {
-      return Colors.orange;
-    }
-    return Colors.grey;
+  Color _statusColor(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    if (comic.isQueuedOrDownloading) return semantic.info;
+    if (comic.isDownloaded) return semantic.success;
+    if (comic.isFailed) return scheme.error;
+    if (comic.isPaused) return scheme.onSurfaceVariant;
+    if (comic.isDeleting) return semantic.warning;
+    return scheme.onSurfaceVariant;
   }
 
   IconData _statusIcon() {
