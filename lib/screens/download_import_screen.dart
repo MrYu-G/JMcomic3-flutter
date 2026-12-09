@@ -2,10 +2,11 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:filesystem_picker/filesystem_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/file_actions.dart';
+
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'components/right_click_pop.dart';
@@ -403,6 +404,7 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
       );
     }
     final file = await FilePicker.pickFile(
+      windowsOptions: const WindowsOptions(addToRecent: true),
       dialogTitle: context.l10n.tr('选择要导入的文件', en: 'Choose file to import'),
       type: FileType.custom,
       allowedExtensions: ['zip', 'jmi'],

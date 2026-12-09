@@ -1,12 +1,12 @@
-import 'dart:async';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
-import 'package:jmcomic3/basic/navigator.dart';
+import 'package:jmcomic3/configs/theme.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'components/feedback.dart';
 import 'components/chapter_flow.dart';
+import 'components/comic_download_card.dart' show downloadFailureText;
+import 'components/download_polling.dart';
 import 'components/right_click_pop.dart';
 import 'comic_download_shared.dart';
 import 'downloads_screen.dart';
@@ -20,8 +20,8 @@ class ComicDownloadScreen extends StatefulWidget {
   State<ComicDownloadScreen> createState() => _ComicDownloadScreenState();
 }
 
-class _ComicDownloadScreenState extends State<ComicDownloadScreen>
-    with WidgetsBindingObserver, RouteAware {
+class _ComicDownloadScreenState
+    extends DownloadPollingState<ComicDownloadScreen> {
   late final List<Series> _series = downloadSeriesForAlbum(widget.album);
   final Map<int, DownloadCreateChapter> _existing = {};
   final Set<int> _selected = {};
@@ -33,11 +33,8 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
   bool _submitFailed = false;
   bool _refreshing = false;
   bool _refreshAfterPending = false;
-  bool _foreground = true;
-  bool _routeVisible = true;
-  ModalRoute<void>? _route;
-  Timer? _progressTimer;
   int _taskGeneration = 0;
+  DownloadFailure? _lastError;
 
   bool get _busy => _loading || _submitting;
   Set<int> get _available =>
@@ -46,43 +43,11 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _refresh();
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route != null && route != _route) {
-      routeObserver.unsubscribe(this);
-      _route = route;
-      routeObserver.subscribe(this, route);
-    }
-  }
-
-  @override
-  void didPushNext() {
-    _routeVisible = false;
-    _progressTimer?.cancel();
-  }
-
-  @override
-  void didPopNext() {
-    _routeVisible = true;
-    _refreshOnReturn();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
-    _progressTimer?.cancel();
-    if (_foreground && _routeVisible) _refreshOnReturn();
-  }
-
-  void _refreshOnReturn() {
+  void refreshDownloadStatus() {
     if (_loadFailed) return;
     if (_refreshing) {
       // Downloads may have changed while this route/app was hidden. Discard a
@@ -94,33 +59,21 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
     }
   }
 
-  @override
-  void dispose() {
-    _progressTimer?.cancel();
-    routeObserver.unsubscribe(this);
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
   void _scheduleProgressRefresh() {
-    _progressTimer?.cancel();
-    if (!mounted || !_foreground || !_routeVisible || _loadFailed || _busy) {
-      return;
-    }
-    if (!_existing.values.any(
-      (chapter) =>
-          chapter.dlStatus == null ||
-          chapter.dlStatus == 0 ||
-          chapter.dlStatus == 3,
-    )) {
-      return;
-    }
-    _progressTimer = Timer(const Duration(seconds: 2), () {
-      if (_route?.isCurrent != false) _refresh(silent: true);
-    });
+    scheduleDownloadPolling(
+      !_loadFailed &&
+          !_busy &&
+          _existing.values.any(
+            (chapter) =>
+                chapter.dlStatus == null ||
+                chapter.dlStatus == 0 ||
+                chapter.dlStatus == 3,
+          ),
+    );
   }
 
   void _applyTask(DownloadCreate? task) {
+    _lastError = task?.lastError;
     _existing
       ..clear()
       ..addEntries(
@@ -133,7 +86,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
 
   Future<void> _refresh({bool silent = false}) async {
     if (_busy || _refreshing) return;
-    _progressTimer?.cancel();
+    stopDownloadPolling();
     _refreshing = true;
     final generation = _taskGeneration;
     setState(() {
@@ -159,7 +112,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
       _refreshAfterPending = false;
       if (mounted) {
         setState(() => _loading = false);
-        if (refreshAgain && _foreground && _routeVisible && !_submitting) {
+        if (refreshAgain && downloadScreenVisible && !_submitting) {
           _refresh(silent: true);
         } else {
           _scheduleProgressRefresh();
@@ -171,7 +124,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
   Future<void> _submit() async {
     if (_busy || !_loaded || _loadFailed || _selected.isEmpty) return;
     _taskGeneration++;
-    _progressTimer?.cancel();
+    stopDownloadPolling();
     setState(() {
       _submitting = true;
       _submitFailed = false;
@@ -205,6 +158,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
           ),
           chapters: chapters,
         ),
+        locale: Localizations.localeOf(context).languageCode,
       );
       if (!mounted) return;
       setState(() {
@@ -374,9 +328,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
   }
 
   Color _downloadGreen(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF81C995)
-      : const Color(0xFF27834A);
+      AppSemanticColors.of(context).success;
 
   Widget _summary(BuildContext context, {required bool compact}) {
     final theme = Theme.of(context);
@@ -520,6 +472,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
   String? _chapterLabel(BuildContext context, DownloadCreateChapter? detail) {
     if (detail == null) return null;
     final progress = detail.dlProgress;
+    final failure = _lastError?.chapterId == detail.id ? _lastError : null;
     return switch (detail.dlStatus) {
       1 => context.l10n.tr('已下载', en: 'Downloaded'),
       0 =>
@@ -529,7 +482,9 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
                 '下载中 · ${(progress * 100).floor()}%',
                 en: 'Downloading · ${(progress * 100).floor()}%',
               ),
-      2 => context.l10n.tr('下载失败', en: 'Failed'),
+      2 =>
+        downloadFailureText(context, failure) ??
+            context.l10n.tr('下载失败', en: 'Failed'),
       3 => context.l10n.tr('正在删除', en: 'Deleting'),
       4 => context.l10n.tr('已暂停', en: 'Paused'),
       _ => context.l10n.tr('已添加到下载列表', en: 'Already in Downloads'),
@@ -693,9 +648,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen>
               strokeWidth: 2.5,
               strokeCap: StrokeCap.round,
               color: _downloadGreen(context),
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF555B60)
-                  : const Color(0xFFD6DBDE),
+              backgroundColor: colors.outlineVariant,
             ),
           ),
           Icon(Icons.arrow_downward_rounded, color: colors.primary, size: 19),

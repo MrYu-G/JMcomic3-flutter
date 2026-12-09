@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/method_response_decoder.dart';
 import 'package:jmcomic3/basic/methods.dart';
-import 'package:jmcomic3/configs/android_display_mode.dart';
 import 'package:jmcomic3/configs/app_font_size.dart';
 import 'package:jmcomic3/configs/app_locale.dart';
 import 'package:jmcomic3/configs/app_orientation.dart';
@@ -1044,20 +1043,6 @@ void main() {
     );
   });
 
-  test('android display mode accepts only current device modes', () {
-    const modes = ['60.000', '90.000', '120.000'];
-
-    expect(
-      normalizeAndroidDisplayModeValue(jsonEncode(' 120.000 '), modes),
-      '120.000',
-    );
-    expect(
-      normalizeAndroidDisplayModeValue(jsonEncode(jsonEncode('90.000')), modes),
-      '90.000',
-    );
-    expect(normalizeAndroidDisplayModeValue('144.000', modes), '');
-  });
-
   test(
     'sortCategories uses saved order without repeated index scans',
     () async {
@@ -1206,18 +1191,6 @@ void main() {
     );
 
     expect(list, ['a', 'a', 'b']);
-  });
-
-  test('method response decoder shares platform list normalization', () {
-    final modes = decodeStringListValue(
-      {'modes': '[" 60Hz ", "60Hz", null, " 90Hz "]'},
-      'androidGetModes',
-      dedupe: true,
-    );
-
-    // 平台通道和后端列表共用同一个归一化入口，避免设置页重复解包对象壳。
-    expect(modes, ['60Hz', '90Hz']);
-    expect(() => modes.add('120Hz'), throwsUnsupportedError);
   });
 
   test('API host init normalizes persisted URL-like values', () async {
@@ -1430,105 +1403,6 @@ void main() {
     expect(fallback.single.id, 20);
     expect(fallback.single.name, 'album');
     expect(fallback.single.sort, '1');
-  });
-
-  test('Methods.loadAndroidModes normalizes mixed payload safely', () async {
-    const channel = MethodChannel('methods');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'androidGetModes') {
-        return [' 60Hz ', 120, '', null, '120', '60Hz'];
-      }
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
-    final modes = await methods.loadAndroidModes();
-
-    // 通道返回混合类型时仍应稳定解析，避免设置页因为脏值直接抛错。
-    expect(modes, ['60Hz', '120']);
-  });
-
-  test(
-    'Methods.loadAndroidModes supports object payload with modes list',
-    () async {
-      const channel = MethodChannel('methods');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'androidGetModes') {
-          return {
-            'modes': [' 60Hz ', null, '120Hz', '60Hz'],
-          };
-        }
-        return null;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
-      final modes = await methods.loadAndroidModes();
-
-      expect(modes, ['60Hz', '120Hz']);
-    },
-  );
-
-  test(
-    'Methods.loadAndroidModes supports object payload with json list string',
-    () async {
-      const channel = MethodChannel('methods');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'androidGetModes') {
-          return {'mode_list': '[" 90Hz ","120Hz","90Hz"]'};
-        }
-        return null;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
-      final modes = await methods.loadAndroidModes();
-
-      expect(modes, ['90Hz', '120Hz']);
-    },
-  );
-
-  test('Methods.loadAndroidModes falls back on platform exceptions', () async {
-    const channel = MethodChannel('methods');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'androidGetModes') {
-        throw PlatformException(
-          code: 'unavailable',
-          message: 'no display mode',
-        );
-      }
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
-    final modes = await methods.loadAndroidModes();
-
-    expect(modes, isEmpty);
-  });
-
-  test('Methods.setAndroidMode trims mode before invoking channel', () async {
-    const channel = MethodChannel('methods');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    String? modeArg;
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'androidSetMode') {
-        final payload = call.arguments as Map<dynamic, dynamic>;
-        modeArg = payload['mode']?.toString();
-      }
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-
-    await methods.setAndroidMode(' 120Hz ');
-
-    expect(modeArg, '120Hz');
   });
 
   test(

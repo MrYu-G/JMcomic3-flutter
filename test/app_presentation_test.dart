@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/basic/trusted_updates.dart';
@@ -25,7 +27,48 @@ import 'trusted_updates_test.dart' show releaseFixture;
 
 const _channel = MethodChannel('methods');
 const _preview = ValueKey('app-presentation-preview');
+final _saveScreenshots =
+    Platform.environment['PRESENTATION_SCREENSHOTS'] == '1';
 Future<void> Function(String name, WidgetTester tester)? presentationCheckpoint;
+
+Future<void> _captureIfEnabled(String name, WidgetTester tester) async {
+  await presentationCheckpoint?.call(name, tester);
+  if (!_saveScreenshots) return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_preview),
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = File('build/checks/ui-overhaul/$name.png');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(
+        bytes!.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    } finally {
+      image.dispose();
+    }
+  });
+}
+
+Future<void> _loadPreviewFonts(WidgetTester tester) async {
+  if (!_saveScreenshots) return;
+  await tester.runAsync(() async {
+    for (final path in [
+      'C:/Windows/Fonts/msyh.ttc',
+      'C:/Windows/Fonts/segoeui.ttf',
+    ]) {
+      final file = File(path);
+      if (!await file.exists()) continue;
+      final bytes = ByteData.sublistView(await file.readAsBytes());
+      for (final family in ['PresentationPreview', 'Roboto']) {
+        await (FontLoader(family)..addFont(Future.value(bytes))).load();
+      }
+      break;
+    }
+  });
+}
 
 class _Fixture {
   final requests = <String>[];
@@ -86,25 +129,35 @@ Widget _host(
   bool reduceMotion = false,
   double scale = 1,
   String locale = 'en',
-}) => MaterialApp(
-  theme: dark ? darkTheme : lightTheme,
-  locale: Locale(locale),
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(
-      disableAnimations: reduceMotion,
-      textScaler: TextScaler.linear(scale),
+}) {
+  final base = dark ? darkTheme : lightTheme;
+  final effectiveTheme = _saveScreenshots
+      ? base.copyWith(
+          textTheme: base.textTheme.apply(fontFamily: 'PresentationPreview'),
+          primaryTextTheme: base.primaryTextTheme.apply(
+            fontFamily: 'PresentationPreview',
+          ),
+        )
+      : base;
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: effectiveTheme,
+    locale: Locale(locale),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        disableAnimations: reduceMotion,
+        textScaler: TextScaler.linear(scale),
+      ),
+      child: RepaintBoundary(key: _preview, child: child!),
     ),
-    child: RepaintBoundary(key: _preview, child: child!),
-  ),
-  home: child,
-);
+    home: child,
+  );
+}
 
 _Fixture _prepare(WidgetTester tester, Size size) {
   final fixture = _Fixture();
@@ -169,16 +222,38 @@ void main() {
     tester,
   ) async {
     _prepare(tester, const Size(390, 780));
+    await _loadPreviewFonts(tester);
     await tester.pumpWidget(
       _host(
-        const Scaffold(
-          body: StartupSplash(status: 'Preparing your reading space'),
-        ),
+        const Scaffold(body: StartupSplash(stage: 1, status: '正在载入你的偏好')),
+        locale: 'zh',
       ),
     );
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 650));
     expect(tester.binding.transientCallbackCount, greaterThan(0));
-    await presentationCheckpoint?.call('startup-animated-light', tester);
+    await _captureIfEnabled('startup-animated-mobile-light', tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('startup animation adapts cleanly to expanded dark desktop', (
+    tester,
+  ) async {
+    _prepare(tester, const Size(1280, 800));
+    await _loadPreviewFonts(tester);
+    await tester.pumpWidget(
+      _host(
+        const Scaffold(body: StartupSplash(stage: 2, status: '正在恢复阅读进度')),
+        dark: true,
+        locale: 'zh',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(JmLogo), findsOneWidget);
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await _captureIfEnabled('startup-animated-desktop-dark', tester);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(tester.binding.transientCallbackCount, 0);

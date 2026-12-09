@@ -3,7 +3,7 @@ description: jmcomic3 comic browser
 
 publish_to: 'none'
 
-version: 1.8.15+144
+version: 1.8.26+155
 
 environment:
   sdk: ">=3.14.0 <4.0.0"
@@ -14,16 +14,16 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  permission_handler: ^13.0.2
+  material_ui: ^1.13.0
+  permission_handler: ^13.1.1
   photo_view: ^0.15.0
   event: ^3.1.0
   modal_bottom_sheet: ^3.0.0
   url_launcher: ^6.3.3
-  file_picker: ^13.4.1
+  file_picker: ^13.5.0
   filesystem_picker: ^4.1.0
   flutter_markdown_plus: ^1.0.12
   crypto: ^3.0.8
-  window_manager: ^0.7.1
   zoomable_positioned_list:
     path: third_party/zoomable_positioned_list
 

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
@@ -53,78 +53,70 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     if (exported) {
       return Center(child: Text(l10n.tr('导出成功', en: 'Export succeeded')));
     }
-    return ListView(
-      children: [
-        // Container(height: 20),
-        // MaterialButton(
-        //   onPressed: _exportPkz,
-        //   child: const Text('导出PKZ'),
-        // ),
-        Container(height: 20),
-        displayExportPathInfo(),
-        Container(height: 20),
-        SwitchListTile(
-          title: Text(
-            l10n.tr('导出后删除下载的漫画', en: 'Delete downloads after export'),
-          ),
-          value: deleteExport,
-          onChanged: (value) {
-            setState(() {
-              deleteExport = value;
-            });
-          },
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            displayExportPathInfo(),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              title: Text(
+                l10n.tr('导出后删除下载的漫画', en: 'Delete downloads after export'),
+              ),
+              value: deleteExport,
+              onChanged: (value) {
+                setState(() {
+                  deleteExport = value;
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildButtonInner(
+              _exportJmis,
+              l10n.tr('分别导出JMI', en: 'Export JMI separately') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            _buildButtonInner(
+              _exportZips,
+              l10n.tr('分别导出JM.ZIP', en: 'Export JM.ZIP separately') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            _buildButtonInner(
+              _exportJpegZips,
+              l10n.tr('分别导出JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
+                  proSuffix,
+            ),
+            const SizedBox(height: 10),
+            _buildButtonInner(
+              _exportCbzsZips,
+              l10n.tr('分别导出CBZ', en: 'Export CBZ separately') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            _buildButtonInner(
+              _exportPdf,
+              l10n.tr('分别导出PDF', en: 'Export PDF separately') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            _buildButtonInner(
+              _exportEpubs,
+              l10n.tr('分别导出EPUB', en: 'Export EPUB separately') + proSuffix,
+            ),
+          ],
         ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportJmis,
-          l10n.tr('分别导出JMI', en: 'Export JMI separately') + proSuffix,
-        ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportZips,
-          l10n.tr('分别导出JM.ZIP', en: 'Export JM.ZIP separately') + proSuffix,
-        ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportJpegZips,
-          l10n.tr('分别导出JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
-              proSuffix,
-        ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportCbzsZips,
-          l10n.tr('分别导出CBZ', en: 'Export CBZ separately') + proSuffix,
-        ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportPdf,
-          l10n.tr('分别导出PDF', en: 'Export PDF separately') + proSuffix,
-        ),
-        Container(height: 20),
-        _buildButtonInner(
-          _exportEpubs,
-          l10n.tr('分别导出EPUB', en: 'Export EPUB separately') + proSuffix,
-        ),
-        Container(height: 20),
-      ],
+      ),
     );
   }
 
   Widget _buildButtonInner(VoidCallback? onPressed, String text) {
-    return MaterialButton(
-      onPressed: onPressed,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          return Container(
-            width: constraints.maxWidth,
-            padding: const EdgeInsets.all(15),
-            color:
-                (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
-                    .withOpacity(.05),
-            child: Text(text, textAlign: TextAlign.center),
-          );
-        },
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
+      onPressed: onPressed,
+      child: Text(text, textAlign: TextAlign.center),
     );
   }
 
@@ -284,22 +276,21 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   }
 
   Widget buildScreen(BuildContext context) {
-    return WillPopScope(
+    return PopScope(
+      canPop: !exporting,
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l10n.tr('批量导出', en: 'Batch export')),
         ),
         body: _body(),
       ),
-      onWillPop: () async {
-        if (exporting) {
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && exporting) {
           defaultToast(
             context,
             context.l10n.tr('导出中, 请稍后', en: 'Exporting, please wait'),
           );
-          return false;
         }
-        return true;
       },
     );
   }

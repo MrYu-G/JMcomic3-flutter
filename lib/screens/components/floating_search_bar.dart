@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 class FloatingSearchBarScreen extends StatefulWidget {
@@ -32,9 +32,13 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
       TextEditingController();
   late final AnimationController _animationController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: const Duration(milliseconds: 220),
   );
-  late final _in = Tween(begin: 0.0, end: 1.0).animate(_animationController);
+  late final Animation<double> _in = CurvedAnimation(
+    parent: _animationController,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
 
   @override
   void initState() {
@@ -73,51 +77,42 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
       body: Stack(
         children: [
           widget.child,
-          ..._animationController.isDismissed
-              ? []
-              : [
-                  _buildBackdrop(),
-                  _buildSearchBar(),
-                  _buildOnPop(),
-                ],
+          if (!_animationController.isDismissed) ...[
+            _buildBackdrop(),
+            _buildSearchBar(),
+            _buildOnPop(),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildOnPop() {
-    return WillPopScope(
-      onWillPop: () async {
-        if (_animationController.isDismissed) {
-          return true;
+    return PopScope(
+      canPop: _animationController.isDismissed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_animationController.isDismissed) {
+          _hideSearchBar();
         }
-        _hideSearchBar();
-        return false;
       },
-      child: Container(),
+      child: const SizedBox.shrink(),
     );
   }
 
   Widget _buildBackdrop() {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return AnimatedBuilder(
-          animation: _in,
-          builder: (BuildContext context, Widget? child) {
-            if (_in.value > 0) {
-              return GestureDetector(
-                onTap: () {
-                  _hideSearchBar();
-                },
-                child: Container(
-                  width: constraints.maxWidth,
-                  height: constraints.maxHeight,
-                  color: Colors.black.withValues(alpha: .3 * _in.value),
-                ),
-              );
-            }
-            return Container();
-          },
+    return AnimatedBuilder(
+      animation: _in,
+      builder: (BuildContext context, Widget? child) {
+        if (_in.value <= 0) {
+          return const SizedBox.shrink();
+        }
+        return Positioned.fill(
+          child: GestureDetector(
+            onTap: _hideSearchBar,
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: .36 * _in.value),
+            ),
+          ),
         );
       },
     );
@@ -125,75 +120,70 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
 
   Widget _buildSearchBar() {
     final mq = MediaQuery.of(context);
-    double statusBarHeight = mq.padding.top;
-    double finalHeight = 80 + statusBarHeight;
+    final statusBarHeight = mq.padding.top;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final surfaceCard = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
+    final desktop = mq.size.width >= 840;
     return AnimatedBuilder(
       animation: _in,
       builder: (BuildContext context, Widget? child) {
+        final t = _in.value;
         return SafeArea(
           top: false,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 840),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(top: statusBarHeight),
-                    child: Transform.translate(
-                      offset:
-                          Offset(0, (_in.value * finalHeight) - finalHeight),
-                      child: Column(
-                        children: [
-                          _SearchBarContainer(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                IconButton(
-                                  tooltip: MaterialLocalizations.of(context)
-                                      .backButtonTooltip,
-                                  onPressed: _hideSearchBar,
-                                  icon: const Icon(Icons.arrow_back),
+              constraints: BoxConstraints(maxWidth: desktop ? 760 : 840),
+              child: Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * -18),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: statusBarHeight + (desktop ? 10 : 4),
+                    ),
+                    child: Column(
+                      children: [
+                        _SearchBarContainer(
+                          surface: surfaceCard,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: MaterialLocalizations.of(context)
+                                    .backButtonTooltip,
+                                onPressed: _hideSearchBar,
+                                icon: const Icon(Icons.arrow_back),
+                              ),
+                              Expanded(child: _buildTextField()),
+                              const SizedBox(width: 12),
+                            ],
+                          ),
+                        ),
+                        if (widget.panel != null)
+                          Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.fromLTRB(10, 6, 10, 14),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: scheme.outlineVariant.withValues(
+                                    alpha: .85,
+                                  ),
                                 ),
-                                Expanded(child: _buildTextField()),
-                              ],
+                                color: surfaceCard,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: widget.panel,
                             ),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-                  ...(widget.panel == null
-                      ? []
-                      : [
-                          Expanded(
-                            child: Transform.translate(
-                              offset: Offset(
-                                (_in.value * mq.size.width) - mq.size.width,
-                                0,
-                              ),
-                              child: Container(
-                                margin: const EdgeInsets.only(
-                                  top: 5,
-                                  left: 10,
-                                  right: 10,
-                                  bottom: 15,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .outlineVariant,
-                                  ),
-                                  color: Theme.of(context).colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: widget.panel,
-                              ),
-                            ),
-                          ),
-                        ]),
-                ],
+                ),
               ),
             ),
           ),
@@ -224,6 +214,7 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
         focusedBorder: InputBorder.none,
         disabledBorder: InputBorder.none,
         focusedErrorBorder: InputBorder.none,
+        filled: false,
         fillColor: Colors.transparent,
       ),
     );
@@ -245,22 +236,25 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
 
 class _SearchBarContainer extends StatelessWidget {
   final Widget child;
+  final Color surface;
 
-  const _SearchBarContainer({Key? key, required this.child}) : super(key: key);
+  const _SearchBarContainer({
+    Key? key,
+    required this.child,
+    required this.surface,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(8, 5, 8, 5),
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-          width: 1,
-        ),
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .85)),
+        color: surface,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: child,
     );

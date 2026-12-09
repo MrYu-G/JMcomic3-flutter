@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
@@ -136,20 +136,21 @@ class ComicChapterButtons extends StatelessWidget {
 
   Widget _chapterButton(BuildContext context, Series chapter, bool lastRead) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final accent = _accent(context);
+    final accent = scheme.primary;
     final color = lastRead
-        ? accent.withValues(alpha: dark ? .12 : .07)
+        ? scheme.primaryContainer.withValues(alpha: dark ? .45 : .65)
         : dark
-        ? Colors.white.withValues(alpha: .05)
-        : Colors.white;
+        ? scheme.surfaceContainer
+        : scheme.surfaceContainerLowest;
     return Semantics(
       selected: lastRead,
       child: OutlinedButton(
         key: ValueKey('$keyPrefix-${chapter.id}'),
         style: OutlinedButton.styleFrom(
           backgroundColor: color,
-          foregroundColor: lastRead ? accent : theme.colorScheme.onSurface,
+          foregroundColor: lastRead ? accent : scheme.onSurface,
           minimumSize: const Size(56, 48),
           padding: const EdgeInsets.symmetric(
             horizontal: chapterHorizontalPadding,
@@ -157,8 +158,8 @@ class ComicChapterButtons extends StatelessWidget {
           ),
           side: BorderSide(
             color: lastRead
-                ? accent.withValues(alpha: .3)
-                : theme.colorScheme.onSurface.withValues(alpha: .06),
+                ? accent.withValues(alpha: .4)
+                : scheme.outlineVariant.withValues(alpha: .7),
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -186,21 +187,15 @@ class ComicChapterButtons extends StatelessWidget {
       ),
     );
   }
-
-  Color _accent(BuildContext context) => _chapterAccent(context);
 }
 
 Color _chapterAccent(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF22D3EE)
-    : const Color(0xFF087F9B);
+    Theme.of(context).colorScheme.primary;
 
 Widget _chapterPanel(BuildContext context, Widget child) => Container(
   padding: const EdgeInsets.all(12),
   decoration: BoxDecoration(
-    color: Theme.of(context).brightness == Brightness.dark
-        ? Colors.white.withValues(alpha: .03)
-        : const Color(0xFFF4F5F7),
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
     borderRadius: BorderRadius.circular(12),
   ),
   child: child,

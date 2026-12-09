@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:event/event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:photo_view/photo_view.dart';
@@ -27,6 +27,7 @@ import 'package:jmcomic3/basic/page_image_provider.dart';
 
 import '../configs/ignore_view_log.dart';
 import '../configs/no_animation.dart';
+import '../configs/theme.dart';
 import '../configs/volume_key_control.dart';
 import '../basic/reader_system_ui.dart';
 import '../basic/reader_image_session.dart';
@@ -568,7 +569,11 @@ abstract class _ComicReaderState extends State<_ComicReader>
         final provider = _readerPageProvider(pages[next++]);
         await precacheImage(provider, context, onError: (_, __) {});
         if (!mounted) {
-          imageCache.evict(provider, includeLive: true);
+          // An offline successor can share this still-loading image stream.
+          imageCache.evict(
+            provider,
+            includeLive: provider.readerSession != null,
+          );
           return;
         }
       }
@@ -679,21 +684,19 @@ abstract class _ComicReaderState extends State<_ComicReader>
     _readerControllerEvent.unsubscribe(_onPageControl);
     if (_didAddVolumeListen) delVolumeListen();
     unawaited(_systemUiLease?.release());
-    final providers = _providers.values.toList();
-    final chapter = widget.chapter;
-    void release() {
-      for (final name in chapter.images) {
-        evictPageImageMemoryCache(chapter.id, name, includeLive: true);
-      }
-      for (final provider in providers) {
-        imageCache.evict(provider, includeLive: true);
-      }
-    }
+    final providers = _providers.values.toSet();
+    final chapterId = widget.chapter.id;
+    final session = _imageSession;
+    void release() => evictReaderImageMemoryCaches(
+      chapterId,
+      providers,
+      readerSession: session,
+    );
 
     release();
     WidgetsBinding.instance.addPostFrameCallback((_) => release());
     unawaited(
-      _imageSession?.close().catchError((Object error, StackTrace stack) {
+      session?.close().catchError((Object error, StackTrace stack) {
         debugPrient('reader cache cleanup failed: ${error.runtimeType}');
       }),
     );
@@ -740,11 +743,23 @@ abstract class _ComicReaderState extends State<_ComicReader>
     final sideSlider =
         currentReaderSliderPosition != ReaderSliderPosition.bottom;
     return Scaffold(
-      backgroundColor: Colors.black,
-      extendBody: !_fullScreen && !sideSlider,
+      backgroundColor: ReaderChromeColors.canvas,
+      resizeToAvoidBottomInset: false,
+      extendBodyBehindAppBar: true,
+      extendBody: true,
       appBar: _fullScreen
           ? null
           : AppBar(
+              backgroundColor: ReaderChromeColors.bar,
+              foregroundColor: Colors.white,
+              iconTheme: const IconThemeData(color: Colors.white, size: 22),
+              titleTextStyle: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: Colors.white),
+              systemOverlayStyle: const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.light,
+                statusBarBrightness: Brightness.dark,
+              ),
               title: Text(widget.chapter.name),
               actions: [
                 IconButton(
@@ -761,7 +776,16 @@ abstract class _ComicReaderState extends State<_ComicReader>
             ),
       body: Stack(
         children: [
-          Positioned.fill(child: _buildViewer()),
+          // Keep the comic canvas locked to the full viewport across fullscreen
+          // transitions so toggling system/app bars never shifts or jitters pages.
+          Positioned.fill(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: _buildViewer(),
+            ),
+          ),
           if (_fullScreen)
             Positioned(
               left: 0,
@@ -786,7 +810,17 @@ abstract class _ComicReaderState extends State<_ComicReader>
               child: Container(
                 width: 48,
                 height: 300,
-                color: const Color(0x88000000),
+                decoration: BoxDecoration(
+                  color: const Color(0x88000000),
+                  borderRadius:
+                      currentReaderSliderPosition == ReaderSliderPosition.left
+                      ? const BorderRadius.horizontal(
+                          right: Radius.circular(14),
+                        )
+                      : const BorderRadius.horizontal(
+                          left: Radius.circular(14),
+                        ),
+                ),
                 child: _buildSliderWidget(Axis.vertical),
               ),
             ),
@@ -811,11 +845,23 @@ abstract class _ComicReaderState extends State<_ComicReader>
             IgnorePointer(
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.all(12),
-                  color: const Color(0xAA000000),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ReaderChromeColors.overlay,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white12),
+                  ),
                   child: Text(
                     '${_slider + 1} / ${widget.chapter.images.length}',
-                    style: const TextStyle(color: Colors.white, fontSize: 28),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -926,8 +972,8 @@ abstract class _ComicReaderState extends State<_ComicReader>
         thumbColor: Colors.white,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-        activeTrackColor: Theme.of(context).colorScheme.secondary,
-        inactiveTrackColor: Colors.grey.shade300,
+        activeTrackColor: ReaderChromeColors.accent,
+        inactiveTrackColor: Colors.white24,
         showValueIndicator: ShowValueIndicator.never,
       ),
       child: Slider(
@@ -1020,13 +1066,20 @@ abstract class _ComicReaderState extends State<_ComicReader>
     try {
       await showMaterialModalBottomSheet(
         context: context,
-        backgroundColor: const Color(0xDD000000),
-        builder: (_) => SizedBox(
-          height: MediaQuery.sizeOf(context).height * .45,
-          child: _EpChooser(
-            widget.chapter,
-            (id, _) => _navigate(id),
-            series: _series,
+        backgroundColor: ReaderChromeColors.sheet,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        builder: (_) => Material(
+          type: MaterialType.transparency,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .45,
+            child: _EpChooser(
+              widget.chapter,
+              (id, _) => _navigate(id),
+              series: _series,
+            ),
           ),
         ),
       );
@@ -1043,10 +1096,17 @@ abstract class _ComicReaderState extends State<_ComicReader>
     try {
       await showMaterialModalBottomSheet(
         context: context,
-        backgroundColor: const Color(0xDD000000),
-        builder: (_) => SizedBox(
-          height: MediaQuery.sizeOf(context).height / 2,
-          child: _SettingPanel(),
+        backgroundColor: ReaderChromeColors.sheet,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        builder: (_) => Material(
+          type: MaterialType.transparency,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height / 2,
+            child: _SettingPanel(),
+          ),
         ),
       );
     } catch (error) {

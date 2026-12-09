@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/basic/tag_block.dart';
 import 'package:jmcomic3/configs/login.dart' as account;

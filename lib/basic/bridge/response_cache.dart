@@ -21,6 +21,7 @@ class ResponseCache {
     String key,
     Future<String> Function() loader, {
     bool allowStaleOnError = false,
+    void Function(String)? validate,
   }) {
     final current = _entries[key];
     if (current != null && _now().difference(current.createdAt) <= ttl) {
@@ -35,8 +36,21 @@ class ResponseCache {
     final result = Completer<String>();
     final future = result.future;
     _pending[key] = future;
+    void fail(Object error, StackTrace stack) {
+      if (identical(_pending[key], future)) _pending.remove(key);
+      result.completeError(error, stack);
+    }
+
     Future<String>.sync(loader).then(
       (value) {
+        // Validate before publishing. A malformed successful response is not a
+        // network failure and must not renew stale data or poison later reads.
+        try {
+          validate?.call(value);
+        } catch (error, stack) {
+          fail(error, stack);
+          return;
+        }
         if (identical(_pending[key], future)) {
           _store(key, value);
           _pending.remove(key);
@@ -47,14 +61,14 @@ class ResponseCache {
         // Invalidation removes ownership. An old account/route request must not
         // republish stale data or clear a newer in-flight request after it settles.
         if (allowStaleOnError &&
+            error is! FormatException &&
             current != null &&
             identical(_pending[key], future)) {
           _store(key, current.value);
           _pending.remove(key);
           result.complete(current.value);
         } else {
-          if (identical(_pending[key], future)) _pending.remove(key);
-          result.completeError(error, stack);
+          fail(error, stack);
         }
       },
     );

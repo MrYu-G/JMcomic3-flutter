@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:jmcomic3/basic/app_links.dart';
+
 import '../../configs/disable_recommend_content.dart';
 import '../../configs/is_pro.dart';
 import '../../configs/recommend_links.dart';
@@ -55,18 +56,46 @@ class _RecommendLinksPanelState extends State<RecommendLinksPanel> {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 6),
-          ...filteredLinks.map((entry) {
-            return ListTile(
-              onTap: () => openUrl(entry.value),
-              title: Text(entry.key),
-            );
-          }),
-        ],
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final cardSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
+
+    return Padding(
+      padding: widget.padding,
+      child: Material(
+        color: cardSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .75)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < filteredLinks.length; index++) ...[
+              if (index > 0)
+                Divider(
+                  height: 1,
+                  color: scheme.outlineVariant.withValues(alpha: .45),
+                ),
+              ListTile(
+                dense: true,
+                onTap: () => openUrl(filteredLinks[index].value),
+                title: Text(
+                  filteredLinks[index].key,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                trailing: Icon(
+                  Icons.open_in_new_rounded,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

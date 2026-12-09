@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/export_path.dart';
@@ -12,10 +12,10 @@ import 'package:jmcomic3/screens/incomplete_download_export_screen.dart';
 const _channel = MethodChannel('methods');
 
 class _Picker extends FilePickerPlatform {
-  Completer<String?>? gate;
+  Completer<Uri?>? gate;
   int calls = 0;
   @override
-  Future<String?> getDirectoryPath({
+  Future<Uri?> pickDirectory({
     String? dialogTitle,
     String? initialDirectory,
     AndroidOptions androidOptions = const AndroidOptions(),
@@ -75,8 +75,8 @@ Future<_Fixture> _prepare(WidgetTester tester, List<int> ids) async {
 }
 
 VoidCallback _export(WidgetTester tester) => tester
-    .widget<MaterialButton>(
-      find.widgetWithText(MaterialButton, 'Export as folders'),
+    .widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Export as folders'),
     )
     .onPressed!;
 
@@ -88,7 +88,7 @@ void main() {
     (tester) async {
       final ids = [42];
       final fixture = await _prepare(tester, ids);
-      fixture.picker.gate = Completer<String?>();
+      fixture.picker.gate = Completer<Uri?>();
       final delete = tester
           .widget<SwitchListTile>(find.byType(SwitchListTile))
           .onChanged!;
@@ -99,7 +99,9 @@ void main() {
       delete(true);
       await tester.pump();
       expect(fixture.picker.calls, 1);
-      fixture.picker.gate!.complete('D:/synthetic-exports');
+      fixture.picker.gate!.complete(
+        Uri.directory('D:/synthetic-exports', windows: true),
+      );
       await tester.pumpAndSettle();
       expect(fixture.exports, hasLength(1));
       expect(fixture.exports.single['comic_id'], [42]);
@@ -116,10 +118,12 @@ void main() {
     _export(tester)();
     await tester.pumpAndSettle();
     expect(fixture.exports, isEmpty);
-    fixture.picker.gate = Completer<String?>();
+    fixture.picker.gate = Completer<Uri?>();
     _export(tester)();
     await tester.pump();
-    fixture.picker.gate!.complete('D:/synthetic-exports');
+    fixture.picker.gate!.complete(
+      Uri.directory('D:/synthetic-exports', windows: true),
+    );
     await tester.pumpAndSettle();
     expect(fixture.picker.calls, 2);
     expect(fixture.exports, hasLength(1));
@@ -129,11 +133,13 @@ void main() {
     tester,
   ) async {
     final fixture = await _prepare(tester, [42]);
-    fixture.picker.gate = Completer<String?>();
+    fixture.picker.gate = Completer<Uri?>();
     _export(tester)();
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
-    fixture.picker.gate!.complete('D:/synthetic-exports');
+    fixture.picker.gate!.complete(
+      Uri.directory('D:/synthetic-exports', windows: true),
+    );
     await tester.pumpAndSettle();
     expect(fixture.exports, isEmpty);
     expect(tester.takeException(), isNull);
@@ -141,7 +147,7 @@ void main() {
 
   testWidgets('picker failure after disposal is handled', (tester) async {
     final fixture = await _prepare(tester, [42]);
-    fixture.picker.gate = Completer<String?>();
+    fixture.picker.gate = Completer<Uri?>();
     _export(tester)();
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());

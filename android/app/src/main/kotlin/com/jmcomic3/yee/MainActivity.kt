@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.BatteryManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -14,6 +15,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.util.Log
 import android.view.Display
 import android.view.KeyEvent
@@ -25,6 +27,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 import java.io.File
 import opensource.jenny.Jni
+import com.mr.flutter.plugin.filepicker.FileUtils
 import java.util.concurrent.LinkedBlockingQueue
 import android.hardware.biometrics.BiometricPrompt
 import java.util.concurrent.TimeUnit
@@ -34,6 +37,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : FlutterActivity() {
 
     private var updateInstaller: UpdateInstaller? = null
+    private var backgroundUpdateBridge: BackgroundUpdateBridge? = null
+    private var comicDownloadBridge: ComicDownloadBridge? = null
+    private var downloadNotificationPermission: DownloadNotificationPermission? = null
+    private var activityVisible = false
     private var activeAuthentication: AuthenticationRequest? = null
     @Volatile private var engineActive = false
 
@@ -63,6 +70,9 @@ class MainActivity : FlutterActivity() {
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "volume_button")
             .setStreamHandler(volumeStreamHandler)
         updateInstaller = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
+        backgroundUpdateBridge = BackgroundUpdateBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        comicDownloadBridge = ComicDownloadBridge(this) { activityVisible && engineActive }
+        downloadNotificationPermission = DownloadNotificationPermission(this, flutterEngine.dartExecutor.binaryMessenger)
         // super
         super.configureFlutterEngine(flutterEngine)
     }
@@ -72,17 +82,47 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
     }
 
+    override fun onStart() {
+        super.onStart()
+        activityVisible = true
+    }
+
+    override fun onStop() {
+        activityVisible = false
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        backgroundUpdateBridge?.onIntent(intent)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (downloadNotificationPermission?.onRequestPermissionsResult(requestCode) == true) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         engineActive = false
         cancelAuthentication()
         updateInstaller?.dispose()
         updateInstaller = null
+        backgroundUpdateBridge?.dispose()
+        backgroundUpdateBridge = null
+        comicDownloadBridge?.dispose()
+        comicDownloadBridge = null
+        downloadNotificationPermission?.dispose()
+        downloadNotificationPermission = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onDestroy() {
         engineActive = false
         cancelAuthentication()
+        // Let already-started native operations finish, then release the
+        // activity's workers instead of retaining idle threads after exit.
+        pool.shutdown()
         super.onDestroy()
     }
 
@@ -94,20 +134,38 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun methods(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "invoke") {
+            val request = call.arguments<String>()
+            if (request != null && comicDownloadBridge?.tryInvoke(request, result) == true) return
+        }
+        // Display/window state belongs to the platform thread. Acknowledge the
+        // request only after the window attributes have actually been updated.
+        if (call.method == "androidGetModes" || call.method == "androidSetMode") {
+            try {
+                if (call.method == "androidGetModes") {
+                    result.success(modes())
+                } else {
+                    val modeId = call.argument<Int>("modeId")
+                        ?: throw IllegalArgumentException("Missing display mode ID")
+                    setMode(modeId)
+                    result.success(null)
+                }
+            } catch (error: Exception) {
+                result.error("display_mode", error.message, null)
+            }
+            return
+        }
         result.withCoroutine {
             when (call.method) {
                 "invoke" -> Jni.invoke(call.arguments<String>())
                 "saveImageFileToGallery" -> saveImageFileToGallery(call.arguments<String>()!!)
-                "androidGetModes" -> {
-                    modes()
-                }
-                "androidSetMode" -> {
-                    setMode(call.argument("mode")!!)
-                }
                 "androidGetVersion" -> Build.VERSION.SDK_INT
                 "device_status" -> deviceStatus()
                 "androidStorageRoot" -> storageRoot()
                 "androidDefaultExportsDir" -> androidDefaultExportsDir().absolutePath
+                "androidDirectoryPath" -> androidDirectoryPath(
+                    call.arguments<String>() ?: throw IllegalArgumentException("Missing directory URI"),
+                )
                 "androidMkdirs" -> androidMkdirs(
                     call.arguments<String>() ?: throw Exception("need arg"),
                 )
@@ -119,6 +177,23 @@ class MainActivity : FlutterActivity() {
     }
 
     private val notImplementedToken = Any()
+
+    private fun androidDirectoryPath(value: String): String {
+        val uri = Uri.parse(value)
+        require(uri.scheme == "content" && DocumentsContract.isTreeUri(uri)) {
+            "Expected a content tree URI"
+        }
+        val documentId = DocumentsContract.getTreeDocumentId(uri)
+        require(documentId.isNotEmpty()) { "Missing directory document ID" }
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId)
+        // Keep the picker's existing primary/SD-card/Downloads path rules.
+        // The embedded backend works with filesystem paths, not SAF handles.
+        val path = FileUtils.getFullPathFromTreeUri(documentUri, this)
+        if (path.isNullOrEmpty()) {
+            throw java.io.IOException("Unable to resolve the selected directory")
+        }
+        return path
+    }
 
     private fun deviceStatus(): Map<String, Any?> {
         val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -226,7 +301,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    // fps mods
+    // Display preferences request a hardware refresh mode, not a Flutter FPS cap.
     private fun mixDisplay(): Display? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             display?.let {
@@ -241,39 +316,36 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
-    private fun modes(): List<String> {
+    private fun modes(): List<Map<String, Any>> {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             mixDisplay()?.let { display ->
                 return display.supportedModes.map { mode ->
-                    mode.toString()
+                    mapOf(
+                        "id" to mode.modeId,
+                        "width" to mode.physicalWidth,
+                        "height" to mode.physicalHeight,
+                        // Preserve Android's declared decimal rate, without
+                        // widening Float rounding noise into the saved key.
+                        "refreshRate" to mode.refreshRate.toString().toDouble(),
+                    )
                 }
             }
         }
-        return ArrayList()
+        return emptyList()
     }
 
-    private fun setMode(string: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mixDisplay()?.let { display ->
-                if (string == "") {
-                    uiThreadHandler.post {
-                        window.attributes = window.attributes.also { attr ->
-                            attr.preferredDisplayModeId = 0
-                        }
-                    }
-                    return
-                }
-                return display.supportedModes.forEach { mode ->
-                    if (mode.toString() == string) {
-                        uiThreadHandler.post {
-                            window.attributes = window.attributes.also { attr ->
-                                attr.preferredDisplayModeId = mode.modeId
-                            }
-                        }
-                        return
-                    }
-                }
-            }
+    private fun setMode(modeId: Int) {
+        check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            "Display modes require Android 6 or newer"
+        }
+        val mode = if (modeId == 0) null else {
+            val display = mixDisplay() ?: error("Display is unavailable")
+            display.supportedModes.firstOrNull { it.modeId == modeId }
+                ?: throw IllegalArgumentException("Display mode is no longer available")
+        }
+        window.attributes = window.attributes.also { attr ->
+            attr.preferredDisplayModeId = mode?.modeId ?: 0
+            attr.preferredRefreshRate = mode?.refreshRate ?: 0f
         }
     }
 

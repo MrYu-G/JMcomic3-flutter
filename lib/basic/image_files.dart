@@ -20,8 +20,10 @@ String? normalizeLocalImagePath(String? value) {
 final Map<int, Future<String>> _jm3x4CoverPathFutureCache = {};
 final Map<int, Future<String>> _jmSquareCoverPathFutureCache = {};
 final Map<String, Future<String>> _photoPathFutureCache = {};
-final Map<String, Future<String>> _pageImagePathFutureCache = {};
-final Map<String, Future<Size>> _pageImageTrueSizeFutureCache = {};
+typedef _PageImageKey = ({int id, String name, String? path, int? session});
+
+final Map<_PageImageKey, Future<String>> _pageImagePathFutureCache = {};
+final Map<_PageImageKey, Future<Size>> _pageImageTrueSizeFutureCache = {};
 var _readerImageQueue = ReaderImageQueue();
 
 /// A widget test that ends with a gated page request leaves that operation
@@ -32,12 +34,17 @@ void resetReaderImageQueueForTest() {
   _readerImageQueue = ReaderImageQueue();
 }
 
-String _pageImageCacheKey(int id, String imageName, {String? path}) {
-  final normalizedPath = normalizeLocalImagePath(path);
-  return normalizedPath == null
-      ? "$id/$imageName"
-      : "$id/$imageName|$normalizedPath";
-}
+_PageImageKey _pageImageCacheKey(
+  int id,
+  String imageName, {
+  String? path,
+  ReaderImageSession? readerSession,
+}) => (
+  id: id,
+  name: imageName,
+  path: normalizeLocalImagePath(path),
+  session: readerSession?.cacheIdentity,
+);
 
 T _putCacheWithLimit<K, T>(Map<K, T> cache, K key, T value, int limit) {
   if (!cache.containsKey(key) && cache.length >= limit) {
@@ -145,22 +152,23 @@ Future<String> _cachedPageImagePath(
   bool forceRefresh = false,
   ReaderImageSession? readerSession,
 }) {
-  final key =
-      _pageImageCacheKey(id, imageName) +
-      (readerSession == null ? '' : '|session:${readerSession.cacheIdentity}');
+  final key = _pageImageCacheKey(id, imageName, readerSession: readerSession);
   if (forceRefresh) {
     _pageImagePathFutureCache.remove(key);
   }
   return _cachePathFuture(
     cache: _pageImagePathFutureCache,
     key: key,
-    loader: () => _readerImageQueue.run(
-      () async => methods.jmPageImage(
+    loader: () => _readerImageQueue.run(() {
+      Future<String> request() async => methods.jmPageImage(
         id,
         imageName,
         readerSession: readerSession == null ? null : await readerSession.token,
-      ),
-    ),
+      );
+      // A reader can close while this work waits behind the four active slots.
+      // Check its lifetime when the operation starts, not only when enqueued.
+      return readerSession?.run(request) ?? request();
+    }),
     limit: _pageImagePathCacheLimit,
   );
 }
@@ -170,8 +178,14 @@ Future<Size> cachedPageImageTrueSize(
   String imageName,
   String path, {
   bool forceRefresh = false,
+  ReaderImageSession? readerSession,
 }) async {
-  final key = _pageImageCacheKey(id, imageName, path: path);
+  final key = _pageImageCacheKey(
+    id,
+    imageName,
+    path: path,
+    readerSession: readerSession,
+  );
   if (forceRefresh) {
     _pageImageTrueSizeFutureCache.remove(key);
   }
@@ -207,17 +221,37 @@ Future<Size> cachedPageImageTrueSize(
 
 /// Drop path/size lookups without modifying canonical image files on disk.
 void evictPageImageFileCaches(int id, String imageName) {
-  final key = _pageImageCacheKey(id, imageName);
   _pageImagePathFutureCache.removeWhere(
-    (cacheKey, _) => cacheKey == key || cacheKey.startsWith('$key|'),
+    (key, _) => key.id == id && key.name == imageName,
   );
   // True-size entries include the resolved canonical path. Evict all variants
   // for this logical page so a migrated/offline file cannot reuse stale
   // dimensions from the previous path.
-  final prefix = '$key|';
   _pageImageTrueSizeFutureCache.removeWhere(
-    (cacheKey, _) => cacheKey == key || cacheKey.startsWith(prefix),
+    (key, _) => key.id == id && key.name == imageName,
   );
+}
+
+/// Release only the pages touched by this reader, scanning each cache once.
+/// Online readers keep distinct session identities even for downloaded files.
+void evictReaderPageImageFileCaches(
+  int id,
+  Set<({String name, String? path})> pages, {
+  ReaderImageSession? readerSession,
+}) {
+  final session = readerSession?.cacheIdentity;
+  final names = {for (final page in pages) page.name};
+  bool owned(_PageImageKey key) =>
+      key.id == id &&
+      key.session == session &&
+      (session != null
+          ? names.contains(key.name)
+          : pages.contains((name: key.name, path: key.path)));
+  // Offline readers supply their paths directly and do not own legacy lookups.
+  if (session != null) {
+    _pageImagePathFutureCache.removeWhere((key, _) => owned(key));
+  }
+  _pageImageTrueSizeFutureCache.removeWhere((key, _) => owned(key));
 }
 
 Future<String> _validateImagePath(

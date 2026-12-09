@@ -44,7 +44,7 @@ class CustomShrinkWrappingViewport extends CustomViewport {
     required ViewportOffset offset,
     List<RenderSliver>? children,
     Key? center,
-    double? cacheExtent,
+    ScrollCacheExtent? scrollCacheExtent,
     List<Widget> slivers = const <Widget>[],
   })  : _anchor = anchor,
         super(
@@ -53,7 +53,7 @@ class CustomShrinkWrappingViewport extends CustomViewport {
             crossAxisDirection: crossAxisDirection,
             offset: offset,
             center: center,
-            cacheExtent: cacheExtent,
+            scrollCacheExtent: scrollCacheExtent,
             slivers: slivers);
 
   // [Viewport] enforces constraints on [Viewport.anchor], so we need our own
@@ -71,7 +71,7 @@ class CustomShrinkWrappingViewport extends CustomViewport {
           Viewport.getDefaultCrossAxisDirection(context, axisDirection),
       offset: offset,
       anchor: anchor,
-      cacheExtent: cacheExtent,
+      scrollCacheExtent: scrollCacheExtent,
     );
   }
 
@@ -84,8 +84,7 @@ class CustomShrinkWrappingViewport extends CustomViewport {
           Viewport.getDefaultCrossAxisDirection(context, axisDirection)
       ..anchor = anchor
       ..offset = offset
-      ..cacheExtent = cacheExtent
-      ..cacheExtentStyle = cacheExtentStyle
+      ..scrollCacheExtent = scrollCacheExtent
       ..clipBehavior = clipBehavior;
   }
 }
@@ -128,14 +127,14 @@ class CustomRenderShrinkWrappingViewport extends CustomRenderViewport {
     double anchor = 0.0,
     List<RenderSliver>? children,
     RenderSliver? center,
-    double? cacheExtent,
+    ScrollCacheExtent? scrollCacheExtent,
   })  : _anchor = anchor,
         super(
           axisDirection: axisDirection,
           crossAxisDirection: crossAxisDirection,
           offset: offset,
           center: center,
-          cacheExtent: cacheExtent,
+          scrollCacheExtent: scrollCacheExtent,
           children: children,
         );
 
@@ -288,12 +287,12 @@ class CustomRenderShrinkWrappingViewport extends CustomRenderViewport {
     final forwardDirectionRemainingPaintExtent =
         (mainAxisExtent - centerOffset).clamp(0.0, mainAxisExtent);
 
-    switch (cacheExtentStyle) {
+    switch (scrollCacheExtent.style) {
       case CacheExtentStyle.pixel:
-        _calculatedCacheExtent = cacheExtent;
+        _calculatedCacheExtent = scrollCacheExtent.value;
         break;
       case CacheExtentStyle.viewport:
-        _calculatedCacheExtent = mainAxisExtent * cacheExtent!;
+        _calculatedCacheExtent = mainAxisExtent * scrollCacheExtent.value;
         break;
     }
 
@@ -406,8 +405,7 @@ abstract class CustomViewport extends MultiChildRenderObjectWidget {
   ///
   /// The [offset] argument must not be null.
   ///
-  /// The [cacheExtent] must be specified if the [cacheExtentStyle] is
-  /// not [CacheExtentStyle.pixel].
+  /// The [scrollCacheExtent] specifies both the amount and its units.
   CustomViewport({
     Key? key,
     this.axisDirection = AxisDirection.down,
@@ -415,14 +413,11 @@ abstract class CustomViewport extends MultiChildRenderObjectWidget {
     this.anchor = 0.0,
     required this.offset,
     this.center,
-    this.cacheExtent,
-    this.cacheExtentStyle = CacheExtentStyle.pixel,
+    this.scrollCacheExtent,
     this.clipBehavior = Clip.hardEdge,
     List<Widget> slivers = const <Widget>[],
   })  : assert(center == null ||
             slivers.where((Widget child) => child.key == center).length == 1),
-        assert(cacheExtentStyle != CacheExtentStyle.viewport ||
-            cacheExtent != null),
         super(key: key, children: slivers);
 
   /// The direction in which the [offset]'s [ViewportOffset.pixels] increases.
@@ -471,15 +466,8 @@ abstract class CustomViewport extends MultiChildRenderObjectWidget {
   /// The [center] must be the key of a child of the viewport.
   final Key? center;
 
-  /// {@macro flutter.rendering.RenderViewportBase.cacheExtent}
-  ///
-  /// See also:
-  ///
-  ///  * [cacheExtentStyle], which controls the units of the [cacheExtent].
-  final double? cacheExtent;
-
-  /// {@macro flutter.rendering.RenderViewportBase.cacheExtentStyle}
-  final CacheExtentStyle cacheExtentStyle;
+  /// {@macro flutter.rendering.RenderViewportBase.scrollCacheExtent}
+  final ScrollCacheExtent? scrollCacheExtent;
 
   /// {@macro flutter.material.Material.clipBehavior}
   ///
@@ -540,9 +528,8 @@ abstract class CustomViewport extends MultiChildRenderObjectWidget {
       properties.add(DiagnosticsProperty<Key>('center', children.first.key,
           tooltip: 'implicit'));
     }
-    properties.add(DiagnosticsProperty<double>('cacheExtent', cacheExtent));
-    properties.add(DiagnosticsProperty<CacheExtentStyle>(
-        'cacheExtentStyle', cacheExtentStyle));
+    properties.add(DiagnosticsProperty<ScrollCacheExtent>(
+        'scrollCacheExtent', scrollCacheExtent));
   }
 }
 
@@ -654,19 +641,15 @@ abstract class CustomRenderViewport
     double anchor = 0.0,
     List<RenderSliver>? children,
     RenderSliver? center,
-    double? cacheExtent,
-    CacheExtentStyle cacheExtentStyle = CacheExtentStyle.pixel,
+    ScrollCacheExtent? scrollCacheExtent,
     Clip clipBehavior = Clip.hardEdge,
   })  : assert(anchor >= 0.0 && anchor <= 1.0),
-        assert(cacheExtentStyle != CacheExtentStyle.viewport ||
-            cacheExtent != null),
         _center = center,
         super(
           axisDirection: axisDirection,
           crossAxisDirection: crossAxisDirection,
           offset: offset,
-          cacheExtent: cacheExtent,
-          cacheExtentStyle: cacheExtentStyle,
+          scrollCacheExtent: scrollCacheExtent,
           clipBehavior: clipBehavior,
         ) {
     addAll(children);
@@ -907,7 +890,7 @@ abstract class CustomRenderViewport
   @override
   void applyPaintTransform(RenderObject child, Matrix4 transform) {
     final Offset offset = paintOffsetOf(child as RenderSliver);
-    transform.translate(offset.dx, offset.dy);
+    transform.translateByDouble(offset.dx, offset.dy, 0, 1);
   }
 
   @override

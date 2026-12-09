@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
@@ -6,6 +6,7 @@ import 'package:jmcomic3/screens/components/feedback.dart';
 
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
+import '../configs/theme.dart';
 import 'access_key_replace_screen.dart';
 import 'components/right_click_pop.dart';
 
@@ -150,6 +151,47 @@ class _ProScreenState extends State<ProScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
+    final cardSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
+    final borderColor = scheme.outlineVariant.withValues(alpha: .75);
+    final statusColor = isPro ? semantic.success : scheme.onSurfaceVariant;
+    final statusBg = isPro
+        ? semantic.successContainer
+        : scheme.surfaceContainerLow;
+    final expiryText = isPro
+        ? l10n.tr(
+            '发电中 (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
+            en: 'Active (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
+          )
+        : l10n.tr('未发电', en: 'Inactive');
+
+    Widget groupCard(List<Widget> children) => Material(
+      color: cardSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: scheme.outlineVariant.withValues(alpha: .5),
+              ),
+            children[i],
+          ],
+        ],
+      ),
+    );
+
     return rightClickPop(
       context: context,
       child: Scaffold(
@@ -159,98 +201,159 @@ class _ProScreenState extends State<ProScreen> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
+              constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Icon(
-                      isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
-                      size: 112,
-                      color: Theme.of(context).colorScheme.primary,
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: cardSurface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: borderColor),
                     ),
-                  ),
-                  if (_loadingAccount)
-                    Center(
-                      child: Text(l10n.tr('加载账号…', en: 'Loading account…')),
-                    )
-                  else if (_accountFailed)
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _loadAccount,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(
-                          l10n.tr(
-                            '账号加载失败，重试',
-                            en: 'Account unavailable. Retry',
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: isPro
+                                ? scheme.primaryContainer
+                                : scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            isPro
+                                ? Icons.offline_bolt_rounded
+                                : Icons.offline_bolt_outlined,
+                            size: 30,
+                            color: isPro
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                    )
-                  else
+                        const SizedBox(height: 12),
+                        if (_loadingAccount)
+                          Text(
+                            l10n.tr('加载账号…', en: 'Loading account…'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          )
+                        else if (_accountFailed)
+                          TextButton.icon(
+                            onPressed: _loadAccount,
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: Text(
+                              l10n.tr(
+                                '账号加载失败，重试',
+                                en: 'Account unavailable. Retry',
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            _username.isEmpty
+                                ? l10n.tr('未登录', en: 'Not signed in')
+                                : _username,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            l10n.tr('发电详情', en: 'Support details'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: statusColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          expiryText,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_busy) ...[
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: const LinearProgressIndicator(),
+                    ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        _username.isEmpty
-                            ? l10n.tr('未登录', en: 'Not signed in')
-                            : _username,
+                        l10n.tr('处理中…', en: 'Processing…'),
                         textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
-                  const SizedBox(height: 20),
-                  if (_busy) const LinearProgressIndicator(),
-                  if (_busy)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(l10n.tr('处理中…', en: 'Processing…')),
+                  ],
+                  const SizedBox(height: 14),
+                  groupCard([
+                    ListTile(
+                      enabled: !_busy,
+                      leading: Icon(
+                        Icons.sync_rounded,
+                        size: 20,
+                        color: scheme.primary,
+                      ),
+                      title: Text(l10n.tr('我曾经发过电', en: 'Sync support status')),
+                      trailing: const Icon(Icons.chevron_right, size: 20),
+                      onTap: _busy
+                          ? null
+                          : () => _runAction(() async {
+                              await methods.reloadPro();
+                              return true;
+                            }),
                     ),
-                  const Divider(),
+                    if (widget.showPatActions)
+                      ListTile(
+                        enabled: !_busy,
+                        leading: Icon(
+                          Icons.card_giftcard_outlined,
+                          size: 20,
+                          color: scheme.primary,
+                        ),
+                        title: Text(l10n.tr('我刚才发了电', en: 'Redeem gift code')),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: _busy ? null : () => _runAction(_redeem),
+                      ),
+                    ProServerNameWidget(enabled: !_busy),
+                    if (widget.showPatActions) _patTile(),
+                  ]),
                   if (widget.showPatActions) ...[
-                    Padding(
-                      padding: const EdgeInsets.all(20),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Text(
                         l10n.tr(
                           '登录账号才能确认发电状态\n点击“我曾经发过电”同步发电状态\n点击“我刚才发了电”兑换礼物卡\n更换“发电方式”可尝试解决连接失败\n在“关于”中查看维护地址',
                           en: 'Sign in to check support status.\nUse “Sync support status” to refresh it.\nUse “Redeem gift code” to redeem a gift card.\nTry another support server if a connection fails.\nSee About for the maintenance page.',
                         ),
+                        style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
                       ),
                     ),
-                    const Divider(),
                   ],
-                  ListTile(
-                    title: Text(l10n.tr('发电详情', en: 'Support details')),
-                    subtitle: Text(
-                      isPro
-                          ? l10n.tr(
-                              '发电中 (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
-                              en: 'Active (${DateTime.fromMillisecondsSinceEpoch(1000 * isProEx)})',
-                            )
-                          : l10n.tr('未发电', en: 'Inactive'),
-                    ),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    enabled: !_busy,
-                    title: Text(l10n.tr('我曾经发过电', en: 'Sync support status')),
-                    onTap: _busy
-                        ? null
-                        : () => _runAction(() async {
-                            await methods.reloadPro();
-                            return true;
-                          }),
-                  ),
-                  if (widget.showPatActions) ...[
-                    const Divider(),
-                    ListTile(
-                      enabled: !_busy,
-                      title: Text(l10n.tr('我刚才发了电', en: 'Redeem gift code')),
-                      onTap: _busy ? null : () => _runAction(_redeem),
-                    ),
-                  ],
-                  const Divider(),
-                  ProServerNameWidget(enabled: !_busy),
-                  if (widget.showPatActions) ...[const Divider(), _patTile()],
-                  const Divider(),
                 ],
               ),
             ),
@@ -303,8 +406,14 @@ class _ProScreenState extends State<ProScreen> {
     }
     return ListTile(
       enabled: !_busy,
+      leading: Icon(
+        Icons.verified_user_outlined,
+        size: 20,
+        color: Theme.of(context).colorScheme.primary,
+      ),
       title: Text(l10n.tr('PAT会员', en: 'PAT membership')),
       subtitle: Text(details.join('\n')),
+      trailing: const Icon(Icons.chevron_right, size: 20),
       onTap: _busy
           ? null
           : () => _runAction(
@@ -396,8 +505,14 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
         : l10n.tr('未选择', en: 'Not selected');
     return ListTile(
       enabled: widget.enabled && !_busy && !_loading,
+      leading: Icon(
+        Icons.dns_outlined,
+        size: 20,
+        color: Theme.of(context).colorScheme.primary,
+      ),
       title: Text(l10n.tr('发电方式', en: 'Support server')),
       subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right, size: 20),
       onTap: widget.enabled && !_busy && !_loading ? _choose : null,
     );
   }

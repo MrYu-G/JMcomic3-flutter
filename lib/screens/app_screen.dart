@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jmcomic3/basic/background_update.dart';
 import 'package:jmcomic3/configs/daily_sign.dart';
 import 'package:jmcomic3/configs/login.dart';
 import 'package:jmcomic3/configs/versions.dart';
@@ -9,7 +10,9 @@ import 'package:jmcomic3/screens/browser_screen.dart';
 import 'package:jmcomic3/screens/comic_search_screen.dart';
 import 'package:jmcomic3/screens/components/badge.dart';
 import 'package:jmcomic3/screens/components/floating_search_bar.dart';
+import 'package:jmcomic3/screens/components/jm_logo.dart';
 import 'package:jmcomic3/screens/user_screen.dart';
+import 'package:jmcomic3/screens/components/update_dialog.dart';
 
 import 'components/comic_floating_search_bar.dart';
 
@@ -36,8 +39,8 @@ class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
       AppScreenData(
         const UserScreen(),
         l10n.navLibrary,
-        const VersionBadged(child: Icon(Icons.image_outlined)),
-        const VersionBadged(child: Icon(Icons.image)),
+        const VersionBadged(child: Icon(Icons.collections_bookmark_outlined)),
+        const VersionBadged(child: Icon(Icons.collections_bookmark)),
       ),
     ];
   }
@@ -46,19 +49,28 @@ class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    setBackgroundUpdateOpenListener(_onBackgroundUpdateOpenRequested);
     loginEvent.subscribe(_dailySignAccountChanged);
     _scheduleDailySignReset();
     Future.delayed(Duration.zero, () async {
       if (!mounted) return;
-      versionPop(context);
+      final openedUpdate = await openBackgroundUpdateIfRequested(context);
+      if (!mounted) return;
+      if (!openedUpdate) versionPop(context);
       await checkDailySignStatus(context);
       if (!mounted) return;
       versionEvent.subscribe(_versionSub);
     });
   }
 
+  void _onBackgroundUpdateOpenRequested() {
+    if (!mounted) return;
+    unawaited(openBackgroundUpdateIfRequested(context));
+  }
+
   @override
   void dispose() {
+    setBackgroundUpdateOpenListener(null);
     WidgetsBinding.instance.removeObserver(this);
     loginEvent.unsubscribe(_dailySignAccountChanged);
     _dailySignTimer?.cancel();
@@ -71,6 +83,7 @@ class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _dailySignTimer?.cancel();
     if (state == AppLifecycleState.resumed) {
+      unawaited(openBackgroundUpdateIfRequested(context));
       _refreshDailySign();
       _scheduleDailySignReset();
     }
@@ -113,9 +126,7 @@ class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
     setState(() {
       _selectedIndex = index;
     });
-    _pageController.jumpToPage(
-      index,
-    );
+    _pageController.jumpToPage(index);
   }
 
   @override
@@ -123,148 +134,155 @@ class _AppScreenState extends State<AppScreen> with WidgetsBindingObserver {
     final screens = _screens(context);
     return ComicFloatingSearchBarScreen(
       onQuery: (value) {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) {
-          return ComicSearchScreen(initKeywords: value);
-        }));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) {
+              return ComicSearchScreen(initKeywords: value);
+            },
+          ),
+        );
       },
       controller: _searchBarController,
-      child: LayoutBuilder(builder: (context, constraints) {
-        final useRail = constraints.maxWidth >= 840;
-        return Scaffold(
-          body: Row(
-            children: [
-              if (useRail) _buildNavigationRail(context, screens),
-              Expanded(
-                key: const ValueKey('app-pages'),
-                child: PageView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  allowImplicitScrolling: false,
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _selectedIndex = index;
-                    });
-                  },
-                  children: screens.map((e) => e.screen).toList(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useRail = constraints.maxWidth >= 840;
+          return Scaffold(
+            body: Row(
+              children: [
+                if (useRail) _buildNavigationRail(context, screens),
+                Expanded(
+                  key: const ValueKey('app-pages'),
+                  child: PageView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    allowImplicitScrolling: false,
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _selectedIndex = index;
+                      });
+                    },
+                    children: screens.map((e) => e.screen).toList(),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          bottomNavigationBar:
-              useRail ? null : _buildBottomNavigationBar(context, screens),
-        );
-      }),
+              ],
+            ),
+            bottomNavigationBar: useRail
+                ? null
+                : _buildBottomNavigationBar(context, screens),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildNavigationRail(
-      BuildContext context, List<AppScreenData> screens) {
-    final scheme = Theme.of(context).colorScheme;
+    BuildContext context,
+    List<AppScreenData> screens,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final railSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(right: BorderSide(color: scheme.outlineVariant)),
+        color: railSurface,
+        border: Border(
+          right: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: .8),
+            width: .8,
+          ),
+        ),
       ),
       child: SafeArea(
         right: false,
-        child: LayoutBuilder(builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: NavigationRail(
-                  backgroundColor: Colors.transparent,
-                  minWidth: 88,
-                  groupAlignment: -1,
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 24, 12, 28),
-                    child: Tooltip(
-                      message: 'JMcomic3',
-                      child: Icon(Icons.auto_stories_rounded,
-                          color: scheme.primary, size: 30),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: NavigationRail(
+                    backgroundColor: Colors.transparent,
+                    minWidth: 84,
+                    groupAlignment: -1,
+                    labelType: NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 20, 12, 24),
+                      child: Tooltip(
+                        message: 'JMComic3',
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: scheme.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: scheme.outlineVariant.withValues(
+                                alpha: .7,
+                              ),
+                            ),
+                          ),
+                          child: const JmLogo(size: 28),
+                        ),
+                      ),
                     ),
-                  ),
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _onItemTapped,
-                  destinations: screens
-                      .map((screen) => NavigationRailDestination(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: _onItemTapped,
+                    destinations: screens
+                        .map(
+                          (screen) => NavigationRailDestination(
                             icon: screen.icon,
                             selectedIcon: screen.activeIcon,
                             label: Text(screen.title),
-                          ))
-                      .toList(),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildBottomNavigationBar(
-      BuildContext context, List<AppScreenData> screens) {
+    BuildContext context,
+    List<AppScreenData> screens,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final navTheme = NavigationBarTheme.of(context);
-    final selectedColor = scheme.primary;
-    final unselectedColor = scheme.onSurfaceVariant;
+    final barSurface = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
 
     return SafeArea(
       top: false,
       minimum: EdgeInsets.zero,
-      child: Material(
-        color: scheme.surface,
-        elevation: 0,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: .55),
-                width: .8,
-              ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: barSurface,
+          border: Border(
+            top: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .7),
+              width: .8,
             ),
           ),
-          child: NavigationBarTheme(
-            data: navTheme.copyWith(
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              indicatorColor: selectedColor.withValues(
-                alpha: theme.brightness == Brightness.dark ? .22 : .12,
-              ),
-              elevation: 0,
-              height: 64,
-              labelBehavior:
-                  NavigationDestinationLabelBehavior.onlyShowSelected,
-              labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                final selected = states.contains(WidgetState.selected);
-                return TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                  color: selected ? selectedColor : unselectedColor,
-                );
-              }),
-              iconTheme: WidgetStateProperty.resolveWith((states) {
-                final selected = states.contains(WidgetState.selected);
-                return IconThemeData(
-                  size: selected ? 23 : 21,
-                  color: selected ? selectedColor : unselectedColor,
-                );
-              }),
-            ),
-            child: NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: _onItemTapped,
-              destinations: screens
-                  .map((e) => NavigationDestination(
-                        icon: e.icon,
-                        selectedIcon: e.activeIcon,
-                        label: e.title,
-                      ))
-                  .toList(),
-            ),
-          ),
+        ),
+        child: NavigationBar(
+          backgroundColor: Colors.transparent,
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _onItemTapped,
+          destinations: screens
+              .map(
+                (e) => NavigationDestination(
+                  icon: e.icon,
+                  selectedIcon: e.activeIcon,
+                  label: e.title,
+                ),
+              )
+              .toList(),
         ),
       ),
     );

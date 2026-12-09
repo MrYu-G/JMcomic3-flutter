@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/basic/method_response_decoder.dart';
 
 String _encodePayload(Object? value, {int extraEncodings = 0}) {
@@ -20,16 +21,74 @@ Matcher _invalidEntry(String method, int index) => throwsA(
 );
 
 void main() {
+  test('chapter image type errors surface before reader rendering', () {
+    final chapter = {
+      'id': 2,
+      'series': [],
+      'tags': '',
+      'name': 'chapter',
+      'images': ['001.jpg', 42],
+      'series_id': 1,
+      'is_favorite': false,
+      'liked': false,
+    };
+    expect(
+      () => decodeEntityResponse(
+        jsonEncode(chapter),
+        'chapter',
+        ChapterResponse.fromJson,
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'field',
+          contains('ChapterResponse.images[1]'),
+        ),
+      ),
+    );
+  });
+
+  test(
+    'experience percentages accept both JSON integer and decimal numbers',
+    () {
+      for (final percent in <num>[0, 1, 0.5]) {
+        final info = Expinfo.fromJson({
+          'level_name': 'level',
+          'level': 1,
+          'nextLevelExp': 100,
+          'exp': '20',
+          'expPercent': percent,
+          'uid': 1,
+          'badges': [],
+        });
+        final self = SelfInfo.fromJson({
+          'uid': 1,
+          'username': 'fixture',
+          'email': '',
+          'emailverified': '',
+          'photo': '',
+          'fname': '',
+          'gender': '',
+          'message': '',
+          'coin': 0,
+          'album_favorites': 0,
+          's': '',
+          'level_name': 'level',
+          'level': 1,
+          'nextLevelExp': 100,
+          'exp': '20',
+          'expPercent': percent,
+          'badges': [],
+          'album_favorites_max': 100,
+        });
+        expect(info.expPercent, percent.toDouble());
+        expect(self.expPercent, percent.toDouble());
+      }
+    },
+  );
+
   group('string list response contracts', () {
     test('an explicit null wrapper takes precedence over other fields', () {
-      expect(
-        decodeStringListValue({
-          'modes': null,
-          'mode_list': ['120Hz'],
-          'diagnostic': 'display unavailable',
-        }, 'androidGetModes'),
-        isEmpty,
-      );
       expect(
         decodeStringListResponse(
           jsonEncode({
@@ -45,13 +104,16 @@ void main() {
     test('unknown maps cannot become string list values', () {
       for (final payload in [
         <String, dynamic>{},
-        {'diagnostic': 'display unavailable'},
+        {'diagnostic': 'hosts unavailable'},
         {
-          'modes': {'diagnostic': 'display unavailable'},
+          'hosts': {'diagnostic': 'hosts unavailable'},
         },
       ]) {
         expect(
-          () => decodeStringListValue(payload, 'androidGetModes'),
+          () => decodeStringListResponse(
+            jsonEncode(payload),
+            'load_api_host_list',
+          ),
           throwsFormatException,
         );
       }
@@ -98,10 +160,6 @@ void main() {
           ),
           _invalidEntry('load_api_host_list', 2),
         );
-        expect(
-          () => decodeStringListValue(payload, 'androidGetModes'),
-          _invalidEntry('androidGetModes', 2),
-        );
       }
     });
 
@@ -129,39 +187,14 @@ void main() {
           );
         }
       }
-      const mode =
-          '{id=1, width=1080, height=2400, refreshRate=60.0, '
-          'alternativeRefreshRates=[120.0]}';
-      expect(decodeStringListValue(mode, 'androidGetModes'), [mode]);
-      expect(decodeStringListValue({'modes': mode}, 'androidGetModes'), [mode]);
-      expect(
-        decodeStringListValue(
-          _encodePayload(mode, extraEncodings: 2),
-          'androidGetModes',
-        ),
-        [mode],
-      );
-      final values = [
-        ' 00123 ',
-        '3e2',
-        '[::1]:9443',
-        mode,
-        120,
-        null,
-        '',
-        '00123',
-      ];
-      final expected = ['00123', '3e2', '[::1]:9443', mode, '120'];
+      final values = [' 00123 ', '3e2', '[::1]:9443', 120, null, '', '00123'];
+      final expected = ['00123', '3e2', '[::1]:9443', '120'];
       expect(
         decodeStringListResponse(
           jsonEncode(values),
           'load_api_host_list',
           dedupe: true,
         ),
-        expected,
-      );
-      expect(
-        decodeStringListValue(values, 'androidGetModes', dedupe: true),
         expected,
       );
     });
@@ -184,11 +217,6 @@ void main() {
           ),
           ['example.com'],
         );
-      }
-      for (final key in ['modes', 'mode_list', 'modeList', 'items', 'data']) {
-        expect(decodeStringListValue({key: '[" 60Hz "]'}, 'androidGetModes'), [
-          '60Hz',
-        ]);
       }
     });
 

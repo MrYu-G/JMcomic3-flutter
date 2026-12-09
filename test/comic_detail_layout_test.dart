@@ -4,10 +4,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/basic/methods.dart' as native;
@@ -347,9 +346,7 @@ Widget _host(
     locale: locale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
     navigatorObservers: [routeObserver],
@@ -1733,8 +1730,18 @@ void main() {
       await _mount(tester, fixture);
       expect(_key('retry'), findsOneWidget);
       expect(fixture.calls('album'), hasLength(1));
+      expect(
+        (jsonDecode(fixture.calls('album').first['params'] as String) as Map)
+            .containsKey('force_refresh'),
+        isFalse,
+      );
       await _tapVisible(tester, _key('retry'));
       expect(fixture.calls('album'), hasLength(2));
+      expect(
+        (jsonDecode(fixture.calls('album').last['params'] as String)
+            as Map)['force_refresh'],
+        isTrue,
+      );
       expect(_key('title'), findsOneWidget);
       expect(_key('retry'), findsNothing);
       expect(tester.widget<FilledButton>(_key('read')).onPressed, isNotNull);

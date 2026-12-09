@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
-import 'package:jmcomic3/configs/network_api_host.dart';
-import 'package:jmcomic3/configs/network_cdn_host.dart';
+import 'package:jmcomic3/screens/components/network_api_host_setting.dart';
+import 'package:jmcomic3/screens/components/network_cdn_host_setting.dart';
 import 'package:jmcomic3/configs/proxy.dart';
 import 'package:jmcomic3/screens/init_screen.dart';
 
@@ -17,38 +17,47 @@ class NetworkSettingScreen extends StatelessWidget {
   }
 
   Widget buildScreen(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.networkSettings),
+        title: Text(l10n.networkSettings),
         actions: [
           IconButton(
+            tooltip: l10n.downloads,
             onPressed: () {
               Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (BuildContext context) {
-                  return const DownloadsScreen();
-                }),
+                MaterialPageRoute(
+                  builder: (BuildContext context) => const DownloadsScreen(),
+                ),
               );
             },
-            icon: const Icon(Icons.download),
+            icon: const Icon(Icons.download_outlined),
           ),
           IconButton(
+            tooltip: l10n.tr('重新初始化', en: 'Retry startup'),
             onPressed: () {
               Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (BuildContext context) {
-                  return const InitScreen();
-                }),
+                MaterialPageRoute(
+                  builder: (BuildContext context) => const InitScreen(),
+                ),
               );
             },
-            icon: const Icon(Icons.save),
+            icon: const Icon(Icons.check_rounded),
           ),
         ],
       ),
-      body: ListView(
-        children: [
-          apiHostSetting(),
-          cdnHostSetting(),
-          proxySetting(),
-        ],
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [apiHostSetting(), cdnHostSetting(), proxySetting()],
+            ),
+          ),
+        ),
       ),
     );
   }

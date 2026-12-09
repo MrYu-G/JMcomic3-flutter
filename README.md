@@ -6,7 +6,7 @@
 
 JMComic3 is a Flutter comic reader with an embedded Rust backend. This
 repository maintains the Flutter app, the Android and Windows runners, tests,
-and local release tools. The current app version is **v1.8.15+144**.
+and local release tools. The current app version is **v1.8.26+155**.
 
 ## Download and Install
 
@@ -40,12 +40,19 @@ Get locally built packages from
 
 Release changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-### Published Version 1.8.15
+### Published Version 1.8.26
 
-- The API and image routing dialogs use a compact layout, test routes on open,
-  and highlight the selected route with color.
-- Long addresses stay on one line. Long-press or hover to see the full address.
-- Image routing keeps separate groups for the current API and all routes.
+- Overhaul light and dark themes, typography, and compact mobile / expanded
+  desktop layouts, with a redesigned comic page-flip startup splash.
+- Add Android comic foreground download service and progress notifications, plus
+  background Android app-update downloads with notification reopen, cancel,
+  retry, and preserved SHA-256 verification.
+- Cache recently viewed comic details, show readable Hz/resolution Android
+  refresh-rate options with System default, and replace `window_manager` with
+  native Win32 window sizing in the Windows runner (removing `libcnativeapi.so`
+  from Android packages).
+- Update Flutter Material/navigation/plugin APIs, fix route/export/comment edge
+  cases, and update some backend interfaces.
 
 ## Development and Maintenance
 
@@ -88,10 +95,9 @@ flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
 ```
 
-Windows widget tests need MSVC and the Windows SDK for the window-management
-dependency's native assets. Full native rebuilds and release validation also
-need backend access and the platform toolchain; see [BUILDING.md](docs/BUILDING.md).
-Run checks relevant to your change and report any unavailable prerequisites.
+Full native rebuilds and release validation also need backend access and the
+platform toolchain; see [BUILDING.md](docs/BUILDING.md). Run checks relevant to
+your change and report any unavailable prerequisites.
 
 ### Documentation
 
@@ -113,7 +119,7 @@ Run checks relevant to your change and report any unavailable prerequisites.
   mobile API protocol, request signing and headers, login, and domain fallback
   reference for the Rust backend. This app does not use that Python project as
   a runtime dependency.
-- `zoomable_positioned_list` 1.1.0: vendored continuous reader component. The
+- `zoomable_positioned_list` 1.1.1: vendored continuous reader component. The
   upstream copyright and licenses are retained, and the local patch is recorded
   in [PATCHES.md](third_party/zoomable_positioned_list/PATCHES.md).
 

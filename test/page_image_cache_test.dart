@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/screens/components/images.dart';
 import 'package:jmcomic3/basic/image_decode_targets.dart';
 import 'package:jmcomic3/basic/page_image_provider.dart';
+import 'package:jmcomic3/basic/reader_image_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -216,6 +217,93 @@ void main() {
       expect(sizeGate!.isCompleted, isFalse);
       sizeGate!.complete();
       await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('reader cleanup evicts only its concrete session providers', (
+    tester,
+  ) async {
+    final old = ReaderImageSession();
+    final newer = ReaderImageSession();
+    final oldProvider = PageImageProvider(
+      42,
+      'page.png',
+      localPath: file.path,
+      readerSession: old,
+    );
+    final newProvider = PageImageProvider(
+      42,
+      'page.png',
+      localPath: file.path,
+      readerSession: newer,
+    );
+    final legacyProvider = FileImage(file);
+    late BuildContext imageContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            imageContext = context;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    for (final provider in <ImageProvider>[
+      oldProvider,
+      newProvider,
+      legacyProvider,
+    ]) {
+      recordPageImageDecodeKey(42, 'page.png', provider);
+      await tester.runAsync(() => precacheImage(provider, imageContext));
+      await tester.pump();
+    }
+    expect(imageCache.statusForKey(oldProvider).keepAlive, isTrue);
+    expect(imageCache.statusForKey(newProvider).keepAlive, isTrue);
+    expect(imageCache.statusForKey(legacyProvider).keepAlive, isTrue);
+    evictReaderImageMemoryCaches(42, {oldProvider}, readerSession: old);
+    expect(imageCache.statusForKey(oldProvider).keepAlive, isFalse);
+    expect(imageCache.statusForKey(newProvider).keepAlive, isTrue);
+    expect(imageCache.statusForKey(legacyProvider).keepAlive, isTrue);
+    // Their registrations must survive too, for the existing manual eviction.
+    evictPageImageDecodeCache(42, 'page.png');
+    expect(imageCache.statusForKey(newProvider).keepAlive, isFalse);
+    expect(imageCache.statusForKey(legacyProvider).keepAlive, isFalse);
+    await old.close();
+    await newer.close();
+  });
+
+  testWidgets(
+    'offline reader cleanup preserves a shared live stream registration',
+    (tester) async {
+      final provider = PageImageProvider(
+        42,
+        'page.png',
+        localPath: file.path,
+        localOnly: true,
+      );
+      recordPageImageDecodeKey(42, 'page.png', provider);
+      late BuildContext imageContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              imageContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      // Start file I/O in the real async zone before any Image widget resolves
+      // the provider, then attach a real widget listener to the decoded stream.
+      await tester.runAsync(() => precacheImage(provider, imageContext));
+      await tester.pumpWidget(MaterialApp(home: Image(image: provider)));
+      expect(imageCache.statusForKey(provider).live, isTrue);
+      evictReaderImageMemoryCaches(42, {provider});
+      expect(imageCache.statusForKey(provider).live, isTrue);
+      evictPageImageDecodeCache(42, 'page.png', includeLive: true);
+      expect(imageCache.statusForKey(provider).live, isFalse);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

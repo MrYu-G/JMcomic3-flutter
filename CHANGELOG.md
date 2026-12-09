@@ -1,5 +1,28 @@
 # 更新记录
 
+## v1.8.26+155 — 2026-12-09
+
+- 移除 `window_manager` 依赖及其附带的原生库，改为在 Windows 原生运行器中直接通过 Win32 API 处理窗口尺寸读写与缩放监听，减小 Android 安装包体积并加快构建。
+- 新增 Android 首次下载时的通知权限请求、漫画下载进度通知与前台下载服务，支持应用更新在后台继续下载并从通知栏返回安装或重试，保留官方校验与手动安装授权。
+- 缓存近期访问过的漫画详情，重复进入同一漫画时不再反复请求，保留浏览记录更新、收藏同步与下拉刷新强制获取最新内容。
+- 修复线路保存失败后选中项不一致、导出目录修改失败缺少提示，以及窄屏大字体下评论翻页按钮被截断的问题。
+- 迁移到当前 Flutter Material、返回导航、图片解码和滚动 API，更新文件选择、权限与缩放列表依赖，保留现有样式、Windows 文件选择及阅读操作。
+- 刷新率设置改为清晰的 Hz 与分辨率选项，补充「跟随系统」，保留旧设置兼容与原有样式。
+- 拆分线路设置、弹窗与测速管理，减少阅读器重复计算和退出后残留的图片任务与缓存，精简响应处理与缓存管理。
+- 统一全站亮暗主题配色、字重层级与语义色板，区分手机端紧凑交互与桌面端宽屏布局，重做漫画翻页启动页并清理旧按钮与重复操作。
+- 并行加载独立的启动配置，合并下载页面的轮询管理，页面被遮挡或应用进入后台时暂停刷新，下载状态以简短文字提示失败阶段。
+- 更新部分后端接口，清理旧实现。
+- Remove the `window_manager` dependency and its bundled native library, handling Windows window size read/write and resize events directly in the Windows runner with Win32 APIs to reduce Android package size and speed up builds.
+- Request Android notification permission on the first download, show comic download progress notifications in a foreground service, and support background Android app-update downloads with notification reopen, cancel, retry and preserved SHA-256 verification and user-driven installation.
+- Cache recently viewed comic details to avoid re-requesting on repeated entry while preserving history updates, favorite invalidation and pull-to-refresh.
+- Fix route selection after failed saves, missing export-folder error feedback, and clipped comment pagination on narrow screens with large text.
+- Migrate to current Flutter Material, back-navigation, image decoding and scrolling APIs, and update file-picker, permission and zoomable-list dependencies while preserving existing styling, Windows file selection and reader interactions.
+- Show readable Hz/resolution refresh-rate choices and a System default option, retaining saved-setting compatibility and the existing styling.
+- Separate route settings, dialogs and probe management, reduce repeated reader work and lingering image requests/caches after exit, and simplify response/cache handling.
+- Unify light/dark color schemes, semantic tones, and typography weights across compact phone and expanded desktop layouts, redesign the comic page-flip startup splash, and remove legacy widgets and duplicate actions.
+- Load independent startup preferences concurrently, share visibility-aware download polling, and show brief download failure reasons within the existing status layout.
+- Update some backend interfaces and remove obsolete code.
+
 ## v1.8.15+144 — 2026-12-06
 
 - 压缩 API 与图片分流弹窗，打开即测速。延迟与地址同行，长地址单行省略，选中线路用底色高亮。

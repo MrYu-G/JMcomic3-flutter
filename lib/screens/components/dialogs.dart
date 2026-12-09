@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 enum TextInputDialogPresentation { standard, compact }
@@ -58,6 +58,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final compact = widget.presentation == TextInputDialogPresentation.compact;
     final input = TextField(
       controller: _controller,
@@ -65,11 +66,8 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         hintText: widget.hint == null ? null : l10n.tr(widget.hint!),
       ),
       obscureText: widget.obscure,
-      obscuringCharacter: '\u2022',
+      obscuringCharacter: '•',
     );
-    Widget action(String label, VoidCallback onPressed) => compact
-        ? TextButton(onPressed: onPressed, child: Text(label))
-        : MaterialButton(onPressed: onPressed, child: Text(label));
     return AlertDialog(
       title: widget.title == null ? null : Text(l10n.tr(widget.title!)),
       content: compact && widget.description == null
@@ -80,22 +78,24 @@ class _TextInputDialogState extends State<_TextInputDialog> {
                   input,
                   if (widget.description != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 20, bottom: 10),
+                      padding: const EdgeInsets.only(top: 14, bottom: 4),
                       child: Text(
                         l10n.tr(widget.description!),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).textTheme.bodyMedium?.color
-                              ?.withValues(alpha: .5),
-                        ),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
                 ],
               ),
             ),
       actions: [
-        action(l10n.tr('取消', en: 'Cancel'), () => Navigator.pop(context)),
-        action(l10n.confirm, () => Navigator.pop(context, _controller.text)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.tr('取消', en: 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.confirm),
+        ),
       ],
     );
   }
@@ -108,28 +108,42 @@ Future<T?> chooseListDialog<T>(
   String? tips,
 }) async {
   final l10n = context.l10n;
+  final theme = Theme.of(context);
+  final compact = MediaQuery.sizeOf(context).width < 840;
   return showDialog<T>(
     context: context,
     builder: (BuildContext context) {
       return SimpleDialog(
+        titlePadding: compact
+            ? const EdgeInsets.fromLTRB(20, 18, 20, 6)
+            : const EdgeInsets.fromLTRB(24, 22, 24, 10),
+        contentPadding: compact
+            ? const EdgeInsets.fromLTRB(0, 4, 0, 10)
+            : const EdgeInsets.fromLTRB(0, 8, 0, 14),
         title: Text(l10n.tr(title)),
         children: [
           ...values.map(
             (e) => SimpleDialogOption(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 20 : 24,
+                vertical: compact ? 7 : 10,
+              ),
               onPressed: () {
                 Navigator.of(context).pop(e);
               },
               child: Text(l10n.tr('$e')),
             ),
           ),
-          ...tips != null
-              ? [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(15, 5, 15, 15),
-                    child: Text(l10n.tr(tips)),
-                  ),
-                ]
-              : [],
+          if (tips != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 20 : 24,
+                6,
+                compact ? 20 : 24,
+                8,
+              ),
+              child: Text(l10n.tr(tips), style: theme.textTheme.bodySmall),
+            ),
         ],
       );
     },
@@ -142,14 +156,25 @@ Future<T?> chooseMapDialog<T>(
   required Map<String, T> values,
 }) async {
   final l10n = buildContext.l10n;
+  final compact = MediaQuery.sizeOf(buildContext).width < 840;
   return await showDialog<T>(
     context: buildContext,
     builder: (BuildContext context) {
       return SimpleDialog(
+        titlePadding: compact
+            ? const EdgeInsets.fromLTRB(20, 18, 20, 6)
+            : const EdgeInsets.fromLTRB(24, 22, 24, 10),
+        contentPadding: compact
+            ? const EdgeInsets.fromLTRB(0, 4, 0, 10)
+            : const EdgeInsets.fromLTRB(0, 8, 0, 14),
         title: Text(l10n.tr(title)),
         children: values.entries
             .map(
               (e) => SimpleDialogOption(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 20 : 24,
+                  vertical: compact ? 7 : 10,
+                ),
                 child: Text(l10n.tr(e.key)),
                 onPressed: () {
                   Navigator.of(context).pop(e.value);
@@ -166,28 +191,28 @@ Future<T?> chooseMapDialog<T>(
 Future<bool> confirmDialog(
   BuildContext context,
   String title,
-  String content,
-) async {
+  String content, {
+  String? confirmText,
+  String? cancelText,
+}) async {
   final l10n = context.l10n;
-  return await showDialog(
+  return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l10n.tr(title)),
-          content: new SingleChildScrollView(
-            child: new ListBody(children: <Widget>[new Text(l10n.tr(content))]),
-          ),
-          actions: <Widget>[
-            new MaterialButton(
-              child: new Text(l10n.tr('取消', en: 'Cancel')),
-              onPressed: () {
-                Navigator.of(context).pop(false);
-              },
+          content: content.isEmpty
+              ? null
+              : SingleChildScrollView(
+                  child: ListBody(children: [Text(l10n.tr(content))]),
+                ),
+          actions: [
+            TextButton(
+              child: Text(cancelText ?? l10n.tr('取消', en: 'Cancel')),
+              onPressed: () => Navigator.of(context).pop(false),
             ),
-            new MaterialButton(
-              child: new Text(l10n.confirm),
-              onPressed: () {
-                Navigator.of(context).pop(true);
-              },
+            FilledButton(
+              child: Text(confirmText ?? l10n.confirm),
+              onPressed: () => Navigator.of(context).pop(true),
             ),
           ],
         ),

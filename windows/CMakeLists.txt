@@ -80,11 +80,12 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
-# Packages using build hooks (including window_manager/nativeapi) ship their
-# runtime DLLs here instead of registering a traditional Flutter plugin.
+# Packages using build hooks ship their runtime DLLs here instead of
+# registering a traditional Flutter plugin.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  OPTIONAL
   COMPONENT Runtime)
 
 # Fully re-copy the assets directory on each build to avoid having stale files

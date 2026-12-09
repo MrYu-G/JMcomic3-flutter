@@ -4,10 +4,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:jmcomic3/basic/image_files.dart';
@@ -25,6 +24,7 @@ import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/comic_reader_screen.dart';
 import 'package:jmcomic3/screens/components/images.dart';
+import 'package:jmcomic3/screens/components/legacy_material_boundary.dart';
 import 'package:jmcomic3/screens/reader/reader_info_bar.dart';
 import 'package:jmcomic3/screens/reader/reader_setting_tile.dart';
 import 'package:jmcomic3/basic/page_image_provider.dart';
@@ -43,6 +43,7 @@ void main() {
   final imageRequests = <String>[];
   Completer<void>? imageGate;
   var direction = ReaderDirection.leftToRight;
+  var pairDirection = TwoPageDirection.leftToRight;
   var controlMode = ReaderControllerType.controller;
   var sliderPosition = ReaderSliderPosition.bottom;
   var configuredType = ReaderType.webtoon;
@@ -85,6 +86,7 @@ void main() {
     imageRequests.clear();
     imageGate = null;
     controlMode = ReaderControllerType.controller;
+    pairDirection = TwoPageDirection.leftToRight;
     sliderPosition = ReaderSliderPosition.bottom;
     preloadCount = 2;
     quietMode = false;
@@ -105,6 +107,7 @@ void main() {
             response = switch (params) {
               'reader_controller_type' => controlMode.toString(),
               'readerDirection' => direction.toString(),
+              'twoPageDirection' => pairDirection.toString(),
               'reader_slider_position' => sliderPosition.toString(),
               'readerType' => configuredType.toString(),
               'readerPreloadCount' => '$preloadCount',
@@ -159,6 +162,7 @@ void main() {
     ReaderDirection readDirection, {
     int pageCount = 10,
     int startIndex = 0,
+    List<DlImage>? offlineImages,
     ThemeData? theme,
     Locale locale = const Locale('en'),
     double textScale = 1,
@@ -209,16 +213,14 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
             ],
             builder: (context, child) {
               final data = MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(textScale));
               return MediaQuery(
                 data: mediaQueryOverride?.call(data) ?? data,
-                child: child!,
+                child: legacyMaterialBoundary(context, child),
               );
             },
             home: Scaffold(
@@ -233,6 +235,7 @@ void main() {
                   seriesId: 81234,
                   isFavorite: false,
                   liked: false,
+                  offlineImages: offlineImages,
                 ),
                 readerType: type,
                 direction: readDirection,
@@ -1047,6 +1050,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('paired reader refreshes ordering when its direction changes', (
+    tester,
+  ) async {
+    final key = await mountReader(
+      tester,
+      ReaderType.twoPageGallery,
+      ReaderDirection.leftToRight,
+      pageCount: 5,
+    );
+    double centerX(int page) =>
+        tester.getCenter(find.byKey(ValueKey('reader-page-81234-$page-0'))).dx;
+    expect(centerX(0), lessThan(centerX(1)));
+
+    pairDirection = TwoPageDirection.rightToLeft;
+    await initTwoPageDirection();
+    jumpComicReaderForTest(key, 2, animation: false);
+    await tester.pumpAndSettle();
+    expect(centerX(2), greaterThan(centerX(3)));
+    expect(comicReaderProgressForTest(key).current, 2);
+
+    pairDirection = TwoPageDirection.leftToRight;
+    await initTwoPageDirection();
+    jumpComicReaderForTest(key, 0, animation: false);
+    await tester.pumpAndSettle();
+    expect(centerX(0), lessThan(centerX(1)));
+    expect(comicReaderProgressForTest(key).current, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final readDirection in [
     ReaderDirection.leftToRight,
     ReaderDirection.rightToLeft,
@@ -1200,6 +1232,14 @@ void main() {
     testWidgets(
       '$type locks slider through intermediate pages and superseded jumps',
       (tester) async {
+        // Keep the destination page largest after the jump. A wider native
+        // window can legitimately show more of a later, wider fixture page.
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(800, 600);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
         final key = await mountReader(
           tester,
           type,
@@ -1336,6 +1376,81 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+
+  testWidgets(
+    'late offline preload keeps a successor reader shared stream live',
+    (tester) async {
+      final offlineImages = List.generate(
+        3,
+        (index) => DlImage(
+          albumId: 81234,
+          chapterId: 81234,
+          imageIndex: index,
+          name: '$index.png',
+          key: 'offline-$index',
+          dlStatus: 1,
+          width: 64,
+          height: heights[index],
+          localPath: paths[index],
+          localAvailable: true,
+        ),
+      );
+      final provider = PageImageProvider(
+        81234,
+        '1.png',
+        pageIndex: 1,
+        localPath: paths[1],
+        localOnly: true,
+      );
+      final frame = await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(
+          await File(paths[1]).readAsBytes(),
+        );
+        final frame = await codec.getNextFrame();
+        codec.dispose();
+        return frame;
+      });
+      final gate = Completer<ImageInfo>();
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete(ImageInfo(image: frame!.image));
+      });
+      imageCache.putIfAbsent(
+        provider,
+        () => OneFrameImageStreamCompleter(gate.future),
+      );
+      final old = await mountReader(
+        tester,
+        ReaderType.gallery,
+        ReaderDirection.leftToRight,
+        pageCount: 3,
+        offlineImages: offlineImages,
+      );
+      expect(imageCache.statusForKey(provider).pending, isTrue);
+      await mountReader(
+        tester,
+        ReaderType.gallery,
+        ReaderDirection.leftToRight,
+        pageCount: 3,
+        startIndex: 1,
+        offlineImages: offlineImages,
+      );
+      expect(old.currentState, isNull);
+      expect(imageCache.statusForKey(provider).live, isTrue);
+
+      gate.complete(ImageInfo(image: frame!.image));
+      await tester.pumpAndSettle();
+      expect(imageCache.statusForKey(provider).live, isTrue);
+      expect(
+        tester
+            .widget<Image>(find.byKey(const ValueKey('reader-page-81234-1-0')))
+            .image,
+        provider,
+      );
+      expect(imageRequests, isEmpty);
+      expect(activeImageSessions, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'late real image completion after reader disposal is evicted and queue stops',

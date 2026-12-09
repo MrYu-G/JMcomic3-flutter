@@ -26,7 +26,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
-  MethodsPluginRegisterWithRegistrar(flutter_controller_->engine()->GetRegistrarForPlugin("methods"));
+  MethodsPluginRegisterWithRegistrar(
+      flutter_controller_->engine()->GetRegistrarForPlugin("methods"),
+      GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   return true;
 }

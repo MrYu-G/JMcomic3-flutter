@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/configs/login.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
@@ -36,37 +36,45 @@ class _CommentsScreenState extends State<CommentsScreen>
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.discussion),
-      ),
+      appBar: AppBar(title: Text(context.l10n.discussion)),
       body: _body(),
     );
   }
 
   Widget _body() {
-    return Column(
-      children: [
-        TabBar(
-          controller: _tabController,
-          onTap: (v) {
-            setState(() {
-              _idx = v;
-            });
-          },
-          tabs: [
-            Tab(text: context.l10n.allComments),
-            Tab(text: context.l10n.myComments),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 840),
+        child: Column(
+          children: [
+            TabBar(
+              controller: _tabController,
+              onTap: (v) {
+                setState(() {
+                  _idx = v;
+                });
+              },
+              tabs: [
+                Tab(text: context.l10n.allComments),
+                Tab(text: context.l10n.myComments),
+              ],
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _idx == 0
+                    ? const ComicCommentsList(
+                        mode: "manhua",
+                        aid: null,
+                        gotoComic: true,
+                      )
+                    : const SelfCommentList(),
+              ),
+            ),
           ],
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            child: _idx == 0
-                ? const ComicCommentsList(
-                    mode: "manhua", aid: null, gotoComic: true)
-                : const SelfCommentList(),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -108,24 +116,29 @@ class _SelfCommentListState extends State<SelfCommentList> {
       );
     }
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            context.l10n.tipLoginRequired,
-            style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 10),
-          TextButton(
-            onPressed: () async {
-              await ensureJwtAccess(
-                context,
-                feature: context.l10n.tipMyCommentsNeedLogin,
-              );
-            },
-            child: Text(context.l10n.goLogin),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.l10n.tipLoginRequired,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: () async {
+                await ensureJwtAccess(
+                  context,
+                  feature: context.l10n.tipMyCommentsNeedLogin,
+                );
+              },
+              child: Text(context.l10n.goLogin),
+            ),
+          ],
+        ),
       ),
     );
   }

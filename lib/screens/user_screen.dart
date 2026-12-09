@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/configs/login.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/about_screen.dart';
@@ -13,6 +13,7 @@ import 'package:jmcomic3/screens/view_log_screen.dart';
 import '../basic/platform.dart';
 import '../configs/daily_sign.dart';
 import '../configs/is_pro.dart';
+import '../configs/theme.dart';
 import 'components/badge.dart';
 import 'downloads_screen.dart';
 import 'favorites_screen.dart';
@@ -54,13 +55,9 @@ class _UserScreenState extends State<UserScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: dark ? const Color(0xFF0F1319) : null,
       appBar: AppBar(
         title: Text(context.l10n.profile),
-        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle
-            ?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
         actions: MediaQuery.sizeOf(context).width < 600
             ? [
                 _buildProIcon(),
@@ -149,7 +146,7 @@ class _UserScreenState extends State<UserScreen>
   }
 
   Widget _buildMobileLibrary() {
-    final theme = Theme.of(context);
+    final semantic = AppSemanticColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,7 +154,7 @@ class _UserScreenState extends State<UserScreen>
           key: const ValueKey('profile-library-card'),
           color: _cardColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: _cardBorderColor),
           ),
           clipBehavior: Clip.antiAlias,
@@ -165,9 +162,7 @@ class _UserScreenState extends State<UserScreen>
             children: [
               _buildMobileLibraryAction(
                 icon: Icons.favorite,
-                iconColor: theme.brightness == Brightness.dark
-                    ? const Color(0xFFF4A4B9)
-                    : Colors.pink.shade400,
+                iconColor: semantic.favorite,
                 title: context.l10n.favorites,
                 onTap: _openFavorites,
               ),
@@ -237,13 +232,15 @@ class _UserScreenState extends State<UserScreen>
     );
   }
 
-  Color get _cardColor => Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF17272E)
-      : Theme.of(context).colorScheme.surfaceContainerLow;
+  Color get _cardColor {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark
+        ? theme.colorScheme.surfaceContainerLow
+        : theme.colorScheme.surfaceContainerLowest;
+  }
 
-  Color get _cardBorderColor => Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF243940)
-      : Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .6);
+  Color get _cardBorderColor =>
+      Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .75);
 
   Widget _buildAccountPrompt({
     required IconData icon,
@@ -330,7 +327,7 @@ class _UserScreenState extends State<UserScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _cardColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _cardBorderColor),
       ),
       child: Column(
@@ -385,10 +382,8 @@ class _UserScreenState extends State<UserScreen>
               title: Text(context.l10n.loginFailed),
               content: SelectableText(loginMessage),
               actions: [
-                MaterialButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
                   child: Text(context.l10n.confirm),
                 ),
               ],
@@ -404,8 +399,7 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildSelfInfoCard() {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
-    final accent = dark ? const Color(0xFF28D1DC) : colors.primary;
+    final accent = colors.primary;
     final message = selfInfo.message.trim();
     final nickname = selfInfo.fname.trim();
     final email = selfInfo.email.trim();
@@ -454,12 +448,8 @@ class _UserScreenState extends State<UserScreen>
                     if (selfInfo.levelName.trim().isNotEmpty)
                       _buildIdentityBadge(
                         selfInfo.levelName,
-                        foreground: dark
-                            ? const Color(0xFFE1C668)
-                            : colors.onTertiaryContainer,
-                        background: dark
-                            ? const Color(0xFF3C392B)
-                            : colors.tertiaryContainer,
+                        foreground: colors.onTertiaryContainer,
+                        background: colors.tertiaryContainer,
                       ),
                   ],
                 ),
@@ -628,13 +618,12 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildDailySign() {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final semantic = AppSemanticColors.of(context);
     final signed = dailySignStatus == DailySignStatus.signed;
     final checking = dailySignStatus == DailySignStatus.checking;
     final error = dailySignStatus == DailySignStatus.error;
     final statusColor = signed
-        ? (theme.brightness == Brightness.dark
-              ? const Color(0xFF5CD49A)
-              : Colors.green.shade700)
+        ? semantic.success
         : error
         ? colors.error
         : colors.onSurfaceVariant;
@@ -843,10 +832,10 @@ class _UserScreenState extends State<UserScreen>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Material(
-      color: colors.surfaceContainerLow,
+      color: _cardColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .6)),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: _cardBorderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

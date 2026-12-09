@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/log.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
@@ -54,56 +54,56 @@ class _IncompleteDownloadExportScreenState
     if (exported) {
       return Center(child: Text(l10n.tr('导出成功', en: 'Export succeeded')));
     }
-    return ListView(
-      children: [
-        // Container(height: 20),
-        // MaterialButton(
-        //   onPressed: _exportPkz,
-        //   child: const Text('导出PKZ'),
-        // ),
-        Container(height: 20),
-        displayExportPathInfo(),
-        Container(height: 20),
-        SwitchListTile(
-          title: Text(
-            l10n.tr('导出后删除原文件', en: 'Delete source files after export'),
-          ),
-          value: deleteExport,
-          onChanged: (value) {
-            setState(() {
-              deleteExport = value;
-            });
-          },
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget exportOption(VoidCallback onPressed, String label) => OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+      onPressed: onPressed,
+      child: Text(
+        label,
+        style: !hasProAccess ? TextStyle(color: muted) : null,
+        textAlign: TextAlign.center,
+      ),
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            displayExportPathInfo(),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              title: Text(
+                l10n.tr('导出后删除原文件', en: 'Delete source files after export'),
+              ),
+              value: deleteExport,
+              onChanged: (value) {
+                setState(() {
+                  deleteExport = value;
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            exportOption(
+              _exportJpegs,
+              l10n.tr('导出成文件夹', en: 'Export as folders') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            exportOption(
+              _exportPdf2,
+              l10n.tr('导出成PDF', en: 'Export as PDF') + proSuffix,
+            ),
+            const SizedBox(height: 10),
+            exportOption(
+              _exportEpub,
+              l10n.tr('导出成EPUB', en: 'Export as EPUB') + proSuffix,
+            ),
+          ],
         ),
-        Container(height: 20),
-        MaterialButton(
-          onPressed: _exportJpegs,
-          child: Text(
-            l10n.tr('导出成文件夹', en: 'Export as folders') + proSuffix,
-            style: TextStyle(color: !hasProAccess ? Colors.grey : null),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Container(height: 20),
-        MaterialButton(
-          onPressed: _exportPdf2,
-          child: Text(
-            l10n.tr('导出成PDF', en: 'Export as PDF') + proSuffix,
-            style: TextStyle(color: !hasProAccess ? Colors.grey : null),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Container(height: 20),
-        MaterialButton(
-          onPressed: _exportEpub,
-          child: Text(
-            l10n.tr('导出成EPUB', en: 'Export as EPUB') + proSuffix,
-            style: TextStyle(color: !hasProAccess ? Colors.grey : null),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Container(height: 20),
-      ],
+      ),
     );
   }
 
@@ -189,7 +189,8 @@ class _IncompleteDownloadExportScreenState
   }
 
   Widget buildScreen(BuildContext context) {
-    return WillPopScope(
+    return PopScope(
+      canPop: !exporting,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -201,15 +202,13 @@ class _IncompleteDownloadExportScreenState
         ),
         body: _body(),
       ),
-      onWillPop: () async {
-        if (exporting) {
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && exporting) {
           defaultToast(
             context,
             context.l10n.tr('导出中, 请稍后', en: 'Exporting, please wait'),
           );
-          return false;
         }
-        return true;
       },
     );
   }

@@ -4,9 +4,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/file_actions.dart';
@@ -16,11 +15,11 @@ const _channel = MethodChannel('methods');
 Future<void> Function(String name, WidgetTester tester)? imageSaveCheckpoint;
 
 class _Picker extends FilePickerPlatform {
-  String? folder = 'D:/synthetic-save-target';
+  Uri? folder = Uri.directory('D:/synthetic-save-target', windows: true);
   bool fail = false;
   Completer<void>? gate;
   @override
-  Future<String?> getDirectoryPath({
+  Future<Uri?> pickDirectory({
     String? dialogTitle,
     String? initialDirectory,
     AndroidOptions androidOptions = const AndroidOptions(),
@@ -64,9 +63,7 @@ Future<BuildContext> _mount(
       locale: Locale(language),
       localizationsDelegates: const [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => RepaintBoundary(
@@ -109,7 +106,9 @@ void main() {
     await saveImageFileToFile(context, 'D:/synthetic-source.png');
     await tester.pump();
     expect(fixture.copies.single, {
-      'folder': 'D:/synthetic-save-target',
+      'folder': Platform.isWindows
+          ? 'D:\\synthetic-save-target\\'
+          : '/D:/synthetic-save-target/',
       'path': 'D:/synthetic-source.png',
     });
     expect(find.text('Saved successfully'), findsOneWidget);

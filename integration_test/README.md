@@ -79,6 +79,8 @@ flutter test --no-pub integration_test/login_layout_test.dart -d windows
 `browse_pagination_test.dart` 复用分类列表回归，验证空/短首页、连续两页无新增内容自动略过、
 第三页手动继续、失败原页重试、末页边界及滚动后跳页显示。略过页仍计入“已加载 N / M 页”，
 条目数只计去重后的内容。方法通道使用合成数据，不访问真实账号。
+同一入口复用评论分页回归，检查 320 宽度下的中文两倍字体、390 普通尺寸与
+1100 英文暗色布局，验证按钮可见、上一页禁用边界及前后翻页请求。
 
 ```powershell
 . .\scripts\enter_build_env.ps1 -Target Windows
@@ -88,12 +90,27 @@ flutter test --no-pub integration_test/browse_pagination_test.dart -d windows
 追加 `--dart-define=BROWSE_CAPTURE_DIR=<仓库绝对路径>/build/checks/stream-auto-skip/browse`
 保存实际引擎截图。紧凑/宽屏 Windows 测试不能替代 Android 设备验收。
 
+## Windows 桌面窗口生命周期回归
+
+`desktop_window_test.dart` 在真实 Windows 引擎中调整当前测试宿主窗口，检查原生尺寸
+事件的逻辑像素、配置保存以及注销后不再保存；测试结束恢复原尺寸。配置写入均由
+合成通道拦截，不读取或修改个人设置，也不操作其他窗口。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/desktop_window_test.dart -d windows
+```
+
 ## Windows 网络设置回归
 
 `network_settings_test.dart` 复用 API/图片分流及代理输入控件回归，检查手动输入的取消、
 返回、遮罩关闭、确认保存与重叠弹窗的独立输入；测速覆盖等待、成功和失败，并确认打开
 编辑器不会重新测速。代理用例同时检查默认输入对话框的密码隐藏、取消和确认行为。
 全部请求使用合成夹具，不访问线上服务、不读写个人网络配置。
+
+同一入口还验证刷新率选项的中英文标签、跟随系统、旧值兼容、取消、保存失败恢复与
+退出后完成的请求。Windows 使用模拟显示模式，只验证控件与配置合同；Android 原生
+模式切换和实际刷新率仍需在支持相应刷新率的设备上验收。
 
 ```powershell
 . .\scripts\enter_build_env.ps1 -Target Windows
@@ -139,6 +156,26 @@ Windows 中的安装权限状态是模拟响应，仍需在 Android 设备上验
 同一入口也复用 `test/download_detail_refresh_test.dart`，验证离线详情与在线详情共用的
 流式章节按钮、长标题、上次阅读标记，以及返回后刷新历史。可用
 `--name 'offline chapter flow'` 单独运行布局用例；截图仍写入 `DOWNLOAD_CAPTURE_DIR`。
+
+同一入口的 `Legacy component styling` 用例使用临时合成目录，检查新 Material
+应用中的旧文件选择组件：亮暗主题、顶栏尺寸、点击效果、关闭与文件选择，以及更新
+说明的代码背景色。可用 `--name 'Legacy component styling|Update notifications'`
+单独运行；截图仍写入 `DOWNLOAD_CAPTURE_DIR`。Windows 原生渲染可检查这些 Flutter
+组件，但不能替代 Android 系统目录选择及权限验收。
+
+## Windows 下载失败文本回归
+
+`download_failure_test.dart` 复用下载卡片和选章页的简略失败文本回归，覆盖紧凑中文
+大字体亮色布局与宽屏英文暗色布局。请求由合成数据拦截，不访问账号或在线服务。
+
+```powershell
+. .\scripts\enter_build_env.ps1 -Target Windows
+flutter test --no-pub integration_test/download_failure_test.dart -d windows --dart-define=DOWNLOAD_FAILURE_CAPTURE_DIR=<仓库绝对路径>/build/checks/reliability-efficiency/native
+```
+
+截图来自实际 Windows 引擎，仅保存在本地任务输出目录。紧凑视口不能替代 Android
+设备验收。对应的启动顺序和可见性轮询检查在 `test/startup_config_test.dart` 与
+`test/download_polling_test.dart` 中运行。
 
 ## Windows 沉浸阅读与设置面板回归
 

@@ -1,10 +1,11 @@
 import 'package:event/event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
+
 import 'floating_search_bar.dart';
 import 'search_history_shared.dart';
 
@@ -87,11 +88,8 @@ class _ComicFloatingSearchBarScreenState
       // The search scaffold already resizes above the keyboard on phones.
       padding: compact
           ? const EdgeInsets.all(10)
-          : EdgeInsets.fromLTRB(12, 8, 12, 12 + viewInsets.bottom),
-      children: [
-        ..._buildHistory(),
-        ..._buildTags(),
-      ],
+          : EdgeInsets.fromLTRB(16, 12, 16, 16 + viewInsets.bottom),
+      children: [..._buildHistory(), ..._buildTags()],
     );
   }
 
@@ -103,56 +101,69 @@ class _ComicFloatingSearchBarScreenState
     final yes = l10n.yes;
     final no = l10n.no;
     final List<Widget> widgets = [];
-    widgets.add(_buildTitle(l10n.tr("历史记录", en: "History"), clear: () async {
-      String? choose = await chooseListDialog(
-        context,
-        values: [yes, no],
-        title: l10n.tr("清除所有历史记录?", en: "Clear all history?"),
-      );
-      if (yes == choose) {
-        try {
-          await methods.clearAllSearchLog();
-          _histories.clear();
-          _event.broadcast();
-        } catch (error) {
-          if (mounted) {
-            defaultToast(context, l10n.tr('清除失败', en: 'Clear failed'));
-          }
-        }
-      }
-    }));
-    widgets.add(Wrap(
-      children: _histories.map((e) {
-        return _buildSuggestionChip(
-          icon: Icons.history_rounded,
-          label: e.searchQuery,
-          onTap: () {
-            _onSubmitted(e.searchQuery);
-          },
-          onLongPress: () async {
-            String? choose = await chooseListDialog(
-              context,
-              values: [yes, no],
-              title: l10n.tr(
-                "清除历史记录\"${e.searchQuery}\"?",
-                en: "Clear history \"${e.searchQuery}\"?",
-              ),
-            );
-            if (yes == choose) {
-              try {
-                await methods.clearASearchLog(e.searchQuery);
-                _histories.removeWhere((entry) => entry.searchQuery == e.searchQuery);
-                _event.broadcast();
-              } catch (error) {
-                if (mounted) {
-                  defaultToast(context, l10n.tr('删除失败', en: 'Delete failed'));
-                }
+    widgets.add(
+      _buildTitle(
+        l10n.tr("历史记录", en: "History"),
+        clear: () async {
+          final confirmed = await confirmDialog(
+            context,
+            l10n.tr("清除所有历史记录?", en: "Clear all history?"),
+            '',
+            confirmText: yes,
+            cancelText: no,
+          );
+          if (confirmed) {
+            try {
+              await methods.clearAllSearchLog();
+              _histories.clear();
+              _event.broadcast();
+            } catch (error) {
+              if (mounted) {
+                defaultToast(context, l10n.tr('清除失败', en: 'Clear failed'));
               }
             }
-          },
-        );
-      }).toList(),
-    ));
+          }
+        },
+      ),
+    );
+    widgets.add(
+      Wrap(
+        children: _histories.map((e) {
+          return _buildSuggestionChip(
+            icon: Icons.history_rounded,
+            label: e.searchQuery,
+            onTap: () {
+              _onSubmitted(e.searchQuery);
+            },
+            onLongPress: () async {
+              final confirmed = await confirmDialog(
+                context,
+                l10n.tr(
+                  "清除历史记录\"${e.searchQuery}\"?",
+                  en: "Clear history \"${e.searchQuery}\"?",
+                ),
+                '',
+                confirmText: yes,
+                cancelText: no,
+              );
+              if (confirmed) {
+                try {
+                  await methods.clearASearchLog(e.searchQuery);
+                  _histories.removeWhere(
+                    (entry) => entry.searchQuery == e.searchQuery,
+                  );
+                  _event.broadcast();
+                } catch (error) {
+                  if (mounted) {
+                    defaultToast(context, l10n.tr('删除失败', en: 'Delete failed'));
+                  }
+                }
+              }
+            },
+          );
+        }).toList(),
+      ),
+    );
     return widgets;
   }
 
@@ -162,17 +173,19 @@ class _ComicFloatingSearchBarScreenState
     widgets.add(_buildTitle(l10n.tr("板块", en: "Blocks")));
     for (final block in _blockStore) {
       widgets.add(_buildSubTitle(block.title));
-      widgets.add(Wrap(
-        children: block.content.map((e) {
-          return _buildSuggestionChip(
-            icon: Icons.local_offer_outlined,
-            label: e,
-            onTap: () {
-              _onSubmitted(e);
-            },
-          );
-        }).toList(),
-      ));
+      widgets.add(
+        Wrap(
+          children: block.content.map((e) {
+            return _buildSuggestionChip(
+              icon: Icons.local_offer_outlined,
+              label: e,
+              onTap: () {
+                _onSubmitted(e);
+              },
+            );
+          }).toList(),
+        ),
+      );
     }
     return widgets;
   }
@@ -183,40 +196,50 @@ class _ComicFloatingSearchBarScreenState
     required VoidCallback onTap,
     VoidCallback? onLongPress,
   }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     if (MediaQuery.sizeOf(context).width < 840) {
-      // Restore the compact text-only tags used before PR #7. In particular,
-      // do not reserve an icon slot or truncate longer tags to one line.
-      return InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.pink.shade100,
-            border: Border.all(color: Colors.pink.shade400),
-            borderRadius: const BorderRadius.all(Radius.circular(30)),
+      // Compact text-only tags on phones so long labels wrap cleanly without
+      // wasting horizontal space on leading icons.
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+        child: Material(
+          color: scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .8),
+            ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(color: Colors.pink.shade500, height: 1.4),
-            strutStyle: const StrutStyle(height: 1.4),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              child: Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurface,
+                  height: 1.35,
+                ),
+              ),
+            ),
           ),
         ),
       );
     }
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8, bottom: 8),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: 40,
-          maxWidth: 280,
-        ),
+        constraints: const BoxConstraints(minHeight: 38, maxWidth: 280),
         child: Material(
-          color: scheme.secondaryContainer,
-          shape: StadiumBorder(
-            side: BorderSide(color: scheme.outlineVariant),
+          color: scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .8),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -227,19 +250,15 @@ class _ComicFloatingSearchBarScreenState
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: scheme.onSecondaryContainer,
-                  ),
+                  Icon(icon, size: 16, color: scheme.primary),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSecondaryContainer,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurface,
                         height: 1.3,
                       ),
                     ),
@@ -254,42 +273,54 @@ class _ComicFloatingSearchBarScreenState
   }
 
   Widget _buildTitle(String title, {void Function()? clear}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     if (clear != null) {
-      return Container(
-        margin: const EdgeInsets.only(top: 10, bottom: 5),
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 6),
         child: Row(
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
             ),
-            Expanded(child: Container()),
+            const Spacer(),
             IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: context.l10n.tr('清除历史记录', en: 'Clear history'),
               onPressed: clear,
-              icon: const Icon(Icons.close, size: 14, color: Colors.grey),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
       );
     }
-    return Container(
-      margin: const EdgeInsets.only(top: 10, bottom: 5),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 6),
       child: Text(
         title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w500,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
   }
 
   Widget _buildSubTitle(String title) {
-    return Container(
-      margin: const EdgeInsets.only(top: 4, bottom: 2),
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Text(
         title,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

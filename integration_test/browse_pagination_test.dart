@@ -7,14 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import '../test/browse_pagination_test.dart' as browse;
+import '../test/comment_pagination_layout_test.dart' as comments;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const output = String.fromEnvironment('BROWSE_CAPTURE_DIR');
   if (output.isNotEmpty) {
-    browse.browseCheckpoint = (name, tester) async {
+    Future<void> capture(String name, WidgetTester tester) async {
       final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const ValueKey('browse-pagination-preview')),
+        find.byKey(
+          ValueKey(
+            name.startsWith('pagination-')
+                ? 'comment-pagination-preview'
+                : 'browse-pagination-preview',
+          ),
+        ),
       );
       await tester.runAsync(() async {
         final image = await boundary.toImage();
@@ -29,7 +36,11 @@ void main() {
           image.dispose();
         }
       });
-    };
+    }
+
+    browse.browseCheckpoint = capture;
+    comments.paginationCheckpoint = capture;
   }
   browse.main();
+  comments.main();
 }

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/comic_pager.dart';
@@ -53,36 +53,42 @@ class _WeekScreenState extends State<WeekScreen> {
             _buildCategorySelector(context),
         ],
       ),
-      body: ContentBuilder<WeekData>(
-        future: _weekData,
-        onRefresh: _refresh,
-        successBuilder: (context, data) {
-          final weekData = data.requireData;
-          final selectedCategoryId = _resolveCategoryId(
-            weekData.categories,
-            _categoryId,
-          );
-          if (!_sameCategories(_categories, weekData.categories) ||
-              _categoryId != selectedCategoryId) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) {
-                return;
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1440),
+          child: ContentBuilder<WeekData>(
+            future: _weekData,
+            onRefresh: _refresh,
+            successBuilder: (context, data) {
+              final weekData = data.requireData;
+              final selectedCategoryId = _resolveCategoryId(
+                weekData.categories,
+                _categoryId,
+              );
+              if (!_sameCategories(_categories, weekData.categories) ||
+                  _categoryId != selectedCategoryId) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) {
+                    return;
+                  }
+                  _syncAppBarState(weekData.categories, selectedCategoryId);
+                });
               }
-              _syncAppBarState(weekData.categories, selectedCategoryId);
-            });
-          }
-          return WeekContent(
-            key: ValueKey(
-              'week_content_${weekData.categories.length}_${weekData.types.length}',
-            ),
-            data: weekData,
-            initialCategoryId: selectedCategoryId,
-            categoryNotifier: _categoryNotifier,
-            onCategoryChanged: (value) {
-              _syncAppBarState(weekData.categories, value);
+              return WeekContent(
+                key: ValueKey(
+                  'week_content_${weekData.categories.length}_${weekData.types.length}',
+                ),
+                data: weekData,
+                initialCategoryId: selectedCategoryId,
+                categoryNotifier: _categoryNotifier,
+                onCategoryChanged: (value) {
+                  _syncAppBarState(weekData.categories, value);
+                },
+              );
             },
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -369,17 +375,40 @@ class _WeekContentState extends State<WeekContent>
   }
 
   Widget _buildNextCard() {
-    return Card(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .7)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _switchToNextCategory,
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 10, bottom: 10),
-              child: Icon(Icons.next_plan_rounded),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 24,
+                  color: scheme.primary,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.l10n.nextIssue,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-            Text(context.l10n.nextIssue),
-          ],
+          ),
         ),
       ),
     );

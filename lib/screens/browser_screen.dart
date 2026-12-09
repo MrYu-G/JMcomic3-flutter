@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/screens/components/comic_sort.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
@@ -21,7 +21,7 @@ class BrowserScreenWrapper extends StatefulWidget {
   final FloatingSearchBarController searchBarController;
 
   const BrowserScreenWrapper({Key? key, required this.searchBarController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _BrowserScreenWrapperState();
@@ -57,9 +57,7 @@ class _BrowserScreenWrapperState extends State<BrowserScreenWrapper> {
           onRefresh: () async {},
         );
       case LoginStatus.logging:
-        return ContentLoading(
-          label: context.l10n.loggingIn,
-        );
+        return ContentLoading(label: context.l10n.loggingIn);
       case LoginStatus.notSet:
         return ContentError(
           error: context.l10n.pleaseLogin,
@@ -74,7 +72,7 @@ class BrowserScreen extends StatefulWidget {
   final FloatingSearchBarController searchBarController;
 
   const BrowserScreen({Key? key, required this.searchBarController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _BrowserScreenState();
@@ -126,18 +124,16 @@ class _BrowserScreenState extends State<BrowserScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.browse),
-        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
         actions: [
           IconButton(
             tooltip: l10n.weekMustSee,
             onPressed: () async {
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (context) => const WeekScreen()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const WeekScreen()),
+              );
             },
-            icon: const Icon(Icons.calendar_month),
+            icon: const Icon(Icons.calendar_month_outlined),
           ),
           if (compact)
             IconButton(
@@ -160,56 +156,69 @@ class _BrowserScreenState extends State<BrowserScreen>
               children: [
                 if (!compact)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
                     child: _buildSearchEntry(context),
                   ),
                 Expanded(
-                    child: ContentBuilder(
-                  key: _key,
-                  future: _future,
-                  onRefresh: () async {
-                    setState(() {
-                      _future = _categories();
-                      _key = UniqueKey();
-                    });
-                  },
-                  successBuilder: (
-                    BuildContext context,
-                    AsyncSnapshot<CategoriesResponse> snapshot,
-                  ) {
-                    final categories = snapshot.requireData.categories;
-                    if (categories.isEmpty) {
-                      _slug = "";
-                      return Center(
-                        child: Text(
-                          l10n.tr("暂无可用分类", en: "No categories available"),
-                        ),
-                      );
-                    }
-                    final slugExists =
-                        categories.any((element) => element.slug == _slug);
-                    if (_slug.isEmpty || !slugExists) {
-                      _slug = categories.first.slug;
-                    }
-                    return Column(children: [
-                      _buildCategoryFilters(context, categories),
-                      Expanded(
-                        child: ComicPager(
-                          key: Key("$_slug:$_sortBy"),
-                          onPage: (int page) async {
-                            final response =
-                                await methods.comics(_slug, _sortBy, page);
-                            return InnerComicPage(
-                              total: response.total,
-                              list: response.content,
-                              pageSize: response.pageSize ?? browseComicPageSize,
+                  child: ContentBuilder(
+                    key: _key,
+                    future: _future,
+                    onRefresh: () async {
+                      setState(() {
+                        _future = _categories();
+                        _key = UniqueKey();
+                      });
+                    },
+                    successBuilder:
+                        (
+                          BuildContext context,
+                          AsyncSnapshot<CategoriesResponse> snapshot,
+                        ) {
+                          final categories = snapshot.requireData.categories;
+                          if (categories.isEmpty) {
+                            _slug = "";
+                            return Center(
+                              child: Text(
+                                l10n.tr(
+                                  "暂无可用分类",
+                                  en: "No categories available",
+                                ),
+                              ),
                             );
-                          },
-                        ),
-                      ),
-                    ]);
-                  },
-                )),
+                          }
+                          final slugExists = categories.any(
+                            (element) => element.slug == _slug,
+                          );
+                          if (_slug.isEmpty || !slugExists) {
+                            _slug = categories.first.slug;
+                          }
+                          return Column(
+                            children: [
+                              _buildCategoryFilters(context, categories),
+                              Expanded(
+                                child: ComicPager(
+                                  key: Key("$_slug:$_sortBy"),
+                                  onPage: (int page) async {
+                                    final response = await methods.comics(
+                                      _slug,
+                                      _sortBy,
+                                      page,
+                                    );
+                                    return InnerComicPage(
+                                      total: response.total,
+                                      list: response.content,
+                                      pageSize:
+                                          response.pageSize ??
+                                          browseComicPageSize,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                  ),
+                ),
               ],
             ),
           ),
@@ -225,28 +234,41 @@ class _BrowserScreenState extends State<BrowserScreen>
   }
 
   Widget _buildSearchEntry(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fill = theme.brightness == Brightness.dark
+        ? scheme.surfaceContainerLow
+        : scheme.surfaceContainerLowest;
     return Material(
-      color: scheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(18),
+      color: fill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .85)),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _openSearch,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(
             children: [
-              Icon(Icons.search_rounded, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 12),
+              Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  context.l10n.tr('搜索漫画、作者或关键词',
-                      en: 'Search comics, authors or keywords'),
+                  context.l10n.tr(
+                    '搜索漫画、作者或关键词',
+                    en: 'Search comics, authors or keywords',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -257,14 +279,23 @@ class _BrowserScreenState extends State<BrowserScreen>
   }
 
   Widget _buildCategoryFilters(
-      BuildContext context, List<Categories> categories) {
+    BuildContext context,
+    List<Categories> categories,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
     if (MediaQuery.sizeOf(context).width < 840) {
-      // Restore the pre-PR #5 phone toolbar instead of a second search row
-      // and padded category chips. Keep selection tied to the category slug.
+      // Compact phone bar: sleek horizontal tabs + sort switch on a single row.
       return Container(
-        height: 56,
-        padding: const EdgeInsets.only(top: 8),
-        color: Theme.of(context).appBarTheme.backgroundColor,
+        height: 48,
+        decoration: BoxDecoration(
+          color: Theme.of(context).appBarTheme.backgroundColor,
+          border: Border(
+            bottom: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .55),
+              width: .6,
+            ),
+          ),
+        ),
         child: Row(
           children: [
             Expanded(
@@ -287,15 +318,19 @@ class _BrowserScreenState extends State<BrowserScreen>
                 icon: const Icon(Icons.sort),
               )
             else
-              buildOrderSwitch(context, _sortBy, (value) {
-                if (mounted) setState(() => _sortBy = value);
-              }),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: buildOrderSwitch(context, _sortBy, (value) {
+                  if (mounted) setState(() => _sortBy = value);
+                }),
+              ),
           ],
         ),
       );
     }
+    // Expanded desktop bar: airy tonal category chips + sort button.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Expanded(
@@ -322,20 +357,17 @@ class _BrowserScreenState extends State<BrowserScreen>
               ),
             ),
           ),
-          SizedBox(
-            width: 64,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4, end: 12),
-              child: IconButton.filledTonal(
-                tooltip:
-                    '${context.l10n.chooseSort}: ${sortByName(context, _sortBy)}',
-                onPressed: () async {
-                  final value = await chooseSortBy(context);
-                  if (!mounted || value == null) return;
-                  setState(() => _sortBy = value);
-                },
-                icon: const Icon(Icons.sort_rounded),
-              ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6, end: 16),
+            child: IconButton.filledTonal(
+              tooltip:
+                  '${context.l10n.chooseSort}: ${sortByName(context, _sortBy)}',
+              onPressed: () async {
+                final value = await chooseSortBy(context);
+                if (!mounted || value == null) return;
+                setState(() => _sortBy = value);
+              },
+              icon: const Icon(Icons.sort_rounded, size: 20),
             ),
           ),
         ],
@@ -364,16 +396,17 @@ class _CompactCategoryTabsState extends State<_CompactCategoryTabs>
   late TabController _controller;
 
   int get _selectedIndex {
-    final index = widget.categories
-        .indexWhere((category) => category.slug == widget.selectedSlug);
+    final index = widget.categories.indexWhere(
+      (category) => category.slug == widget.selectedSlug,
+    );
     return index < 0 ? 0 : index;
   }
 
   TabController _createController() => TabController(
-        length: widget.categories.length,
-        initialIndex: _selectedIndex,
-        vsync: this,
-      );
+    length: widget.categories.length,
+    initialIndex: _selectedIndex,
+    vsync: this,
+  );
 
   @override
   void initState() {
@@ -399,23 +432,66 @@ class _CompactCategoryTabsState extends State<_CompactCategoryTabs>
   }
 
   @override
-  Widget build(BuildContext context) => TabBar(
-        controller: _controller,
-        onTap: widget.onTab,
-        isScrollable: true,
-        tabAlignment: TabAlignment.start,
-        indicatorSize: TabBarIndicatorSize.tab,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
-        indicator: BoxDecoration(
-          color: Colors.grey.shade500.withValues(alpha: 0.3),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(5),
-            topRight: Radius.circular(5),
-          ),
-        ),
-        tabs: widget.categories
-            .map((category) => Tab(text: category.name))
-            .toList(),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return TabBar(
+      controller: _controller,
+      onTap: widget.onTab,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      dividerColor: Colors.transparent,
+      indicatorSize: TabBarIndicatorSize.tab,
+      padding: const EdgeInsets.only(left: 6, right: 6, top: 6),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+      indicator: _GroundedTabIndicator(
+        fillColor: scheme.primary.withValues(alpha: dark ? .16 : .10),
+        accentColor: scheme.primary,
+      ),
+      tabs: widget.categories
+          .map((category) => Tab(height: 40, text: category.name))
+          .toList(),
+    );
+  }
+}
+
+/// Rounded top, flat bottom sitting flush on the divider, paired with a bold
+/// bottom accent bar so the active category tab feels grounded and crisp.
+class _GroundedTabIndicator extends Decoration {
+  const _GroundedTabIndicator({
+    required this.fillColor,
+    required this.accentColor,
+  });
+
+  final Color fillColor;
+  final Color accentColor;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _GroundedTabIndicatorPainter(this);
+}
+
+class _GroundedTabIndicatorPainter extends BoxPainter {
+  _GroundedTabIndicatorPainter(this.decoration);
+
+  final _GroundedTabIndicator decoration;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null || size.isEmpty) return;
+    final rect = offset & size;
+    final rrect = RRect.fromRectAndCorners(
+      rect,
+      topLeft: const Radius.circular(8),
+      topRight: const Radius.circular(8),
+    );
+    canvas.drawRRect(rrect, Paint()..color = decoration.fillColor);
+    const barHeight = 2.5;
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.bottom - barHeight, rect.width, barHeight),
+      Paint()..color = decoration.accentColor,
+    );
+  }
 }

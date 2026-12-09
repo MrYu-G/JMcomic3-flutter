@@ -1,6 +1,5 @@
 import 'package:event/event.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 import 'package:jmcomic3/basic/log.dart';
@@ -16,7 +15,6 @@ import 'comic_list.dart';
 import 'pager_pagination.dart';
 
 const _noProMax = 10;
-const _pagerDividerColor = Color(0xFFEEEEEE);
 const _pagerPageCacheLimit = 6;
 const _streamAutoSkipLimit = 2;
 final RegExp _digitsOnlyRegExp = RegExp(r'\d+');
@@ -49,12 +47,12 @@ class ComicPager extends StatefulWidget {
   final List<ComicLongPressMenuItem>? longPressMenuItems;
   final List<Widget>? appendList;
 
-  const ComicPager(
-      {required this.onPage,
-      this.longPressMenuItems,
-      this.appendList,
-      Key? key})
-      : super(key: key);
+  const ComicPager({
+    required this.onPage,
+    this.longPressMenuItems,
+    this.appendList,
+    Key? key,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicPagerState();
@@ -90,14 +88,16 @@ class _ComicPagerState extends State<ComicPager> {
     switch (_mode) {
       case PagerControllerMode.stream:
         return _StreamPager(
-            onPage: widget.onPage,
-            longPressMenuItems: widget.longPressMenuItems,
-            appendList: widget.appendList);
+          onPage: widget.onPage,
+          longPressMenuItems: widget.longPressMenuItems,
+          appendList: widget.appendList,
+        );
       case PagerControllerMode.pager:
         return _PagerPager(
-            onPage: widget.onPage,
-            longPressMenuItems: widget.longPressMenuItems,
-            appendList: widget.appendList);
+          onPage: widget.onPage,
+          longPressMenuItems: widget.longPressMenuItems,
+          appendList: widget.appendList,
+        );
     }
   }
 }
@@ -107,12 +107,12 @@ class _StreamPager extends StatefulWidget {
   final List<ComicLongPressMenuItem>? longPressMenuItems;
   final List<Widget>? appendList;
 
-  const _StreamPager(
-      {Key? key,
-      required this.onPage,
-      this.longPressMenuItems,
-      this.appendList})
-      : super(key: key);
+  const _StreamPager({
+    Key? key,
+    required this.onPage,
+    this.longPressMenuItems,
+    this.appendList,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _StreamPagerState();
@@ -174,11 +174,14 @@ class _StreamPagerState extends State<_StreamPager> {
       _total = response.total;
       _maxPage = calcMaxPageFromTotal(_total, _pageSize);
       final seen = _data.map((comic) => comic.id).toSet();
-      final incoming =
-          response.list.where((comic) => seen.add(comic.id)).toList();
+      final incoming = response.list
+          .where((comic) => seen.add(comic.id))
+          .toList();
       // Empty or already-seen pages still count as fetched pages. Allow two
       // automatic skips, then pause until the user requests the next batch.
-      _consecutiveNoNewPages = incoming.isEmpty ? _consecutiveNoNewPages + 1 : 0;
+      _consecutiveNoNewPages = incoming.isEmpty
+          ? _consecutiveNoNewPages + 1
+          : 0;
       _nextPage++;
       _data.addAll(incoming);
       if (!mounted) {
@@ -194,9 +197,7 @@ class _StreamPagerState extends State<_StreamPager> {
     } catch (e, st) {
       final message = _extractErrorMessage(e);
       final blockedByPro = _isProRequiredMessage(message);
-      debugPrient(
-        blockedByPro ? message : "$e\n$st",
-      );
+      debugPrient(blockedByPro ? message : "$e\n$st");
       if (!mounted) {
         return;
       }
@@ -209,8 +210,10 @@ class _StreamPagerState extends State<_StreamPager> {
       if (blockedByPro) {
         defaultToast(
           context,
-          context.l10n
-              .tr('Please activate Pro first', en: 'Please activate Pro first'),
+          context.l10n.tr(
+            'Please activate Pro first',
+            en: 'Please activate Pro first',
+          ),
         );
       }
     }
@@ -232,52 +235,19 @@ class _StreamPagerState extends State<_StreamPager> {
       return;
     }
     _textEditController.clear();
-    showDialog(
+    _showPageJumpDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          content: Card(
-            child: TextField(
-              controller: _textEditController,
-              decoration: InputDecoration(
-                labelText: context.l10n.tr("请输入页数：", en: "Enter page number:"),
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.allow(_digitsOnlyRegExp),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            MaterialButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: Text(context.l10n.tr('取消', en: 'Cancel')),
-            ),
-            MaterialButton(
-              onPressed: () {
-                Navigator.pop(context);
-                var text = _textEditController.text;
-                if (text.isEmpty || text.length > 7) {
-                  return;
-                }
-                var num = int.parse(text);
-                if (num == 0 || num > _maxPage) {
-                  return;
-                }
-                if (_joining) return;
-                _data.clear();
-                _nextPage = num;
-                _reachedEnd = false;
-                _consecutiveNoNewPages = 0;
-                _join();
-                if (_controller.hasClients) _controller.jumpTo(0);
-              },
-              child: Text(context.l10n.confirm),
-            ),
-          ],
-        );
+      controller: _textEditController,
+      maxPage: _maxPage,
+      maxDigits: 7,
+      onJump: (num) {
+        if (_joining) return;
+        _data.clear();
+        _nextPage = num;
+        _reachedEnd = false;
+        _consecutiveNoNewPages = 0;
+        _join();
+        if (_controller.hasClients) _controller.jumpTo(0);
       },
     );
   }
@@ -327,135 +297,164 @@ class _StreamPagerState extends State<_StreamPager> {
     });
   }
 
+  Widget _gridStatusCard({VoidCallback? onTap, required Widget child}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .7)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Center(
+          child: Padding(padding: const EdgeInsets.all(10), child: child),
+        ),
+      ),
+    );
+  }
+
   Widget? _buildLoadingCard() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     if (_joinBlockedByPro) {
       final message = _joinErrorMessage.isEmpty
-          ? context.l10n
-              .tr('Please activate Pro first', en: 'Please activate Pro first')
+          ? context.l10n.tr(
+              'Please activate Pro first',
+              en: 'Please activate Pro first',
+            )
           : _joinErrorMessage;
-      return Card(
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _joinBlockedByPro = false;
-              _joinSuccess = true;
-            });
-            _join();
-          },
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: const Icon(Icons.power_off_outlined),
+      return _gridStatusCard(
+        onTap: () {
+          setState(() {
+            _joinBlockedByPro = false;
+            _joinSuccess = true;
+          });
+          _join();
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.power_off_outlined,
+              size: 22,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.tr('Tap to retry', en: 'Tap to retry'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.primary,
               ),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-              ),
-              Text(context.l10n.tr('Tap to retry', en: 'Tap to retry')),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
     if (_noPro) {
-      return Card(
+      return _gridStatusCard(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: const Icon(Icons.power_off_outlined),
+            Icon(
+              Icons.power_off_outlined,
+              size: 22,
+              color: scheme.onSurfaceVariant,
             ),
+            const SizedBox(height: 6),
             Text(
               context.l10n.tr(
                 '$_noProMax页以上需要发电鸭',
                 en: 'Pro is required beyond page $_noProMax',
               ),
               textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),
       );
     }
     if (_needsManualNext && _nextPage <= _maxPage) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                context.l10n.tr(
-                  '连续多页暂无新增漫画',
-                  en: 'No new comics on several pages.',
-                ),
-                textAlign: TextAlign.center,
+      return _gridStatusCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.l10n.tr(
+                '连续多页暂无新增漫画',
+                en: 'No new comics on several pages.',
               ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () {
-                  setState(() => _consecutiveNoNewPages = 0);
-                  _join();
-                },
-                child: Text(context.l10n.tr('手动下一页', en: 'Next page')),
-              ),
-            ],
-          ),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () {
+                setState(() => _consecutiveNoNewPages = 0);
+                _join();
+              },
+              child: Text(context.l10n.tr('手动下一页', en: 'Next page')),
+            ),
+          ],
         ),
       );
     }
     if (_joining) {
-      return Card(
+      return _gridStatusCard(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: const CupertinoActivityIndicator(
-                radius: 14,
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                color: scheme.primary,
               ),
             ),
-            Text(context.l10n.loading),
+            const SizedBox(height: 8),
+            Text(context.l10n.loading, style: theme.textTheme.bodySmall),
           ],
         ),
       );
     }
     if (!_joinSuccess) {
-      return Card(
-        child: InkWell(
-          onTap: () {
-            _join();
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: const Icon(Icons.sync_problem_rounded),
+      return _gridStatusCard(
+        onTap: _join,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.sync_problem_rounded, size: 22, color: scheme.error),
+            const SizedBox(height: 6),
+            Text(
+              context.l10n.tr('Error, tap to retry', en: 'Error, tap to retry'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  context.l10n
-                      .tr('Error, tap to retry', en: 'Error, tap to retry'),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+            ),
+            if (_joinErrorMessage.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                _joinErrorMessage,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
               ),
-              if (_joinErrorMessage.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                  child: Text(
-                    _joinErrorMessage,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
             ],
-          ),
+          ],
         ),
       );
     }
@@ -474,10 +473,7 @@ class _StreamPagerState extends State<_StreamPager> {
             controller: _controller,
             data: _data,
             appendList: loadingCard != null
-                ? [
-                    loadingCard,
-                    ...(widget.appendList ?? []),
-                  ]
+                ? [loadingCard, ...(widget.appendList ?? [])]
                 : widget.appendList,
             longPressMenuItems: widget.longPressMenuItems,
           ),
@@ -486,7 +482,7 @@ class _StreamPagerState extends State<_StreamPager> {
     );
   }
 
-  PreferredSize _buildPagerBar() {
+  Widget _buildPagerBar() {
     final theme = Theme.of(context);
     final counterStyle = theme.textTheme.bodySmall?.copyWith(
       fontSize: 12,
@@ -494,54 +490,51 @@ class _StreamPagerState extends State<_StreamPager> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final height = 14 + MediaQuery.textScalerOf(context).scale(12) * 1.35;
-    return PreferredSize(
-      preferredSize: Size.fromHeight(height),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: .5,
-              style: BorderStyle.solid,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            width: .5,
+            style: BorderStyle.solid,
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
           ),
         ),
-        child: GestureDetector(
-          onTap: _jumpPage,
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            height: height,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.tr(
-                      "已加载 $_currentPage / $_maxPage 页",
-                      en: "Loaded $_currentPage / $_maxPage pages",
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: counterStyle,
+      ),
+      child: GestureDetector(
+        onTap: _jumpPage,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          height: height,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.tr(
+                    "已加载 $_currentPage / $_maxPage 页",
+                    en: "Loaded $_currentPage / $_maxPage pages",
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: counterStyle,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    context.l10n.tr(
-                      "已加载 ${_data.length} / $_total 项",
-                      en: "Loaded ${_data.length} / $_total items",
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: counterStyle,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  context.l10n.tr(
+                    "已加载 ${_data.length} / $_total 项",
+                    en: "Loaded ${_data.length} / $_total items",
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: counterStyle,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -561,20 +554,21 @@ class _PagerPager extends StatefulWidget {
   final List<ComicLongPressMenuItem>? longPressMenuItems;
   final List<Widget>? appendList;
 
-  const _PagerPager(
-      {Key? key,
-      required this.onPage,
-      this.longPressMenuItems,
-      this.appendList})
-      : super(key: key);
+  const _PagerPager({
+    Key? key,
+    required this.onPage,
+    this.longPressMenuItems,
+    this.appendList,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _PagerPagerState();
 }
 
 class _PagerPagerState extends State<_PagerPager> {
-  final TextEditingController _textEditController =
-      TextEditingController(text: '');
+  final TextEditingController _textEditController = TextEditingController(
+    text: '',
+  );
   late int _currentPage = 1;
   late int _maxPage = 1;
   int _pageSize = 0;
@@ -665,168 +659,210 @@ class _PagerPagerState extends State<_PagerPager> {
         _openPage(_currentPage, forceRefresh: true);
       },
       successBuilder: (BuildContext context, AsyncSnapshot<dynamic> snapshot) {
-        return Scaffold(
-          appBar: _buildPagerBar(),
-          body: ComicList(
-            appendList: widget.appendList,
-            data: _data,
-            longPressMenuItems: widget.longPressMenuItems,
-          ),
+        return Column(
+          children: [
+            _buildPagerBar(),
+            Expanded(
+              child: ComicList(
+                appendList: widget.appendList,
+                data: _data,
+                longPressMenuItems: widget.longPressMenuItems,
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
-  PreferredSize _buildPagerBar() {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(50),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: .5,
-              style: BorderStyle.solid,
-              color: _pagerDividerColor,
-            ),
+  Widget _buildPagerBar() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            width: .5,
+            style: BorderStyle.solid,
+            color: scheme.outlineVariant.withValues(alpha: .65),
           ),
         ),
-        child: SizedBox(
-          height: 50,
-          child: LayoutBuilder(builder: (context, constraints) {
-            final compact = constraints.maxWidth < 480 ||
+      ),
+      child: SizedBox(
+        height: 44,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxWidth < 480 ||
                 MediaQuery.textScalerOf(context).scale(14) > 20;
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                    child: InkWell(
-                  onTap: () {
-                    if (!hasProAccess) {
-                      defaultToast(
-                        context,
-                        context.l10n.tr(
-                          "发电才能跳页哦~",
-                          en: "Pro is required to jump pages",
-                        ),
-                      );
-                      return;
-                    }
-                    _textEditController.clear();
-                    showDialog(
-                      context: context,
-                      builder: (context) {
-                        return AlertDialog(
-                          content: Card(
-                            child: TextField(
-                              controller: _textEditController,
-                              decoration: InputDecoration(
-                                labelText: context.l10n.tr(
-                                  "请输入页数：",
-                                  en: "Enter page number:",
-                                ),
-                              ),
-                              keyboardType: TextInputType.number,
-                              inputFormatters: <TextInputFormatter>[
-                                FilteringTextInputFormatter.allow(
-                                  _digitsOnlyRegExp,
-                                ),
-                              ],
-                            ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () {
+                      if (!hasProAccess) {
+                        defaultToast(
+                          context,
+                          context.l10n.tr(
+                            "发电才能跳页哦~",
+                            en: "Pro is required to jump pages",
                           ),
-                          actions: <Widget>[
-                            MaterialButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                              },
-                              child: Text(context.l10n.tr('取消', en: 'Cancel')),
-                            ),
-                            MaterialButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                var text = _textEditController.text;
-                                if (text.isEmpty || text.length > 5) {
-                                  return;
-                                }
-                                var num = int.parse(text);
-                                if (num == 0 || num > _maxPage) {
-                                  return;
-                                }
-                                _openPage(num);
-                              },
-                              child: Text(context.l10n.confirm),
-                            ),
-                          ],
                         );
-                      },
-                    );
-                  },
-                  child: Text(
-                    context.l10n.tr(
-                      "第 $_currentPage / $_maxPage 页",
-                      en: "Page $_currentPage / $_maxPage",
+                        return;
+                      }
+                      _textEditController.clear();
+                      _showPageJumpDialog(
+                        context: context,
+                        controller: _textEditController,
+                        maxPage: _maxPage,
+                        maxDigits: 5,
+                        onJump: _openPage,
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        context.l10n.tr(
+                          "第 $_currentPage / $_maxPage 页",
+                          en: "Page $_currentPage / $_maxPage",
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                )),
+                ),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    MaterialButton(
-                      minWidth: 0,
-                      onPressed: () {
-                        if (_currentPage > 1) {
-                          _openPage(_currentPage - 1);
-                        }
-                      },
-                      child: compact
-                          ? Tooltip(
-                              message: context.l10n.tr('上一页', en: 'Prev'),
-                              child: const Icon(Icons.chevron_left),
-                            )
-                          : Text(context.l10n.tr('上一页', en: 'Prev')),
-                    ),
-                    MaterialButton(
-                      minWidth: 0,
-                      onPressed: () {
-                        if (_currentPage < _maxPage) {
-                          if (!hasProAccess && _currentPage + 1 > _noProMax) {
-                            defaultToast(
-                              context,
-                              context.l10n.tr(
-                                "$_noProMax页以上需要发电鸭",
-                                en: "Pro is required beyond page $_noProMax",
-                              ),
-                            );
-                            return;
-                          }
-                          _openPage(_currentPage + 1);
-                        }
-                      },
-                      child: compact
-                          ? Tooltip(
-                              message: context.l10n.tr('下一页', en: 'Next'),
-                              child: const Icon(Icons.chevron_right),
-                            )
-                          : Text(context.l10n.tr('下一页', en: 'Next')),
-                    )
+                    if (compact)
+                      IconButton(
+                        tooltip: context.l10n.tr('上一页', en: 'Prev'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _currentPage > 1
+                            ? () => _openPage(_currentPage - 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: _currentPage > 1
+                            ? () => _openPage(_currentPage - 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_left, size: 18),
+                        label: Text(context.l10n.tr('上一页', en: 'Prev')),
+                      ),
+                    if (compact)
+                      IconButton(
+                        tooltip: context.l10n.tr('下一页', en: 'Next'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _currentPage < _maxPage
+                            ? _handleNextPage
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                      )
+                    else
+                      TextButton.icon(
+                        iconAlignment: IconAlignment.end,
+                        onPressed: _currentPage < _maxPage
+                            ? _handleNextPage
+                            : null,
+                        icon: const Icon(Icons.chevron_right, size: 18),
+                        label: Text(context.l10n.tr('下一页', en: 'Next')),
+                      ),
                   ],
                 ),
               ],
             );
-          }),
+          },
         ),
       ),
     );
   }
+
+  void _handleNextPage() {
+    if (!hasProAccess && _currentPage + 1 > _noProMax) {
+      defaultToast(
+        context,
+        context.l10n.tr(
+          "$_noProMax页以上需要发电鸭",
+          en: "Pro is required beyond page $_noProMax",
+        ),
+      );
+      return;
+    }
+    _openPage(_currentPage + 1);
+  }
+}
+
+void _showPageJumpDialog({
+  required BuildContext context,
+  required TextEditingController controller,
+  required int maxPage,
+  required int maxDigits,
+  required ValueChanged<int> onJump,
+}) {
+  showDialog<void>(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: Text(context.l10n.tr('跳转页码', en: 'Jump to page')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: context.l10n.tr("请输入页数：", en: "Enter page number:"),
+            hintText: '1 - $maxPage',
+          ),
+          keyboardType: TextInputType.number,
+          inputFormatters: <TextInputFormatter>[
+            FilteringTextInputFormatter.allow(_digitsOnlyRegExp),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.tr('取消', en: 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              final text = controller.text;
+              if (text.isEmpty || text.length > maxDigits) {
+                return;
+              }
+              final num = int.parse(text);
+              if (num == 0 || num > maxPage) {
+                return;
+              }
+              onJump(num);
+            },
+            child: Text(context.l10n.confirm),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 bool _redirectAid(int? redirectAid, BuildContext context) {
   if (redirectAid != null) {
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (BuildContext context) {
-      return ComicInfoScreen(redirectAid, null);
-    }));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (BuildContext context) {
+          return ComicInfoScreen(redirectAid, null);
+        },
+      ),
+    );
     return true;
   }
   return false;

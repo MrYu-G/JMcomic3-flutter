@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/methods.dart';
 import 'package:jmcomic3/screens/components/floating_search_bar.dart';
 
@@ -12,7 +12,7 @@ class ComicSearchScreen extends StatefulWidget {
   final String initKeywords;
 
   const ComicSearchScreen({required this.initKeywords, Key? key})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicSearchScreenState();
@@ -55,20 +55,26 @@ class _ComicSearchScreenState extends State<ComicSearchScreen> {
             }),
           ],
         ),
-        body: ComicPager(
-          key: Key("$_keywords:$_sortBy"),
-          onPage: (int page) async {
-            final response = await methods.comicSearch(
-              _keywords,
-              _sortBy,
-              page,
-            );
-            return InnerComicPage(
-              total: response.total,
-              list: response.content,
-              redirectAid: response.redirectAid,
-            );
-          },
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1440),
+            child: ComicPager(
+              key: Key("$_keywords:$_sortBy"),
+              onPage: (int page) async {
+                final response = await methods.comicSearch(
+                  _keywords,
+                  _sortBy,
+                  page,
+                );
+                return InnerComicPage(
+                  total: response.total,
+                  list: response.content,
+                  redirectAid: response.redirectAid,
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

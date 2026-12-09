@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
@@ -92,12 +92,18 @@ Future<void> saveImageFileToFile(BuildContext context, String path) async {
 
 /// 选择一个文件夹用于保存文件
 Future<String?> chooseFolder(BuildContext context) async {
-  // The embedded backend consumes filesystem paths, not Android SAF URIs.
-  // Retain the path-returning API until the native storage contract supports SAF.
-  return FilePicker.getDirectoryPath(
+  final directory = await FilePicker.pickDirectory(
+    windowsOptions: const WindowsOptions(addToRecent: true),
     dialogTitle: context.l10n.tr(
       "选择一个文件夹, 将文件保存到这里",
       en: "Choose a folder to save files",
     ),
   );
+  if (directory == null) return null;
+  // Native imports and exports consume filesystem paths. Keep Android's
+  // provider-specific URI resolution at the platform boundary.
+  if (directory.scheme == 'content') {
+    return methods.androidDirectoryPath(directory);
+  }
+  return directory.toFilePath();
 }

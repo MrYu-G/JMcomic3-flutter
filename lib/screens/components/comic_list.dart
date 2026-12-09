@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/basic/entities.dart';
 import 'package:jmcomic3/configs/pager_column_number.dart';
 import 'package:jmcomic3/configs/pager_cover_rate.dart';
@@ -54,7 +54,8 @@ class _ComicListState extends State<ComicList> {
     setState(() {});
   }
 
-  static const double _spacing = 12;
+  static const double _desktopSpacing = 12;
+  static const double _compactSpacing = 6;
 
   bool get _compact => MediaQuery.sizeOf(context).width < 840;
 
@@ -77,22 +78,22 @@ class _ComicListState extends State<ComicList> {
         if (constraints.maxWidth <= 0) return const SizedBox.shrink();
         final compact = _compact;
         final caption = currentPagerViewMode == PagerViewMode.titleAndCover;
-        final basePadding = compact ? (caption ? 10.0 : 0.0) : 12.0;
+        final basePadding = compact ? 6.0 : 12.0;
         final horizontalPadding = math.min(
           basePadding,
           constraints.maxWidth / 4,
         );
         final contentWidth = constraints.maxWidth - horizontalPadding * 2;
-        // Remove the phone-only restriction without changing the existing
-        // column cap for narrow, nested lists in a desktop layout.
         final columnCount = !compact && constraints.maxWidth < 600
             ? math.min(pagerColumnNumber, 2)
             : pagerColumnNumber;
-        // Reduce desktop gaps when they would otherwise consume the grid.
-        final spacing = compact
-            ? 0.0
-            : math.min(_spacing, contentWidth / (columnCount * 2));
-        final rowSpacing = compact ? 0.0 : _spacing;
+        final targetSpacing = compact ? _compactSpacing : _desktopSpacing;
+        // Shrink gutters on ultra-narrow or high-column layouts so covers keep width.
+        final spacing = math.min(
+          targetSpacing,
+          contentWidth / (columnCount * 3),
+        );
+        final rowSpacing = compact ? 6.0 : _desktopSpacing;
         final padding = EdgeInsets.symmetric(
           horizontal: horizontalPadding,
           vertical: basePadding,
@@ -100,8 +101,11 @@ class _ComicListState extends State<ComicList> {
         final columnWidth =
             (contentWidth - spacing * (columnCount - 1)) / columnCount;
         final coverHeight = columnWidth / _coverAspectRatio;
-        final titleStyle = Theme.of(context).textTheme.bodyMedium!
-            .copyWith(height: 1.3, fontWeight: FontWeight.normal);
+        final titleStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
+          fontSize: compact ? 12.5 : 13.5,
+          height: 1.3,
+          fontWeight: FontWeight.w400,
+        );
         // Reserve two complete lines at the active text scale, including fonts
         // whose ascent/descent is larger than their nominal font size.
         final titlePainter = TextPainter(
@@ -111,13 +115,11 @@ class _ComicListState extends State<ComicList> {
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: 2,
         )..layout();
-        final measuredTitleHeight = titlePainter.height.ceilToDouble();
-        final titleHeight = compact
-            ? math.max(50.0, measuredTitleHeight + 10)
-            : measuredTitleHeight;
+        final titleHeight = titlePainter.height.ceilToDouble();
         titlePainter.dispose();
+        final captionGap = compact ? 4.0 : 8.0;
         final itemHeight =
-            coverHeight + (caption ? titleHeight + (compact ? 0 : 8) : 0);
+            coverHeight + (caption ? titleHeight + captionGap : 0);
 
         Widget itemBuilder(BuildContext context, int index) {
           if (index >= widget.data.length) {
@@ -127,6 +129,7 @@ class _ComicListState extends State<ComicList> {
             index,
             coverHeight,
             titleHeight,
+            captionGap,
             titleStyle,
             compact: compact,
           );
@@ -172,22 +175,23 @@ class _ComicListState extends State<ComicList> {
     int index,
     double coverHeight,
     double titleHeight,
+    double captionGap,
     TextStyle titleStyle, {
     required bool compact,
   }) {
     final comic = widget.data[index];
+    final scheme = Theme.of(context).colorScheme;
     final cover = SizedBox(
       height: coverHeight,
-      child: Card(
-        margin: compact ? const EdgeInsets.all(4) : EdgeInsets.zero,
-        elevation: 0,
-        shape: compact
-            ? const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(4.5)),
-              )
-            : const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(compact ? 6 : 12),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: .45),
+            width: .6,
+          ),
+        ),
         clipBehavior: Clip.antiAlias,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -203,18 +207,19 @@ class _ComicListState extends State<ComicList> {
                   alignment: Alignment.bottomCenter,
                   child: Container(
                     width: double.infinity,
-                    padding: compact
-                        ? const EdgeInsets.all(3)
-                        : const EdgeInsets.fromLTRB(8, 20, 8, 8),
-                    decoration: compact
-                        ? const BoxDecoration(color: Color(0xB4000000))
-                        : const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Color(0xE6000000)],
-                            ),
-                          ),
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 6 : 8,
+                      compact ? 16 : 22,
+                      compact ? 6 : 8,
+                      compact ? 6 : 8,
+                    ),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Color(0xD9000000)],
+                      ),
+                    ),
                     child: Text(
                       comic.name,
                       maxLines: 2,
@@ -238,15 +243,12 @@ class _ComicListState extends State<ComicList> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 cover,
-                if (!compact) const SizedBox(height: 8),
-                Container(
+                SizedBox(height: captionGap),
+                SizedBox(
                   height: titleHeight,
-                  padding: compact
-                      ? const EdgeInsets.fromLTRB(5, 0, 5, 10)
-                      : EdgeInsets.zero,
                   child: Text(
                     comic.name,
-                    textAlign: compact ? TextAlign.center : TextAlign.start,
+                    textAlign: TextAlign.start,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: titleStyle,
@@ -279,9 +281,9 @@ class _ComicListState extends State<ComicList> {
 
   Widget _buildInfoMode() {
     final padding = _compact
-        ? const EdgeInsets.symmetric(vertical: 10)
-        : const EdgeInsets.all(12);
-    final spacing = _compact ? 0.0 : _spacing;
+        ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+        : const EdgeInsets.all(14);
+    final spacing = _compact ? 10.0 : _desktopSpacing;
     Widget itemBuilder(BuildContext context, int index) {
       if (index >= widget.data.length) {
         return widget.appendList![index - widget.data.length];

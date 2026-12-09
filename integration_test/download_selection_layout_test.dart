@@ -10,6 +10,7 @@ import '../test/download_selection_layout_test.dart' as download_regressions;
 import '../test/download_detail_refresh_test.dart' as offline_regressions;
 import '../test/notification_feedback_test.dart' as notification_regressions;
 import '../test/update_ui_test.dart' as update_regressions;
+import '../test/legacy_material_boundary_test.dart' as legacy_regressions;
 
 // Reuse the behavior assertions on a native Flutter engine. These suites mock
 // every backend operation with synthetic fixtures before rendering their UI.
@@ -50,9 +51,12 @@ void main() {
         capture(name, tester, 'notification-preview');
     update_regressions.updateCheckpoint = (name, tester) =>
         capture(name, tester, 'update-preview');
+    legacy_regressions.legacyMaterialCheckpoint = (name, tester) =>
+        capture(name, tester, legacy_regressions.legacyMaterialPreview.value);
   }
   group('Download selection', download_regressions.main);
   group('Offline chapter details', offline_regressions.main);
   group('Notification feedback', notification_regressions.main);
   group('Update notifications', update_regressions.main);
+  group('Legacy component styling', legacy_regressions.main);
 }

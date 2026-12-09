@@ -5,7 +5,7 @@
 简体中文 · [English](README.md)
 
 JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器。本仓库维护 Flutter
-应用、Android / Windows 平台入口、测试和本地发布工具。当前应用版本为 **v1.8.15+144**。
+应用、Android / Windows 平台入口、测试和本地发布工具。当前应用版本为 **v1.8.26+155**。
 
 ## 下载与安装
 
@@ -37,11 +37,12 @@ JMComic3 是使用 Flutter 构建界面、内嵌 Rust 后端的漫画阅读器�
 
 版本更新内容见 [CHANGELOG.md](CHANGELOG.md)。
 
-### 已发布的 1.8.15 版本
+### 已发布的 1.8.26 版本
 
-- 主 API 与图片分流弹窗布局更紧凑，打开即测速，仅用颜色标示所选线路。
-- 长地址保持单行，长按或悬停可查看完整地址。
-- 图片分流保留「当前 API」与「全部分流」分组。
+- 全面重构亮暗主题、字重层级与手机端紧凑 / 桌面端宽屏布局，重做漫画翻页启动页。
+- 新增 Android 漫画前台下载服务与进度通知，支持应用更新在后台下载并从通知栏返回安装或重试，保留官方 SHA-256 校验与手动安装授权。
+- 缓存近期访问过的漫画详情；Android 刷新率改为清晰的 Hz / 分辨率选项与「跟随系统」；移除 `window_manager` 及 Android 包内的 `libcnativeapi.so`，改为 Windows 原生 Win32 窗口尺寸读写。
+- 迁移当前 Flutter 与插件 API，修复线路保存、导出目录提示与评论翻页问题，并更新部分后端接口。
 
 ## 开发与维护
 
@@ -79,7 +80,6 @@ flutter analyze --no-pub --no-fatal-infos lib test integration_test test_driver
 flutter test --no-pub --concurrency=1
 ```
 
-当前窗口管理依赖使用原生资产，Windows 控件测试需要 MSVC 和 Windows SDK。
 完整原生重建与发布验收还需要后端权限和对应平台工具链，详见
 [BUILDING.md](docs/BUILDING.md)。按修改范围选择检查，并说明缺少哪些环境条件。
 
@@ -101,7 +101,7 @@ flutter test --no-pub --concurrency=1
 - [hect0x7/JMComic-Crawler-Python](https://github.com/hect0x7/JMComic-Crawler-Python)：
   独立 Rust 后端的移动端 API 协议、请求签名与请求头、登录和域名回退参考；
   本应用没有将该 Python 项目作为运行时依赖。
-- `zoomable_positioned_list` 1.1.0：内置的连续阅读组件，保留上游版权和许可证，
+- `zoomable_positioned_list` 1.1.1：内置的连续阅读组件，保留上游版权和许可证，
   本地补丁见 [PATCHES.md](third_party/zoomable_positioned_list/PATCHES.md)。
 
 详细引用范围和第三方声明见 [REFERENCES.md](REFERENCES.md)。相关项目名称及版权

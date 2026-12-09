@@ -31,10 +31,10 @@
 - 上游 [MIT 许可证](https://github.com/hect0x7/JMComic-Crawler-Python/blob/master/LICENSE)
   的版权声明为 `Copyright (c) 2023 hect0x7`；其许可证保留在上游仓库。
 
-## zoomable_positioned_list 1.1.0
+## zoomable_positioned_list 1.1.1
 
-- 来源：[pub.dev 1.1.0](https://pub.dev/packages/zoomable_positioned_list/versions/1.1.0)。
-- 发布归档 SHA-256：`f17148ca7be6775131737b11ab738d059b845b7e3988d0095eb5b6e41c9023e4`。
+- 来源：[pub.dev 1.1.1](https://pub.dev/packages/zoomable_positioned_list/versions/1.1.1)。
+- 发布归档 SHA-256：`f52d49a8fff21cf972c8344fade8b3ab875c9311ed4df24368f4fd9455c1f6b9`。
 - 本地副本：`third_party/zoomable_positioned_list/`，用于连续阅读的缩放和索引定位。
 - 保留 [MIT LICENSE](third_party/zoomable_positioned_list/LICENSE) 和原始
   [Fuchsia / Google BSD 声明](third_party/zoomable_positioned_list/LICENSE.fuchsia)。

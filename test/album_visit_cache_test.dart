@@ -79,4 +79,85 @@ void main() {
       expect(visibleInHistory, isTrue);
     },
   );
+
+  test('album forceRefresh bypasses Dart cache and forwards force_refresh to backend', () async {
+    final calls = <Map<String, dynamic>>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('methods'), (
+      call,
+    ) async {
+      final request = jsonDecode(call.arguments as String) as Map;
+      if (request['method'] == 'clean_all_cache') {
+        return jsonEncode({'error_message': '', 'response_data': ''});
+      }
+      expect(request['method'], 'album');
+      calls.add(
+        Map<String, dynamic>.from(
+          jsonDecode(request['params'] as String) as Map,
+        ),
+      );
+      return jsonEncode({
+        'error_message': '',
+        'response_data': jsonEncode({
+          'id': 78002,
+          'name': 'Fixture ${calls.length}',
+          'author': [],
+          'images': [],
+          'description': '',
+          'total_views': 0,
+          'likes': 0,
+          'series': [],
+          'series_id': 78002,
+          'comment_total': 0,
+          'tags': [],
+          'works': [],
+          'related_list': [],
+          'liked': false,
+          'is_favorite': false,
+        }),
+      });
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(
+        const MethodChannel('methods'),
+        null,
+      ),
+    );
+    await methods.cleanAllCache();
+
+    final first = await methods.album(
+      78002,
+      ignoreViewLog: true,
+      includeListingDate: false,
+    );
+    final cached = await methods.album(
+      78002,
+      ignoreViewLog: true,
+      includeListingDate: false,
+    );
+    expect(first.name, 'Fixture 1');
+    expect(cached.name, 'Fixture 1');
+    expect(calls.length, 1);
+    expect(calls.single.containsKey('force_refresh'), isFalse);
+
+    final refreshed = await methods.album(
+      78002,
+      ignoreViewLog: true,
+      includeListingDate: false,
+      forceRefresh: true,
+    );
+    expect(refreshed.name, 'Fixture 2');
+    expect(calls.length, 2);
+    expect(calls.last['force_refresh'], isTrue);
+
+    final normalRefreshed = await methods.album(
+      78002,
+      ignoreViewLog: false,
+      includeListingDate: false,
+      forceRefresh: true,
+    );
+    expect(normalRefreshed.name, 'Fixture 3');
+    expect(calls.last['force_refresh'], isTrue);
+  });
 }

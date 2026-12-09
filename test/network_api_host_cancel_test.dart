@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jmcomic3/configs/network_api_host.dart';
+import 'package:jmcomic3/screens/components/network_api_host_setting.dart';
 import 'package:jmcomic3/configs/theme.dart' as app_theme;
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/network_host_dialog.dart';
@@ -45,9 +45,7 @@ Future<void> _openChooser(
         ),
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -87,6 +85,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<String> savedHosts;
   late bool failHostList;
+  late bool failSave;
+  Completer<void>? saveGate;
   late List<String> backendHosts;
   late List<String> refreshedHosts;
   late Future<int> Function(String host) probe;
@@ -94,6 +94,8 @@ void main() {
   setUp(() async {
     savedHosts = [];
     failHostList = false;
+    failSave = false;
+    saveGate = null;
     backendHosts = [..._backendHosts];
     refreshedHosts = [];
     probe = (_) async => 120;
@@ -113,6 +115,13 @@ void main() {
               response = '${await probe(request['params'] as String)}';
             case 'save_api_host':
               savedHosts.add(request['params'] as String);
+              await saveGate?.future;
+              if (failSave) {
+                return jsonEncode({
+                  'error_message': 'Synthetic save failure',
+                  'response_data': '',
+                });
+              }
               response = '';
             default:
               throw StateError('Unexpected method: ${request['method']}');
@@ -126,6 +135,34 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
   });
+
+  for (final fail in [false, true]) {
+    testWidgets(
+      'API publishes a pending selection only on save success: $fail',
+      (tester) async {
+        failSave = fail;
+        saveGate = Completer<void>();
+        await _openManualEditor(tester);
+        const host = 'pending-api.example.invalid';
+        await tester.enterText(find.byType(TextField), host);
+        await tester.tap(find.text('Confirm'));
+        await tester.pumpAndSettle();
+        expect(savedHosts, [host]);
+        expect(currentApiHostName, _initialHost);
+        expect(apiHostCandidates, isNot(contains(host)));
+        saveGate!.complete();
+        await tester.pumpAndSettle();
+        expect(currentApiHostName, fail ? _initialHost : host);
+        expect(apiHostCandidates.contains(host), !fail);
+        expect(
+          find.text('Could not save route. Retry.'),
+          fail ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
+  }
 
   testWidgets('API probes on open and only probes new routes after refresh', (
     tester,
@@ -182,7 +219,7 @@ void main() {
     await initApiHost();
     await _openChooser(tester);
     expect(currentApiHostName, _initialHost);
-    expect(find.byType(ApiOptionRow), findsOneWidget);
+    expect(find.byType(NetworkHostOption), findsOneWidget);
     expect(find.byKey(const Key('API:$_initialHost')), findsOneWidget);
     expect(savedHosts, isEmpty);
     expect(tester.takeException(), isNull);
