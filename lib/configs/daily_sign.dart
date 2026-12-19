@@ -31,7 +31,7 @@ void refreshDailySignScope() {
 String dailySignStatusLabel(BuildContext context) {
   switch (dailySignStatus) {
     case DailySignStatus.checking:
-      return context.l10n.tr("检测中...", en: "Checking...");
+      return context.l10n.tr("检测中…", en: "Checking…");
     case DailySignStatus.signed:
       return context.l10n.tr("已签到", en: "Signed in");
     case DailySignStatus.error:

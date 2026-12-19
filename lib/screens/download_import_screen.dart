@@ -96,7 +96,10 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
                   if (!hasProAccess)
                     _notice(
                       Icons.workspace_premium_outlined,
-                      l10n.tr('导入需要 Pro 权限', en: 'Import requires Pro access'),
+                      l10n.tr(
+                        '导入下载需发电后使用',
+                        en: 'Importing downloads requires support',
+                      ),
                     ),
                   if (Platform.isAndroid)
                     _notice(
@@ -315,7 +318,7 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
     final l10n = context.l10n;
     if (!hasProAccess) {
       _status(
-        l10n.tr('导入需要 Pro 权限', en: 'Import requires Pro access'),
+        l10n.tr('导入下载需发电后使用', en: 'Importing downloads requires support'),
         failed: true,
       );
       return;

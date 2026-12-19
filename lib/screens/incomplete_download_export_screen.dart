@@ -35,7 +35,7 @@ class _IncompleteDownloadExportScreenState
   Widget _body() {
     final l10n = context.l10n;
     final proSuffix = !hasProAccess
-        ? '\n${l10n.tr('(发电后使用)', en: '(Pro required)')}'
+        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
         : '';
     if (exporting) {
       return ContentLoading(
@@ -89,17 +89,17 @@ class _IncompleteDownloadExportScreenState
             const SizedBox(height: 12),
             exportOption(
               _exportJpegs,
-              l10n.tr('导出成文件夹', en: 'Export as folders') + proSuffix,
+              l10n.tr('导出为文件夹', en: 'Export as folders') + proSuffix,
             ),
             const SizedBox(height: 10),
             exportOption(
               _exportPdf2,
-              l10n.tr('导出成PDF', en: 'Export as PDF') + proSuffix,
+              l10n.tr('导出为 PDF', en: 'Export as PDF') + proSuffix,
             ),
             const SizedBox(height: 10),
             exportOption(
               _exportEpub,
-              l10n.tr('导出成EPUB', en: 'Export as EPUB') + proSuffix,
+              l10n.tr('导出为 EPUB', en: 'Export as EPUB') + proSuffix,
             ),
           ],
         ),
@@ -132,7 +132,7 @@ class _IncompleteDownloadExportScreenState
         if (mounted) {
           defaultToast(
             context,
-            l10n.tr('请先发电鸭', en: 'Please activate Pro first'),
+            l10n.tr('请先发电后再使用', en: 'Please support first to use this feature'),
           );
         }
         return;
@@ -195,7 +195,7 @@ class _IncompleteDownloadExportScreenState
         appBar: AppBar(
           title: Text(
             context.l10n.tr(
-              '批量导出(即使没有下载完)',
+              '批量导出（含未完成）',
               en: 'Batch export (including unfinished downloads)',
             ),
           ),
@@ -206,7 +206,7 @@ class _IncompleteDownloadExportScreenState
         if (!didPop && exporting) {
           defaultToast(
             context,
-            context.l10n.tr('导出中, 请稍后', en: 'Exporting, please wait'),
+            context.l10n.tr('导出中，请稍候…', en: 'Exporting, please wait…'),
           );
         }
       },

@@ -195,13 +195,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     try {
       final response = await methods.setFavorite(album.id);
       if (!mounted) return;
-      if (const {
-        '0',
-        'false',
-        'error',
-        'fail',
-        'failed',
-      }.contains(response.status.trim().toLowerCase())) {
+      if (response.isFailure) {
         throw StateError(
           response.msg.isEmpty
               ? context.l10n.tr('收藏操作失败', en: 'Could not update favorites')
@@ -209,11 +203,9 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
         );
       }
       setState(() {
-        album.isFavorite = switch (response.type.toLowerCase()) {
-          'add' => true,
-          'remove' => false,
-          _ => !album.isFavorite,
-        };
+        album.isFavorite =
+            response.resolveFavoriteState(previous: album.isFavorite) ??
+            !album.isFavorite;
       });
       defaultToast(
         context,
@@ -225,7 +217,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
         if (!await fav(context) || !mounted || favData.isEmpty) return;
         final folder = await chooseMapDialog<int>(
           context,
-          title: context.l10n.tr('移动到资料夹', en: 'Move to folder'),
+          title: context.l10n.tr('移动到收藏文件夹', en: 'Move to folder'),
           values: {
             for (final item in favData) item.name: item.fid,
             context.l10n.tr('默认 / 不移动', en: 'Default / Keep'): 0,

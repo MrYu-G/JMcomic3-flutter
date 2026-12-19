@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'string_property.dart';
 
@@ -28,8 +29,8 @@ Future<dynamic> inputWebDavUserName(BuildContext context) async {
   String? input = await displayTextInputDialog(
     context,
     src: _currentWebDavUserName,
-    title: context.l10n.tr('WebDAV用户名', en: 'WebDAV username'),
-    hint: context.l10n.tr('请输入WebDAV用户名', en: 'Enter WebDAV username'),
+    title: context.l10n.tr('WebDAV 用户名', en: 'WebDAV username'),
+    hint: context.l10n.tr('请输入 WebDAV 用户名', en: 'Enter WebDAV username'),
   );
   if (input != null) {
     final value = parseStringPropertyValue(input, trim: true);
@@ -42,7 +43,7 @@ Widget webDavUserNameSetting() {
   return StatefulBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {
       return ListTile(
-        title: Text(context.l10n.tr("WebDAV用户名", en: "WebDAV username")),
+        title: Text(context.l10n.tr("WebDAV 用户名", en: "WebDAV username")),
         subtitle: Text(currentWebDavUserNameName(context)),
         onTap: () async {
           await inputWebDavUserName(context);

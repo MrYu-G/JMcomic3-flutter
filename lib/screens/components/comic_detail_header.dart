@@ -267,7 +267,7 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
                     text: _tagsExpanded
                         ? context.l10n.tr('收起标签', en: 'Collapse tags')
                         : context.l10n.tr(
-                            '展开全部 ${tags.length - 7} 个标签',
+                            '展开其余 ${tags.length - 7} 个标签',
                             en: 'Show ${tags.length - 7} more tags',
                           ),
                     onPressed: () =>

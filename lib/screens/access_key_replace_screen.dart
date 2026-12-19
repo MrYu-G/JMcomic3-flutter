@@ -150,7 +150,7 @@ class _AccessKeyReplaceScreenState extends State<AccessKeyReplaceScreen> {
       ),
       const Divider(),
       ListTile(
-        title: Text(l10n.tr('绑定的Jasmine账号', en: 'Bound Jasmine account')),
+        title: Text(l10n.tr('绑定的 JMComic3 账号', en: 'Bound JMComic3 account')),
         subtitle: Text(
           _bindUid.isEmpty ? l10n.tr('未绑定', en: 'Not bound') : _bindUid,
         ),

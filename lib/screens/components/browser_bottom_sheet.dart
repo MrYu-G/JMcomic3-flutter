@@ -145,7 +145,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
       (
         icon: Icons.cleaning_services_outlined,
         title: _cleaning
-            ? l10n.tr('清理中...', en: 'Cleaning...')
+            ? l10n.tr('清理中…', en: 'Cleaning…')
             : l10n.tr('清理', en: 'Clean'),
         onPressed: _cleaning ? null : _runManualClean,
       ),

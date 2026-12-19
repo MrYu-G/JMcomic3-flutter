@@ -50,7 +50,10 @@ List<int> readerPreloadPages({
 
 String readerPreloadCountName(BuildContext context) => _count == 0
     ? context.l10n.tr('关闭', en: 'Off')
-    : context.l10n.tr('$_count 页', en: '$_count pages');
+    : context.l10n.tr(
+        '$_count 页',
+        en: '$_count ${_count == 1 ? 'page' : 'pages'}',
+      );
 
 String readerPreloadDirectionName(
   ReaderPreloadDirection direction,
@@ -75,7 +78,10 @@ Future<void> chooseReaderPreloadCount(BuildContext context) async {
       for (final count in readerPreloadCounts)
         count == 0
                 ? context.l10n.tr('关闭', en: 'Off')
-                : context.l10n.tr('$count 页', en: '$count pages'):
+                : context.l10n.tr(
+                    '$count 页',
+                    en: '$count ${count == 1 ? 'page' : 'pages'}',
+                  ):
             count,
     },
   );

@@ -115,7 +115,7 @@ class _DownloadExportSelectionScreenState
                 en: 'Batch export',
               ),
               DownloadExportScope.includingIncomplete => context.l10n.tr(
-                '批量导出(即使没有下载完)',
+                '批量导出（含未完成）',
                 en: 'Batch export (including unfinished downloads)',
               ),
             }),
@@ -148,9 +148,7 @@ class _DownloadExportSelectionScreenState
                   onRefresh: _refresh,
                 )
               : !ready
-              ? ContentLoading(
-                  label: context.l10n.tr('加载中...', en: 'Loading...'),
-                )
+              ? ContentLoading(label: context.l10n.tr('加载中…', en: 'Loading…'))
               : albums.isEmpty
               ? Center(
                   child: Text(

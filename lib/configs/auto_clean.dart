@@ -85,17 +85,17 @@ String _autoCleanLabel(BuildContext context, String raw) {
     case 'off':
       return context.l10n.tr('关闭', en: 'Off');
     case '12h':
-      return context.l10n.tr('12小时', en: '12 hours');
+      return context.l10n.tr('12 小时', en: '12 hours');
     case '1d':
-      return context.l10n.tr('1天', en: '1 day');
+      return context.l10n.tr('1 天', en: '1 day');
     case '3d':
-      return context.l10n.tr('3天', en: '3 days');
+      return context.l10n.tr('3 天', en: '3 days');
     case '1w':
-      return context.l10n.tr('1周', en: '1 week');
+      return context.l10n.tr('1 周', en: '1 week');
     case '1m':
-      return context.l10n.tr('1月', en: '1 month');
+      return context.l10n.tr('1 个月', en: '1 month');
     case '1y':
-      return context.l10n.tr('1年', en: '1 year');
+      return context.l10n.tr('1 年', en: '1 year');
     default:
       return context.l10n.tr(raw);
   }

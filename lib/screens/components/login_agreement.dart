@@ -21,7 +21,7 @@ Widget userAgreementSetting(BuildContext context) {
     onTap: () => showUserAgreementBottomSheet(context),
     title: Text(context.l10n.tr("用户协议", en: "User agreement")),
     subtitle: Text(
-      context.l10n.tr("查看当前应用使用协议", en: "View current app agreement"),
+      context.l10n.tr("查看使用协议与免责声明", en: "View terms of use and disclaimer"),
     ),
   );
 }
@@ -103,48 +103,48 @@ class _LoginAgreementSheet extends StatelessWidget {
               children: [
                 Text(
                   context.l10n.tr(
-                    "登录或继续使用本应用 即表示您已阅读并同意以下条款",
-                    en: "By signing in or continuing to use this application you confirm that you have read and agree to the following terms",
+                    "登录或继续使用本应用，即表示您已阅读并同意以下使用协议与免责声明：",
+                    en: "By signing in or continuing to use this application, you confirm that you have read and agree to the following terms and disclaimer:",
                   ),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 10),
                 Text(
                   context.l10n.tr(
-                    "1 为保障服务安全与改进服务质量 服务提供方可能保存并分析您的登录 浏览 搜索及下载等操作记录 以及必要的设备与网络信息",
-                    en: "1 Service providers may retain and analyze records of your sign in activity browsing searches and downloads together with necessary device and network information to maintain service security and improve service quality",
+                    "1. 本应用仅为第三方客户端阅读工具，不生产、存储或托管任何漫画、图片及评论内容。所有在线内容均来自第三方接口，其版权归原权利人所有；本应用不对第三方内容的合法性、准确性、完整性或持续可用性作任何担保。",
+                    en: "1. This application is a third-party reading client and does not produce, store, or host any comics, images, or comments. All online content is retrieved from third-party services and remains the property of its respective rights holders. No warranty is made regarding its legality, accuracy, completeness, or continued availability.",
                   ),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   context.l10n.tr(
-                    "2 您应遵守当地法律法规 不得上传或传播违法内容 不得利用本服务从事违法活动 对涉及敏感内容的信息应审慎判断 上述行为所产生的后果由您自行承担",
-                    en: "2 You must comply with local laws and regulations and must not upload or distribute unlawful content or use this service for unlawful activities You should exercise due care when assessing sensitive content You are responsible for the consequences resulting from those activities",
+                    "2. 您的阅读偏好、浏览记录、下载缓存及同步配置等数据仅保存在本地设备或您自行配置的 WebDAV 服务中。使用在线功能时，请求将直接发送至所选第三方服务节点，相关账号与交互记录受对应服务方规则约束。",
+                    en: "2. Your preferences, reading history, downloads, and sync settings are stored locally on your device or on a WebDAV server you configure. When using online features, requests are sent directly to the selected third-party service endpoints and are subject to their policies.",
                   ),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   context.l10n.tr(
-                    "3 本应用所展示的信息仅供参考与交流 不构成医疗建议或诊断及治疗意见 使用相关信息所产生的后果由您自行承担",
-                    en: "3 Information displayed in this application is provided solely for reference and discussion and does not constitute medical advice or guidance on diagnosis or treatment You are responsible for the consequences of using this information",
+                    "3. 请您严格遵守所在国家或地区的法律法规，仅限个人学习与合理浏览使用，不得将本应用及所获取内容用于任何商业用途或违法违规活动。对涉及敏感或争议性的内容请自行审慎判断，由此产生的一切后果均由您自行承担。",
+                    en: "3. You must comply with all applicable local laws and regulations, use this application solely for personal non-commercial reading, and must not use it or any obtained content for unlawful activities. Please exercise discretion regarding sensitive content; you are solely responsible for any consequences arising from your use.",
                   ),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   context.l10n.tr(
-                    "4 本协议可能根据需要予以更新 更新后继续使用本应用 即表示您接受修订后的条款",
-                    en: "4 These terms may be revised as necessary Continued use of this application after a revision indicates your acceptance of the revised terms",
+                    "4. 本协议及免责声明可能随版本演进进行更新。更新后继续使用本应用，即视为您已了解并接受修订后的条款。",
+                    en: "4. These terms and disclaimer may be updated as the application evolves. Continuing to use the application after an update indicates your acceptance of the revised terms.",
                   ),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   context.l10n.tr(
-                    "如您不同意上述条款 请勿登录并停止使用本应用",
-                    en: "If you do not agree to these terms please refrain from signing in and discontinue use of this application",
+                    "如您不同意上述条款，请勿登录并立即停止使用本应用。",
+                    en: "If you do not agree to these terms, please refrain from signing in and discontinue use of this application.",
                   ),
                   style: bodyStyle,
                 ),

@@ -107,7 +107,7 @@ class _ComicFloatingSearchBarScreenState
         clear: () async {
           final confirmed = await confirmDialog(
             context,
-            l10n.tr("清除所有历史记录?", en: "Clear all history?"),
+            l10n.tr("清除所有历史记录？", en: "Clear all history?"),
             '',
             confirmText: yes,
             cancelText: no,
@@ -139,7 +139,7 @@ class _ComicFloatingSearchBarScreenState
               final confirmed = await confirmDialog(
                 context,
                 l10n.tr(
-                  "清除历史记录\"${e.searchQuery}\"?",
+                  "清除历史记录“${e.searchQuery}”？",
                   en: "Clear history \"${e.searchQuery}\"?",
                 ),
                 '',

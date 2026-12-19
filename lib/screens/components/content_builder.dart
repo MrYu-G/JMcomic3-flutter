@@ -33,7 +33,7 @@ class ContentBuilder<T> extends StatelessWidget {
         if (snapshot.connectionState != ConnectionState.done) {
           return ContentLoading(
             label: loadingLabel.isEmpty
-                ? context.l10n.tr('加载中...', en: 'Loading...')
+                ? context.l10n.tr('加载中…', en: 'Loading…')
                 : loadingLabel,
           );
         }

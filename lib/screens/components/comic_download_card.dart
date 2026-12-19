@@ -148,19 +148,19 @@ class ComicDownloadCard extends StatelessWidget {
       if (comic.dledImageCount > 0) {
         return context.l10n.tr("下载中", en: "Downloading");
       }
-      return context.l10n.tr("队列中", en: "Queued");
+      return context.l10n.tr("排队中", en: "Queued");
     }
     if (comic.isDownloaded) {
       return context.l10n.tr("已下载", en: "Downloaded");
     }
     if (comic.isFailed) {
-      return context.l10n.tr("已失败", en: "Failed");
+      return context.l10n.tr("下载失败", en: "Failed");
     }
     if (comic.isPaused) {
       return context.l10n.tr('已暂停', en: 'Paused');
     }
     if (comic.isDeleting) {
-      return context.l10n.tr("删除中", en: "Deleting");
+      return context.l10n.tr("正在删除", en: "Deleting");
     }
     return context.l10n.tr("未知状态", en: "Unknown status");
   }

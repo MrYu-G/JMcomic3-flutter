@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'DesktopAuthenticationScreen.dart';
 import 'android_version.dart';
@@ -37,7 +38,8 @@ Future<bool> verifyAuthentication(BuildContext context) async {
   }
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     return await Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => const VerifyPassword())) ==
+          MaterialPageRoute(builder: (context) => const VerifyPassword()),
+        ) ==
         true;
   }
   return false;
@@ -49,11 +51,11 @@ Widget authenticationSetting() {
       builder: (BuildContext context, void Function(void Function()) setState) {
         final l10n = context.l10n;
         return ListTile(
-          title: Text(l10n.tr(
-            "进入APP时验证身份？如果系统已经录入密码或指纹",
-            en: "Verify identity when entering app? (if system credential exists)",
-          )),
-          subtitle: Text(l10n.boolLabel(_authentication)),
+          title: Text(l10n.tr("启动时验证身份", en: "Verify identity on launch")),
+          subtitle: Text(
+            '${l10n.boolLabel(_authentication)} · '
+            '${l10n.tr("使用系统密码或生物识别解锁", en: "Unlock with system password or biometrics")}',
+          ),
           onTap: () async {
             await _chooseAuthentication(context);
             if (!context.mounted) return;
@@ -64,19 +66,19 @@ Widget authenticationSetting() {
     );
   }
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    return StatefulBuilder(builder: (
-      BuildContext context,
-      void Function(void Function()) setState,
-    ) {
-      final l10n = context.l10n;
-      return ListTile(
-        title: Text(l10n.tr("设置应用程序密码", en: "Set application password")),
-        onTap: () async {
-          Navigator.of(context).push(
-              MaterialPageRoute(builder: (context) => const SetPassword()));
-        },
-      );
-    });
+    return StatefulBuilder(
+      builder: (BuildContext context, void Function(void Function()) setState) {
+        final l10n = context.l10n;
+        return ListTile(
+          title: Text(l10n.tr("设置应用程序密码", en: "Set application password")),
+          onTap: () async {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => const SetPassword()),
+            );
+          },
+        );
+      },
+    );
   }
   return Container();
 }
@@ -96,7 +98,7 @@ Future<void> _chooseAuthentication(BuildContext context) async {
     final l10n = context.l10n;
     String? result = await chooseListDialog<String>(
       context,
-      title: l10n.tr("进入APP时验证身份？", en: "Verify identity when entering app?"),
+      title: l10n.tr("启动时验证身份？", en: "Verify identity on launch?"),
       values: [l10n.yes, l10n.no],
     );
     if (!context.mounted) return;

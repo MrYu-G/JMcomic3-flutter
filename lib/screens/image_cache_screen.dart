@@ -126,7 +126,7 @@ class _ImageCacheScreenState extends State<ImageCacheScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${formatCacheBytes(totalBytes)} · ${l10n.tr('$totalFiles 个文件', en: '$totalFiles files')}',
+                                    '${formatCacheBytes(totalBytes)} · ${l10n.tr('$totalFiles 个文件', en: '$totalFiles ${totalFiles == 1 ? 'file' : 'files'}')}',
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium,
@@ -260,7 +260,7 @@ class _ImageCacheScreenState extends State<ImageCacheScreen> {
                           controlAffinity: ListTileControlAffinity.leading,
                           title: Text(day.date),
                           subtitle: Text(
-                            '${l10n.tr('${day.fileCount} 个文件', en: '${day.fileCount} files')} · ${formatCacheBytes(day.bytes)}',
+                            '${l10n.tr('${day.fileCount} 个文件', en: '${day.fileCount} ${day.fileCount == 1 ? 'file' : 'files'}')} · ${formatCacheBytes(day.bytes)}',
                           ),
                           value: _selected.contains(day.date),
                           onChanged: busy
@@ -298,7 +298,7 @@ class _ImageCacheScreenState extends State<ImageCacheScreen> {
                         ? l10n.tr('正在清理…', en: 'Cleaning…')
                         : l10n.tr(
                             '清理所选 ${_selected.length} 天 · ${formatCacheBytes(selectedBytes)}',
-                            en: 'Clear ${_selected.length} selected days · ${formatCacheBytes(selectedBytes)}',
+                            en: 'Clear ${_selected.length} selected ${_selected.length == 1 ? 'day' : 'days'} · ${formatCacheBytes(selectedBytes)}',
                           ),
                     textAlign: TextAlign.center,
                   ),

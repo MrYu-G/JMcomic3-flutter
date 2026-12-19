@@ -191,6 +191,7 @@ class ComicSimple extends ComicBasic {
     required String image,
     int? updateAt,
     int? addtime,
+    this.isFavorite,
     required this.category,
     required this.categorySub,
   }) : super(
@@ -205,8 +206,11 @@ class ComicSimple extends ComicBasic {
 
   late final ComicSimpleCategory category;
   late final ComicSimpleCategory categorySub;
+  late final bool? isFavorite;
 
   ComicSimple.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
+    final rawFavorite = json['is_favorite'];
+    isFavorite = rawFavorite is bool ? rawFavorite : null;
     category = ComicSimpleCategory.fromJson(
       jsonValue<Map<String, dynamic>>(
         json['category'] ?? const <String, dynamic>{},
@@ -226,6 +230,9 @@ class ComicSimple extends ComicBasic {
     final _data = super.toJson();
     _data['category'] = category.toJson();
     _data['category_sub'] = categorySub.toJson();
+    if (isFavorite != null) {
+      _data['is_favorite'] = isFavorite;
+    }
     return _data;
   }
 }
@@ -937,9 +944,20 @@ class WeekFilterResponse extends Page<ComicSimple> {
 class ActionResponse {
   ActionResponse({required this.status, required this.msg, required this.type});
 
+  static const _failureStatuses = {'0', 'false', 'error', 'fail', 'failed'};
+
   late final String status;
   late final String msg;
   late final String type;
+
+  bool get isFailure => _failureStatuses.contains(status.trim().toLowerCase());
+
+  bool? resolveFavoriteState({bool? previous}) =>
+      switch (type.trim().toLowerCase()) {
+        'add' => true,
+        'remove' => false,
+        _ => previous == null ? null : !previous,
+      };
 
   ActionResponse.fromJson(Map<String, dynamic> json) {
     status = json['status'];

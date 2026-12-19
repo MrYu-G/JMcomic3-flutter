@@ -8,6 +8,7 @@ import '../configs/is_pro.dart';
 import '../configs/web_dav_password.dart';
 import '../configs/web_dav_sync_switch.dart';
 import '../configs/web_dav_username.dart';
+
 import 'package:jmcomic3/screens/components/feedback.dart';
 
 Future webDavSync(BuildContext context) async {
@@ -20,13 +21,15 @@ Future webDavSync(BuildContext context) async {
     });
     if (!context.mounted) return;
     defaultToast(
-        context, context.l10n.tr("WebDav 同步成功", en: "WebDav sync succeeded"));
+      context,
+      context.l10n.tr("WebDAV 同步成功", en: "WebDAV sync succeeded"),
+    );
   } catch (e, s) {
     debugPrient("$e\n$s");
     if (!context.mounted) return;
     defaultToast(
       context,
-      context.l10n.tr("WebDav 同步失败", en: "WebDav sync failed") + ": $e",
+      context.l10n.tr("WebDAV 同步失败", en: "WebDAV sync failed") + ": $e",
     );
   }
 }
@@ -42,14 +45,14 @@ Future webDavSyncUpload(BuildContext context) async {
     if (!context.mounted) return;
     defaultToast(
       context,
-      context.l10n.tr("WebDav 覆盖上传成功", en: "WebDav overwrite upload succeeded"),
+      context.l10n.tr("WebDAV 覆盖上传成功", en: "WebDAV overwrite upload succeeded"),
     );
   } catch (e, s) {
     debugPrient("$e\n$s");
     if (!context.mounted) return;
     defaultToast(
       context,
-      context.l10n.tr("WebDav 覆盖上传失败", en: "WebDav overwrite upload failed") +
+      context.l10n.tr("WebDAV 覆盖上传失败", en: "WebDAV overwrite upload failed") +
           ": $e",
     );
   }
@@ -66,15 +69,17 @@ Future webDavSyncDownload(BuildContext context) async {
     if (!context.mounted) return;
     defaultToast(
       context,
-      context.l10n
-          .tr("WebDav 覆盖下载成功", en: "WebDav overwrite download succeeded"),
+      context.l10n.tr(
+        "WebDAV 覆盖下载成功",
+        en: "WebDAV overwrite download succeeded",
+      ),
     );
   } catch (e, s) {
     debugPrient("$e\n$s");
     if (!context.mounted) return;
     defaultToast(
       context,
-      context.l10n.tr("WebDav 覆盖下载失败", en: "WebDav overwrite download failed") +
+      context.l10n.tr("WebDAV 覆盖下载失败", en: "WebDAV overwrite download failed") +
           ": $e",
     );
   }

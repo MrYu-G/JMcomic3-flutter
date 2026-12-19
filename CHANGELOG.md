@@ -1,5 +1,16 @@
 # 更新记录
 
+## v1.8.30+159 — 2026-12-20
+
+- 新增「显示已收藏标记」设置开关（默认开启，位于设置 → 外观与显示），在已收藏漫画的图文卡片与封面上显示橙色书签标（标题叠加模式下位于右上角），结合列表/详情响应状态与本地收藏操作同步更新，并支持在设置中查看加载状态与手动刷新。
+- 新增 Android 13+ 系统主题单色矢量图标（Material You / 动态取色自适应图标），支持系统按壁纸主题色与浅色/深色模式统一着色。
+- 新增「请求协议」网络设置（自动 / 仅 HTTP/1.1 / 优先 HTTP/2，默认自动），优化 HTTP/1.1 与 HTTP/2 智能切换与异常自动降级，提升弱网及代理环境稳定性；更新部分后端接口。
+- 润色中英文界面文案、错误提示与术语一致性，统一支持/发电提示措辞，并完善用户协议与免责声明。
+- Add a "Show favorite badges" setting (enabled by default under Settings → Appearance & Display) to display an orange bookmark badge on favorited comic covers and info cards (top-right when titles overlay covers), coordinating list/detail response flags with local favorite updates and manual refresh.
+- Add an Android 13+ monochrome adaptive launcher icon vector layer so supported launchers tint the app icon with the system dynamic theme in light and dark modes.
+- Add a "Request protocol" network setting (Auto / HTTP/1.1 only / Prefer HTTP/2, defaulting to Auto) with smart HTTP/1.1 and HTTP/2 switching and automatic fallback; update some backend interfaces.
+- Polish Chinese and English UI copy, terminology consistency, and supporter prompts, and refine the user agreement and disclaimer.
+
 ## v1.8.26+155 — 2026-12-09
 
 - 移除 `window_manager` 依赖及其附带的原生库，改为在 Windows 原生运行器中直接通过 Win32 API 处理窗口尺寸读写与缩放监听，减小 Android 安装包体积并加快构建。

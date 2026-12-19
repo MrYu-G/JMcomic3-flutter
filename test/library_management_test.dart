@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     await _capture(tester, 'cache-selected-mobile');
     await tester.tap(
-      find.widgetWithText(FilledButton, 'Clear 1 selected days · 2.0 KiB'),
+      find.widgetWithText(FilledButton, 'Clear 1 selected day · 2.0 KiB'),
     );
     await tester.pumpAndSettle();
     expect(deleted, [
@@ -188,7 +188,7 @@ void main() {
     await tester.tap(find.text('Select all'));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.widgetWithText(FilledButton, 'Clear 1 selected days · 4.0 KiB'),
+      find.widgetWithText(FilledButton, 'Clear 1 selected day · 4.0 KiB'),
     );
     await tester.pumpAndSettle();
     expect(deleted.last, ['2026-11-23']);

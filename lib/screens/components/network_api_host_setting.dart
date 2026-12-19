@@ -128,7 +128,7 @@ Widget apiHostSetting() {
           await chooseApiHost(context);
           if (context.mounted) setState(() {});
         },
-        title: Text(context.l10n.tr("API分流", en: "API routing")),
+        title: Text(context.l10n.tr("API 分流", en: "API routing")),
         subtitle: Text(currentApiHostName),
       );
     },
