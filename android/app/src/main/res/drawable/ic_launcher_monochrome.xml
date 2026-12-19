@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome JM monogram for Android 13+ Material You / dynamic themed icons. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43.35,42.15H47.55V58.65C47.55,62.88 44.32,65.85 40.35,65.85C36.38,65.85 33.15,62.88 33.15,58.35H37.35C37.35,60.52 38.62,61.98 40.35,61.98C42.08,61.98 43.35,60.52 43.35,58.65V42.15Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52.95,42.15H59.55L63.90,58.05L68.25,42.15H74.85V65.55H70.95V47.25L66.15,65.55H61.65L56.85,47.25V65.55H52.95V42.15Z" />
+</vector>

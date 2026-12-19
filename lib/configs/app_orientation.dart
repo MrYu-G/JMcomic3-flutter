@@ -5,19 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'enum_property.dart';
 
-enum AppOrientation {
-  normal,
-  landscape,
-  portrait,
-}
+enum AppOrientation { normal, landscape, portrait }
 
 String appOrientationName(AppOrientation type, BuildContext context) {
   switch (type) {
     case AppOrientation.normal:
-      return context.l10n.tr("正常", en: "Normal");
+      return context.l10n.tr("跟随系统", en: "System default");
     case AppOrientation.landscape:
       return context.l10n.tr("横屏", en: "Landscape");
     case AppOrientation.portrait:
@@ -50,7 +47,7 @@ Future chooseAppOrientation(BuildContext context) async {
   }
   final newAppOrientation = await chooseMapDialog(
     context,
-    title: context.l10n.tr("请选择APP方向", en: "Choose app orientation"),
+    title: context.l10n.tr("选择屏幕方向", en: "Choose screen orientation"),
     values: map,
   );
   if (newAppOrientation != null) {
@@ -67,7 +64,7 @@ Widget appOrientationWidget() {
   return StatefulBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {
       return ListTile(
-        title: Text(context.l10n.tr("APP方向", en: "App orientation")),
+        title: Text(context.l10n.tr("屏幕方向", en: "Screen orientation")),
         subtitle: Text(appOrientationName(_appOrientation, context)),
         onTap: () async {
           await chooseAppOrientation(context);

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'string_property.dart';
 
@@ -30,11 +31,11 @@ Future<dynamic> inputWebDavUrl(BuildContext context) async {
   String? input = await displayTextInputDialog(
     context,
     src: _currentWebDavUrl,
-    title: context.l10n.tr('WebDAV文件URL', en: 'WebDAV file URL'),
-    hint: context.l10n.tr('请输入WebDAV文件URL', en: 'Enter WebDAV file URL'),
+    title: context.l10n.tr('WebDAV 文件 URL', en: 'WebDAV file URL'),
+    hint: context.l10n.tr('请输入 WebDAV 文件 URL', en: 'Enter WebDAV file URL'),
     desc: context.l10n.tr(
-      " ( 例如 http://server/folder/.jmtt2mic.history ) ",
-      en: " ( e.g. http://server/folder/.jmtt2mic.history ) ",
+      "例如：http://server/folder/.jmtt2mic.history",
+      en: "e.g. http://server/folder/.jmtt2mic.history",
     ),
   );
   if (input != null) {
@@ -48,7 +49,7 @@ Widget webDavUrlSetting() {
   return StatefulBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {
       return ListTile(
-        title: Text(context.l10n.tr("WebDAV文件URL", en: "WebDAV file URL")),
+        title: Text(context.l10n.tr("WebDAV 文件 URL", en: "WebDAV file URL")),
         subtitle: Text(currentWebDavUrlName(context)),
         onTap: () async {
           await inputWebDavUrl(context);

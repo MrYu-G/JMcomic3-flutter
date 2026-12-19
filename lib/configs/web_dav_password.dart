@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'string_property.dart';
 
@@ -28,8 +29,8 @@ Future<dynamic> inputWebDavPassword(BuildContext context) async {
     context,
     src: _currentWebDavPassword,
     isPasswd: true,
-    title: context.l10n.tr('WebDAV密码', en: 'WebDAV password'),
-    hint: context.l10n.tr('请输入WebDAV密码', en: 'Enter WebDAV password'),
+    title: context.l10n.tr('WebDAV 密码', en: 'WebDAV password'),
+    hint: context.l10n.tr('请输入 WebDAV 密码', en: 'Enter WebDAV password'),
   );
   if (input != null) {
     final value = parseStringPropertyValue(input);
@@ -42,7 +43,7 @@ Widget webDavPasswordSetting() {
   return StatefulBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {
       return ListTile(
-        title: Text(context.l10n.tr("WebDAV密码", en: "WebDAV password")),
+        title: Text(context.l10n.tr("WebDAV 密码", en: "WebDAV password")),
         subtitle: Text(currentWebDavPasswordName(context)),
         onTap: () async {
           await inputWebDavPassword(context);

@@ -23,11 +23,11 @@ const _submitKey = ValueKey('login-submit');
 const _guestKey = ValueKey('login-guest');
 const _openDialogKey = ValueKey('open-login-dialog');
 const _invalidCredentialsMessage =
-    'Incorrect account or password Check your details and retry';
+    'Incorrect account or password. Check your details and retry.';
 const _connectionMessage =
-    'Unable to reach the sign-in service Check your connection or switch routes';
+    'Unable to reach the sign-in service. Check your connection or switch routes.';
 const _invalidDataMessage =
-    'The sign-in service returned invalid data Retry later or update the app';
+    'The sign-in service returned invalid data. Retry later or update the app.';
 const _rawLoginRejection =
     'jm request `https://example.invalid/login?token=private-response-marker` '
     'returned status 401: {"code":401,"data":[],"errorMsg":"invalid username/password"}';
@@ -454,7 +454,7 @@ void main() {
       await tester.pump();
       expect(calls, 1);
       _expectEnabled(tester, false);
-      expect(find.text('Signing in'), findsOneWidget);
+      expect(find.text('Signing in…'), findsOneWidget);
       await _checkpoint(tester, 'form-signing-in');
       pending.complete('Synthetic rejection. Please retry.');
       await tester.pumpAndSettle();
@@ -506,11 +506,11 @@ void main() {
     );
     await _tap(tester, _guestKey);
     _expectEnabled(tester, false);
-    expect(find.text('Opening'), findsOneWidget);
+    expect(find.text('Opening…'), findsOneWidget);
     pending.completeError(StateError('synthetic network failure'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Unable to connect Check your connection and retry'),
+      find.text('Unable to connect. Check your connection and retry.'),
       findsOneWidget,
     );
     _expectEnabled(tester, true);
@@ -700,7 +700,7 @@ void main() {
       expect(closed, isFalse);
       _expectEnabled(tester, true);
       expect(
-        find.text('Unable to connect Check your connection and retry'),
+        find.text('Unable to connect. Check your connection and retry.'),
         findsOneWidget,
       );
       fixture.failGuest = false;
@@ -785,7 +785,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FirstLoginScreen), findsOneWidget);
     expect(
-      find.text('Unable to connect Check your connection and retry'),
+      find.text('Unable to connect. Check your connection and retry.'),
       findsOneWidget,
     );
     _expectEnabled(tester, true);
@@ -805,7 +805,7 @@ void main() {
       error: 'jm request returned status 403',
       raw: null,
       language: 'zh',
-      message: '账号或密码不正确 请检查后重试',
+      message: '账号或密码不正确，请检查后重试。',
     ),
     (
       name: 'network timeout',
@@ -833,7 +833,7 @@ void main() {
       error: 'Unexpected failure private-response-marker',
       raw: null,
       language: 'en',
-      message: 'Sign-in failed Please try again later',
+      message: 'Sign-in failed. Please try again later.',
     ),
   ];
   for (final failure in loginFailures) {

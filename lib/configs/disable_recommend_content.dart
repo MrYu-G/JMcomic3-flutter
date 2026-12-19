@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/feedback.dart';
+
 import '../basic/methods.dart';
 import 'bool_property.dart';
 import 'is_pro.dart';
@@ -32,7 +33,7 @@ Widget disableRecommendContentSetting() {
         title: Text(
           context.l10n.tr("关闭推荐内容", en: "Disable recommended content") +
               (!hasProAccess
-                  ? "\n${context.l10n.tr("(发电后使用)", en: "(Pro required)")}"
+                  ? "\n${context.l10n.tr("（发电后使用）", en: "(Support required)")}"
                   : ""),
           style: TextStyle(color: hasProAccess ? null : Colors.grey),
         ),
@@ -47,8 +48,8 @@ Widget disableRecommendContentSetting() {
             defaultToast(
               context,
               context.l10n.tr(
-                "发电才能使用哦~",
-                en: "Pro is required for this feature",
+                "需发电后使用此功能",
+                en: "Support is required for this feature",
               ),
             );
             return;

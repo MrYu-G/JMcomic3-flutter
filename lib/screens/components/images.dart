@@ -14,6 +14,7 @@ import 'package:jmcomic3/screens/components/types.dart';
 
 import '../file_photo_view_screen.dart';
 import 'dialogs.dart';
+import 'favorite_cover.dart';
 
 /// Covers and avatars share path/retry state; their frame and fit stay caller-owned.
 class JM3x4Cover extends StatelessWidget {
@@ -24,7 +25,9 @@ class JM3x4Cover extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.longPressMenuItems,
+    this.favoriteBadgeAlignment = Alignment.bottomRight,
   });
+  final Alignment favoriteBadgeAlignment;
   final int comicId;
   final double? width;
   final double? height;
@@ -32,16 +35,21 @@ class JM3x4Cover extends StatelessWidget {
   final List<LongPressMenuItem>? longPressMenuItems;
 
   @override
-  Widget build(BuildContext context) => _RemoteImage(
-    identity: ('cover3x4', comicId),
-    loadPath: (refresh) => cachedJm3x4CoverPath(comicId, forceRefresh: refresh),
-    width: width,
-    height: height,
-    fit: fit,
-    longPressMenuItems: longPressMenuItems,
-    preserveSourceAspectRatio: true,
-    retryOnTap: false,
-    retryOnViewportReentry: true,
+  Widget build(BuildContext context) => FavoriteCover(
+    comicId: comicId,
+    alignment: favoriteBadgeAlignment,
+    child: _RemoteImage(
+      identity: ('cover3x4', comicId),
+      loadPath: (refresh) =>
+          cachedJm3x4CoverPath(comicId, forceRefresh: refresh),
+      width: width,
+      height: height,
+      fit: fit,
+      longPressMenuItems: longPressMenuItems,
+      preserveSourceAspectRatio: true,
+      retryOnTap: false,
+      retryOnViewportReentry: true,
+    ),
   );
 }
 
@@ -53,7 +61,9 @@ class JMSquareCover extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.longPressMenuItems,
+    this.favoriteBadgeAlignment = Alignment.bottomRight,
   });
+  final Alignment favoriteBadgeAlignment;
   final int comicId;
   final double? width;
   final double? height;
@@ -61,17 +71,21 @@ class JMSquareCover extends StatelessWidget {
   final List<LongPressMenuItem>? longPressMenuItems;
 
   @override
-  Widget build(BuildContext context) => _RemoteImage(
-    identity: ('coverSquare', comicId),
-    loadPath: (refresh) =>
-        cachedJmSquareCoverPath(comicId, forceRefresh: refresh),
-    width: width,
-    height: height,
-    fit: fit,
-    longPressMenuItems: longPressMenuItems,
-    preserveSourceAspectRatio: true,
-    retryOnTap: false,
-    retryOnViewportReentry: true,
+  Widget build(BuildContext context) => FavoriteCover(
+    comicId: comicId,
+    alignment: favoriteBadgeAlignment,
+    child: _RemoteImage(
+      identity: ('coverSquare', comicId),
+      loadPath: (refresh) =>
+          cachedJmSquareCoverPath(comicId, forceRefresh: refresh),
+      width: width,
+      height: height,
+      fit: fit,
+      longPressMenuItems: longPressMenuItems,
+      preserveSourceAspectRatio: true,
+      retryOnTap: false,
+      retryOnViewportReentry: true,
+    ),
   );
 }
 

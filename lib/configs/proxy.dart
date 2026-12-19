@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
+
 import '../basic/methods.dart';
 import 'string_property.dart';
 
@@ -12,8 +13,10 @@ import 'string_property.dart';
 String _currentProxy = '';
 
 Future<String?> initProxy() async {
-  _currentProxy =
-      parseStringPropertyValue(await methods.getProxy(), trim: true);
+  _currentProxy = parseStringPropertyValue(
+    await methods.getProxy(),
+    trim: true,
+  );
   return null;
 }
 
@@ -28,8 +31,7 @@ String currentProxyName(BuildContext context) {
   // Historical malformed values can still contain credentials. Conceal them
   // when the authority cannot be safely separated from its user information.
   if (_currentProxy.contains('@')) {
-    return context.l10n.tr("已设置（凭据已隐藏）",
-        en: "Configured (credentials hidden)");
+    return context.l10n.tr("已设置（凭据已隐藏）", en: "Configured (credentials hidden)");
   }
   return _currentProxy;
 }
@@ -42,8 +44,8 @@ Future<dynamic> inputProxy(BuildContext context) async {
     title: context.l10n.tr('代理服务器', en: 'Proxy server'),
     hint: context.l10n.tr('请输入代理服务器', en: 'Enter proxy server'),
     desc: context.l10n.tr(
-      " ( 例如 socks5://127.0.0.1:1080/ ) ",
-      en: " ( e.g. socks5://127.0.0.1:1080/ ) ",
+      "例如：socks5://127.0.0.1:1080/",
+      en: "e.g. socks5://127.0.0.1:1080/",
     ),
   );
   if (input != null) {

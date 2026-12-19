@@ -7,6 +7,7 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
+
 import 'is_pro.dart';
 
 late int _downloadThreadCount;
@@ -27,7 +28,7 @@ Future chooseDownloadThread(BuildContext context) async {
   if (!hasProAccess) {
     defaultToast(
       context,
-      l10n.tr('先发电才能使用多线程嗷', en: 'Multi-thread download requires Pro'),
+      l10n.tr('多线程下载需发电后使用', en: 'Multi-thread download requires support'),
     );
     return;
   }
@@ -83,10 +84,8 @@ class _DownloadThreadCountSettingState
     return ListTile(
       title: Text(
         l10n.tr('下载线程数', en: 'Download threads') +
-            (!hasProAccess ? l10n.tr('(发电)', en: ' (Pro)') : ''),
-        style: TextStyle(
-          color: !hasProAccess ? Colors.grey : null,
-        ),
+            (!hasProAccess ? l10n.tr('（发电）', en: ' (Support)') : ''),
+        style: TextStyle(color: !hasProAccess ? Colors.grey : null),
       ),
       subtitle: Text('$_downloadThreadCount'),
       onTap: () async {

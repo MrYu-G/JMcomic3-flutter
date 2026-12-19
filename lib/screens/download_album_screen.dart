@@ -268,7 +268,7 @@ class _DownloadAlbumScreenState
               onPressed: _reloadViewLog,
               icon: const Icon(Icons.refresh, size: 18),
               label: Text(
-                context.l10n.tr("出错了, 点击重试", en: "Error, tap to retry"),
+                context.l10n.tr("出错了，点击重试", en: "Error, tap to retry"),
               ),
             );
           }

@@ -95,7 +95,7 @@ Future<String?> chooseFolder(BuildContext context) async {
   final directory = await FilePicker.pickDirectory(
     windowsOptions: const WindowsOptions(addToRecent: true),
     dialogTitle: context.l10n.tr(
-      "选择一个文件夹, 将文件保存到这里",
+      "选择一个文件夹，将文件保存到这里",
       en: "Choose a folder to save files",
     ),
   );

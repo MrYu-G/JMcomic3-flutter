@@ -29,10 +29,10 @@ String sortByName(BuildContext context, SortBy sortBy) {
     return context.l10n.tr("最新", en: "Newest");
   }
   if (sortBy == sortByLike) {
-    return context.l10n.tr("心", en: "Like");
+    return context.l10n.tr("最多点赞", en: "Likes");
   }
   if (sortBy == sortByView) {
-    return context.l10n.tr("查看", en: "Views");
+    return context.l10n.tr("最多浏览", en: "Views");
   }
   if (sortBy == sortByViewDay) {
     return context.l10n.tr("日榜", en: "Daily");

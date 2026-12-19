@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/network_api_host_setting.dart';
 import 'package:jmcomic3/screens/components/network_cdn_host_setting.dart';
+import 'package:jmcomic3/configs/http_protocol.dart';
 import 'package:jmcomic3/configs/proxy.dart';
 import 'package:jmcomic3/screens/init_screen.dart';
 
@@ -54,7 +55,12 @@ class NetworkSettingScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [apiHostSetting(), cdnHostSetting(), proxySetting()],
+              children: [
+                apiHostSetting(),
+                cdnHostSetting(),
+                proxySetting(),
+                httpProtocolSetting(),
+              ],
             ),
           ),
         ),

@@ -24,7 +24,7 @@ class AppLocalizations {
     'zh': {
       'navBrowse': '浏览',
       'navLibrary': '书架',
-      'initializing': '初始化中...',
+      'initializing': '初始化中…',
       'initFailedSetNetwork': '初始化失败，请设置网络',
       'authTitle': '身份验证',
       'authPrompt': '您之前开启了身份验证，请点击这里完成验证后进入应用。',
@@ -54,7 +54,7 @@ class AppLocalizations {
       'female': '女',
       'signature': '签名',
       'manualSign': '手动签到',
-      'signing': '签到中...',
+      'signing': '签到中…',
       'favorites': '收藏夹',
       'viewHistory': '浏览记录',
       'downloads': '下载',
@@ -65,8 +65,8 @@ class AppLocalizations {
       'sectionSync': '同步',
       'sectionSystemApp': '系统和应用程序',
       'clearAccount': '清除账号信息',
-      'clearAccountConfirm': '您确定要清除账号信息并退出 APP 吗？',
-      'exportIncomplete': '导出下载到目录(即使没有下载完)',
+      'clearAccountConfirm': '您确定要清除账号信息并退出应用吗？',
+      'exportIncomplete': '导出下载（含未完成）',
       'language': '语言',
       'followSystem': '跟随系统',
       'simplifiedChinese': '简体中文',
@@ -111,7 +111,7 @@ class AppLocalizations {
     'en': {
       'navBrowse': 'Browse',
       'navLibrary': 'Library',
-      'initializing': 'Initializing...',
+      'initializing': 'Initializing…',
       'initFailedSetNetwork':
           'Initialization failed. Please configure network.',
       'authTitle': 'Authentication',
@@ -144,7 +144,7 @@ class AppLocalizations {
       'female': 'Female',
       'signature': 'Signature',
       'manualSign': 'Manual Sign-in',
-      'signing': 'Signing...',
+      'signing': 'Signing…',
       'favorites': 'Favorites',
       'viewHistory': 'History',
       'downloads': 'Downloads',
@@ -157,7 +157,7 @@ class AppLocalizations {
       'clearAccount': 'Clear Account Data',
       'clearAccountConfirm':
           'Are you sure you want to clear account data and exit the app?',
-      'exportIncomplete': 'Export downloads (including incomplete tasks)',
+      'exportIncomplete': 'Export downloads (including unfinished)',
       'language': 'Language',
       'followSystem': 'Follow System',
       'simplifiedChinese': 'Simplified Chinese',
@@ -297,7 +297,7 @@ class AppLocalizations {
   String get tipMyCommentsNeedLogin => _text('tipMyCommentsNeedLogin');
   String get downloadList => _text('downloadList');
 
-  String currentVersionLabel(String version) => '$currentVersion : $version';
+  String currentVersionLabel(String version) => '$currentVersion: $version';
 
   String latestVersionLabel(String version) => '$latestVersion: $version';
 

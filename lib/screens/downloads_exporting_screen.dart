@@ -34,7 +34,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Widget _body() {
     final l10n = context.l10n;
     final proSuffix = !hasProAccess
-        ? '\n${l10n.tr('(发电后使用)', en: '(Pro required)')}'
+        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
         : '';
     if (exporting) {
       return ContentLoading(
@@ -75,33 +75,34 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
             const SizedBox(height: 12),
             _buildButtonInner(
               _exportJmis,
-              l10n.tr('分别导出JMI', en: 'Export JMI separately') + proSuffix,
+              l10n.tr('分别导出 JMI', en: 'Export JMI separately') + proSuffix,
             ),
             const SizedBox(height: 10),
             _buildButtonInner(
               _exportZips,
-              l10n.tr('分别导出JM.ZIP', en: 'Export JM.ZIP separately') + proSuffix,
+              l10n.tr('分别导出 JM.ZIP', en: 'Export JM.ZIP separately') +
+                  proSuffix,
             ),
             const SizedBox(height: 10),
             _buildButtonInner(
               _exportJpegZips,
-              l10n.tr('分别导出JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
+              l10n.tr('分别导出 JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
                   proSuffix,
             ),
             const SizedBox(height: 10),
             _buildButtonInner(
               _exportCbzsZips,
-              l10n.tr('分别导出CBZ', en: 'Export CBZ separately') + proSuffix,
+              l10n.tr('分别导出 CBZ', en: 'Export CBZ separately') + proSuffix,
             ),
             const SizedBox(height: 10),
             _buildButtonInner(
               _exportPdf,
-              l10n.tr('分别导出PDF', en: 'Export PDF separately') + proSuffix,
+              l10n.tr('分别导出 PDF', en: 'Export PDF separately') + proSuffix,
             ),
             const SizedBox(height: 10),
             _buildButtonInner(
               _exportEpubs,
-              l10n.tr('分别导出EPUB', en: 'Export EPUB separately') + proSuffix,
+              l10n.tr('分别导出 EPUB', en: 'Export EPUB separately') + proSuffix,
             ),
           ],
         ),
@@ -141,7 +142,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         if (mounted) {
           defaultToast(
             context,
-            l10n.tr('请先发电鸭', en: 'Please activate Pro first'),
+            l10n.tr('请先发电后再使用', en: 'Please support first to use this feature'),
           );
         }
         return;
@@ -168,7 +169,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
           return;
         }
         setState(() {
-          exportMessage = l10n.tr('正在导出', en: 'Exporting') + ' : $albumName';
+          exportMessage = '${l10n.tr('正在导出', en: 'Exporting')}: $albumName';
         });
         String? rename;
         if (allowRename && currentExportRename()) {
@@ -197,7 +198,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportJmis() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出JMI',
+        '将所选漫画分别导出为 JMI',
         en: 'Export selected comics as JMI',
       ),
       allowRename: true,
@@ -209,7 +210,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportPdf() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出PDF',
+        '将所选漫画分别导出为 PDF',
         en: 'Export selected comics as PDF',
       ),
       allowRename: false,
@@ -221,8 +222,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportCbzsZips() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出cbzs.zip',
-        en: 'Export selected comics as cbzs.zip',
+        '将所选漫画分别导出为 CBZ (ZIP)',
+        en: 'Export selected comics as CBZ (ZIP)',
       ),
       allowRename: true,
       exporter: (id, path, rename, delete) =>
@@ -233,8 +234,8 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportZips() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出ZIP',
-        en: 'Export selected comics as ZIP',
+        '将所选漫画分别导出为 JM.ZIP',
+        en: 'Export selected comics as JM.ZIP',
       ),
       allowRename: true,
       exporter: (id, path, rename, delete) =>
@@ -245,7 +246,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportJpegZips() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出JPEGS.ZIP',
+        '将所选漫画分别导出为 JPEGS.ZIP',
         en: 'Export selected comics as JPEGS.ZIP',
       ),
       allowRename: true,
@@ -257,7 +258,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Future<void> _exportEpubs() {
     return _runSingleExport(
       confirmContent: context.l10n.tr(
-        '将您所选的漫画分别导出EPUB',
+        '将所选漫画分别导出为 EPUB',
         en: 'Export selected comics as EPUB',
       ),
       allowRename: true,
@@ -288,7 +289,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         if (!didPop && exporting) {
           defaultToast(
             context,
-            context.l10n.tr('导出中, 请稍后', en: 'Exporting, please wait'),
+            context.l10n.tr('导出中，请稍候…', en: 'Exporting, please wait…'),
           );
         }
       },

@@ -4,6 +4,7 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/file_actions.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
+
 import '../basic/methods.dart';
 import 'is_pro.dart';
 
@@ -26,8 +27,8 @@ Future<void> chooseDownloadDirectory(BuildContext context) async {
     defaultToast(
       context,
       l10n.tr(
-        '自定义下载目录需要 Pro 权限',
-        en: 'A custom download directory requires Pro access',
+        '自定义下载目录需发电后使用',
+        en: 'Custom download directory requires support',
       ),
     );
     return;

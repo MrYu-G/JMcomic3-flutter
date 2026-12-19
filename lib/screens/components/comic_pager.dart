@@ -210,10 +210,7 @@ class _StreamPagerState extends State<_StreamPager> {
       if (blockedByPro) {
         defaultToast(
           context,
-          context.l10n.tr(
-            'Please activate Pro first',
-            en: 'Please activate Pro first',
-          ),
+          context.l10n.tr('请先发电后再使用', en: 'Please support first to continue'),
         );
       }
     }
@@ -230,7 +227,7 @@ class _StreamPagerState extends State<_StreamPager> {
     if (!hasProAccess) {
       defaultToast(
         context,
-        context.l10n.tr("发电才能跳页哦~", en: "Pro is required to jump pages"),
+        context.l10n.tr("跳页功能需发电后使用", en: "Jumping pages requires support"),
       );
       return;
     }
@@ -320,10 +317,7 @@ class _StreamPagerState extends State<_StreamPager> {
     final scheme = theme.colorScheme;
     if (_joinBlockedByPro) {
       final message = _joinErrorMessage.isEmpty
-          ? context.l10n.tr(
-              'Please activate Pro first',
-              en: 'Please activate Pro first',
-            )
+          ? context.l10n.tr('请先发电后再使用', en: 'Please support first to continue')
           : _joinErrorMessage;
       return _gridStatusCard(
         onTap: () {
@@ -351,7 +345,7 @@ class _StreamPagerState extends State<_StreamPager> {
             ),
             const SizedBox(height: 4),
             Text(
-              context.l10n.tr('Tap to retry', en: 'Tap to retry'),
+              context.l10n.tr('点击重试', en: 'Tap to retry'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: scheme.primary,
               ),
@@ -373,8 +367,8 @@ class _StreamPagerState extends State<_StreamPager> {
             const SizedBox(height: 6),
             Text(
               context.l10n.tr(
-                '$_noProMax页以上需要发电鸭',
-                en: 'Pro is required beyond page $_noProMax',
+                '第 $_noProMax 页之后需发电解锁',
+                en: 'Support is required beyond page $_noProMax',
               ),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
@@ -436,7 +430,7 @@ class _StreamPagerState extends State<_StreamPager> {
             Icon(Icons.sync_problem_rounded, size: 22, color: scheme.error),
             const SizedBox(height: 6),
             Text(
-              context.l10n.tr('Error, tap to retry', en: 'Error, tap to retry'),
+              context.l10n.tr('加载失败，点击重试', en: 'Error, tap to retry'),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -626,8 +620,8 @@ class _PagerPagerState extends State<_PagerPager> {
       defaultToast(
         context,
         context.l10n.tr(
-          "$_noProMax页以上需要发电鸭",
-          en: "Pro is required beyond page $_noProMax",
+          "第 $_noProMax 页之后需发电解锁",
+          en: "Support is required beyond page $_noProMax",
         ),
       );
       return;
@@ -707,8 +701,8 @@ class _PagerPagerState extends State<_PagerPager> {
                         defaultToast(
                           context,
                           context.l10n.tr(
-                            "发电才能跳页哦~",
-                            en: "Pro is required to jump pages",
+                            "跳页功能需发电后使用",
+                            en: "Jumping pages requires support",
                           ),
                         );
                         return;
@@ -794,8 +788,8 @@ class _PagerPagerState extends State<_PagerPager> {
       defaultToast(
         context,
         context.l10n.tr(
-          "$_noProMax页以上需要发电鸭",
-          en: "Pro is required beyond page $_noProMax",
+          "第 $_noProMax 页之后需发电解锁",
+          en: "Support is required beyond page $_noProMax",
         ),
       );
       return;

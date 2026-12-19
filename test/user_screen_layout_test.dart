@@ -98,7 +98,7 @@ void _expectHeaderUtilities(WidgetTester tester) {
   expect(buttons, findsNWidgets(3));
   expect(find.byKey(const ValueKey('profile-utility-group')), findsNothing);
   double? previousRight;
-  for (final label in ['Pro membership', 'Settings', 'About / Update']) {
+  for (final label in ['Support center', 'Settings', 'About / Update']) {
     final action = find.byTooltip(label);
     expect(action, findsOneWidget);
     expect(find.descendant(of: appBar, matching: action), findsOneWidget);
@@ -241,16 +241,16 @@ void main() {
     dailySignStatus = DailySignStatus.checking;
     dailySignEvent.broadcast();
     await tester.pump();
-    await tester.ensureVisible(find.text('Signing...'));
+    await tester.ensureVisible(find.text('Signing…'));
     await tester.pumpAndSettle();
     final signButton = tester.widget<FilledButton>(
       find.ancestor(
-        of: find.text('Signing...'),
+        of: find.text('Signing…'),
         matching: find.byType(FilledButton),
       ),
     );
     expect(signButton.onPressed, isNull);
-    expect(find.text('Checking...'), findsOneWidget);
+    expect(find.text('Checking…'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -369,7 +369,7 @@ void main() {
       ),
       findsNothing,
     );
-    for (final label in ['Pro membership', 'Settings', 'About / Update']) {
+    for (final label in ['Support center', 'Settings', 'About / Update']) {
       expect(find.byTooltip(label), findsOneWidget);
     }
     expect(tester.takeException(), isNull);

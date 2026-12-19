@@ -68,8 +68,8 @@ class _LoginFormState extends State<LoginForm> {
       if (!mounted) return;
       setState(
         () => _error = context.l10n.tr(
-          '暂时无法连接 请检查网络后重试',
-          en: 'Unable to connect Check your connection and retry',
+          '暂时无法连接，请检查网络后重试。',
+          en: 'Unable to connect. Check your connection and retry.',
         ),
       );
     } finally {
@@ -207,7 +207,7 @@ class _LoginFormState extends State<LoginForm> {
                     : const Icon(Icons.login_rounded, size: 20),
                 label: Text(
                   _busy && !_guestRequest
-                      ? l10n.tr('正在登录…', en: 'Signing in')
+                      ? l10n.tr('正在登录…', en: 'Signing in…')
                       : l10n.login,
                   textAlign: TextAlign.center,
                 ),
@@ -225,7 +225,7 @@ class _LoginFormState extends State<LoginForm> {
                     : const Icon(Icons.explore_outlined, size: 20),
                 label: Text(
                   _busy && _guestRequest
-                      ? l10n.tr('正在进入', en: 'Opening')
+                      ? l10n.tr('正在进入…', en: 'Opening…')
                       : l10n.tr('以游客身份继续', en: 'Continue as guest'),
                   textAlign: TextAlign.center,
                 ),
@@ -233,8 +233,8 @@ class _LoginFormState extends State<LoginForm> {
               const SizedBox(height: 10),
               Text(
                 l10n.tr(
-                  '游客可浏览内容 收藏和评论需登录',
-                  en: 'Guests can browse Favorites and comments require login',
+                  '游客可浏览内容，收藏和评论需登录。',
+                  en: 'Guests can browse. Favorites and comments require login.',
                 ),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(

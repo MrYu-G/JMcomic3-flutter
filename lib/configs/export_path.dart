@@ -92,7 +92,7 @@ Widget displayExportPathInfo() {
                 }
               },
               title: Text(
-                l10n.tr("导出路径 (点击可修改)", en: "Export path (tap to edit)"),
+                l10n.tr("导出路径（点击可修改）", en: "Export path (tap to edit)"),
               ),
               subtitle: Text(_currentExportPath),
             ),
@@ -108,8 +108,8 @@ Widget displayExportPathInfo() {
                             .withValues(alpha: 3 / 255),
                     child: Text(
                       l10n.tr(
-                        "您正在使用安卓设备:\n如果不能成功导出并且提示权限不足, 可以尝试在Download或Document下建立子目录进行导出",
-                        en: "You are using Android:\nIf export fails due to insufficient permissions, try creating a subfolder under Download or Document",
+                        "您正在使用安卓设备：\n如果导出失败并提示权限不足，可尝试在 Download 或 Documents 下建立子目录后重试。",
+                        en: "You are using Android:\nIf export fails due to insufficient permissions, try creating a subfolder under Download or Documents.",
                       ),
                     ),
                   ),

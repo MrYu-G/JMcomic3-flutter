@@ -14,6 +14,7 @@ import 'package:jmcomic3/configs/no_animation.dart';
 import 'package:jmcomic3/configs/pager_column_number.dart';
 import 'package:jmcomic3/configs/pager_cover_rate.dart';
 import 'package:jmcomic3/configs/passed.dart';
+import 'package:jmcomic3/configs/http_protocol.dart';
 import 'package:jmcomic3/configs/proxy.dart';
 import 'package:jmcomic3/configs/recommend_links.dart';
 import 'package:jmcomic3/configs/search_title_words.dart';
@@ -26,6 +27,7 @@ import 'package:jmcomic3/configs/web_dav_sync_switch.dart';
 import 'package:jmcomic3/configs/web_dav_url.dart';
 import 'package:jmcomic3/configs/web_dav_username.dart';
 
+import 'show_favorite_badge.dart';
 import 'auto_clean.dart';
 import 'categories_sort.dart';
 import 'download_and_export_to.dart';
@@ -68,6 +70,7 @@ Future initConfigs(BuildContext context) async {
     initQuietReadingMode(),
     initPagerColumnCount(),
     initPagerCoverRate(),
+    initShowFavoriteBadge(),
     initAutoClean(),
   ]);
   // Run periodic cache cleanup in background to avoid slowing startup.
@@ -81,6 +84,7 @@ Future initConfigs(BuildContext context) async {
     initExportPath(),
     initDownloadThreadCount(),
     initProxy(),
+    initHttpProtocol(),
     initUsingRightClickPop(),
     initWebDavSyncSwitch(),
     initWebDavUrl(),

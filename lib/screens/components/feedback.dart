@@ -143,7 +143,7 @@ Future<void> copyToClipBoard(BuildContext context, String text) async {
     if (context.mounted) {
       defaultToast(
         context,
-        context.l10n.tr('已复制到剪切板', en: 'Copied to clipboard'),
+        context.l10n.tr('已复制到剪贴板', en: 'Copied to clipboard'),
       );
     }
   } on PlatformException {

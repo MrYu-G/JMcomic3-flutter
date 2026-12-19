@@ -975,7 +975,7 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildProIcon() {
     return IconButton(
       style: IconButton.styleFrom(fixedSize: const Size(48, 48)),
-      tooltip: context.l10n.tr('Pro 会员', en: 'Pro membership'),
+      tooltip: context.l10n.tr('发电中心', en: 'Support center'),
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>

@@ -24,8 +24,10 @@ import '../configs/ignore_view_log.dart';
 import '../configs/is_pro.dart';
 import '../configs/login.dart';
 import '../configs/no_animation.dart';
+import '../configs/http_protocol.dart';
 import '../configs/proxy.dart';
 import '../configs/search_title_words.dart';
+import '../configs/show_favorite_badge.dart';
 import '../configs/theme.dart';
 import '../configs/two_page_direction.dart';
 import '../configs/using_right_click_pop.dart';
@@ -193,6 +195,7 @@ class _SettingsState extends State<SettingsScreen> {
                         androidDisplayModeSetting(),
                         appOrientationWidget(),
                         categoriesSortSetting(context),
+                        const ShowFavoriteBadgeSetting(),
                         ...fontSizeAdjustSettings(),
                       ],
                     ),
@@ -208,6 +211,7 @@ class _SettingsState extends State<SettingsScreen> {
                         apiHostSetting(),
                         cdnHostSetting(),
                         proxySetting(),
+                        httpProtocolSetting(),
                         _subHeader(context, l10n.tr('账号偏好', en: 'Account')),
                         createFavoriteFolderItemTile(context),
                         deleteFavoriteFolderItemTile(context),

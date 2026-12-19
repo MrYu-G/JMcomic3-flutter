@@ -76,8 +76,8 @@ String _loginFailureMessage(AppLocalizations l10n, Object error) {
       detail.contains('decrypt') ||
       detail.contains('invalid response')) {
     return l10n.tr(
-      '登录服务返回了异常数据 请稍后重试或更新应用',
-      en: 'The sign-in service returned invalid data Retry later or update the app',
+      '登录服务返回了异常数据，请稍后重试或更新应用。',
+      en: 'The sign-in service returned invalid data. Retry later or update the app.',
     );
   }
   if (RegExp(r'''\b(?:status|code)["']?\s*[:=]?\s*["']?(401|403)\b''')
@@ -88,8 +88,8 @@ String _loginFailureMessage(AppLocalizations l10n, Object error) {
       detail.contains('账号或密码') ||
       detail.contains('帳號或密碼')) {
     return l10n.tr(
-      '账号或密码不正确 请检查后重试',
-      en: 'Incorrect account or password Check your details and retry',
+      '账号或密码不正确，请检查后重试。',
+      en: 'Incorrect account or password. Check your details and retry.',
     );
   }
   if (detail.contains('timeout') ||
@@ -102,11 +102,11 @@ String _loginFailureMessage(AppLocalizations l10n, Object error) {
       detail.contains('error sending request') ||
       RegExp(r'\bstatus\s*[:=]?\s*5\d\d\b').hasMatch(detail)) {
     return l10n.tr(
-      '无法连接登录服务 请检查网络或切换线路后重试',
-      en: 'Unable to reach the sign-in service Check your connection or switch routes',
+      '无法连接登录服务，请检查网络或切换线路后重试。',
+      en: 'Unable to reach the sign-in service. Check your connection or switch routes.',
     );
   }
-  return l10n.tr('登录失败 请稍后重试', en: 'Sign-in failed Please try again later');
+  return l10n.tr('登录失败，请稍后重试。', en: 'Sign-in failed. Please try again later.');
 }
 
 Future initLogin(BuildContext context) async {
@@ -218,7 +218,7 @@ Widget deleteFavoriteFolderItemTile(BuildContext context) {
       j.add(MapEntry(context.l10n.tr("默认 / 不删除", en: "Default / Keep"), 0));
       var v = await chooseMapDialog<int>(
         context,
-        title: context.l10n.tr("删除资料夹", en: "Delete folder"),
+        title: context.l10n.tr("删除收藏文件夹", en: "Delete folder"),
         values: Map.fromEntries(j),
       );
       if (v != null && v != 0 && context.mounted) {
@@ -250,7 +250,7 @@ Widget renameFavoriteFolderItemTile(BuildContext context) {
       j.add(MapEntry(context.l10n.tr("默认 / 不重命名", en: "Default / Keep"), 0));
       var v = await chooseMapDialog<int>(
         context,
-        title: context.l10n.tr("重命名资料夹", en: "Rename folder"),
+        title: context.l10n.tr("重命名收藏文件夹", en: "Rename folder"),
         values: Map.fromEntries(j),
       );
       if (v != null && v != 0 && context.mounted) {
@@ -358,7 +358,7 @@ Future<bool> ensureJwtAccess(BuildContext context, {String? feature}) async {
             onPressed: () {
               Navigator.of(context).pop(true);
             },
-            child: Text(l10n.tr("去登录", en: "Go login")),
+            child: Text(l10n.tr("去登录", en: "Sign in")),
           ),
         ],
       );

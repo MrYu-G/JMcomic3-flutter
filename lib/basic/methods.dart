@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,11 +15,20 @@ import 'package:jmcomic3/basic/log.dart';
 
 import 'method_response_decoder.dart';
 import 'entities.dart';
+import 'favorite_status.dart';
 import 'tag_block.dart';
 
 export 'entities.dart';
 
 const methods = Methods._();
+
+final favoriteStatus = FavoriteStatus(
+  loadPage: (page) => methods._entity('favorites', {
+    'folder_id': 0,
+    'page': page,
+    'o': 'mr',
+  }, Favorite.fromJson),
+);
 
 class Methods {
   const Methods._();
@@ -65,8 +75,9 @@ class Methods {
     String key,
     String method,
     Object params,
-    T Function(Map<String, dynamic>) mapper,
-  ) async {
+    T Function(Map<String, dynamic>) mapper, {
+    void Function(T fresh)? onFresh,
+  }) async {
     T? decoded;
     final response = await cache.load(
       key,
@@ -77,7 +88,11 @@ class Methods {
     );
     // The loading caller already decoded its response before caching. Cache
     // hits and joined requests each create their own mutable entity instance.
-    return decoded ?? decodeEntityResponse(response, method, mapper);
+    if (decoded != null) {
+      onFresh?.call(decoded as T);
+      return decoded as T;
+    }
+    return decodeEntityResponse(response, method, mapper);
   }
 
   Future<String> _changeRoute(String method, String value) async {
@@ -134,13 +149,21 @@ class Methods {
   }
 
   Future<ComicsResponse> comics(String slug, SortBy sortBy, int page) async {
+    final request = favoriteStatus.token;
     final normalizedSlug = slug.trim();
     final cacheKey = "$normalizedSlug|${sortBy.value}|$page";
-    return _cachedEntity(_comicsCache, cacheKey, 'comics', {
-      "categories_slug": normalizedSlug,
-      "sort_by": sortBy.value,
-      "page": page,
-    }, ComicsResponse.fromJson);
+    return _cachedEntity(
+      _comicsCache,
+      cacheKey,
+      'comics',
+      {
+        "categories_slug": normalizedSlug,
+        "sort_by": sortBy.value,
+        "page": page,
+      },
+      ComicsResponse.fromJson,
+      onFresh: (result) => favoriteStatus.observeList(result.content, request),
+    );
   }
 
   Future<ComicsResponse> comicSearch(
@@ -148,11 +171,14 @@ class Methods {
     SortBy sortBy,
     int page,
   ) async {
-    return _entity("comic_search", {
+    final request = favoriteStatus.token;
+    final result = await _entity("comic_search", {
       "search_query": searchQuery,
       "sort_by": sortBy.value,
       "page": page,
     }, ComicsResponse.fromJson);
+    favoriteStatus.observeList(result.content, request);
+    return result;
   }
 
   Future<ComicsResponse> pageViewLog(int page) =>
@@ -187,6 +213,7 @@ class Methods {
     bool includeListingDate = true,
     bool forceRefresh = false,
   }) async {
+    final favoriteRequest = favoriteStatus.token;
     final cacheKey = "$id|$ignoreViewLog|$includeListingDate";
     final params = {
       "id": id,
@@ -199,16 +226,26 @@ class Methods {
     }
     // A real visit updates backend history and clears deletion tombstones;
     // the backend caches the album payload while still recording visits.
+    final AlbumResponse result;
     if (ignoreViewLog) {
-      return _cachedEntity(
+      result = await _cachedEntity(
         _albumCache,
         cacheKey,
         'album',
         params,
         AlbumResponse.fromJson,
       );
+    } else {
+      result = await _entity('album', params, AlbumResponse.fromJson);
     }
-    return _entity('album', params, AlbumResponse.fromJson);
+    // Non-refreshed album payloads can come from Dart or native metadata
+    // caches. They may fill an unknown state, but must not override a current
+    // favorites snapshot or successful operation.
+    if (forceRefresh || favoriteStatus.status(id) == null) {
+      favoriteStatus.observe(id, result.isFavorite, favoriteRequest);
+    }
+    result.isFavorite = favoriteStatus.status(id) ?? result.isFavorite;
+    return result;
   }
 
   /// API publication date, separate from the core album request.
@@ -237,19 +274,43 @@ class Methods {
   }
 
   Future<Favorite> favorites(int folderId, int page, String o) async {
-    return _entity('favorites', {
+    final request = favoriteStatus.token;
+    final result = await _entity('favorites', {
       'folder_id': folderId,
       'page': page,
       'o': o,
     }, Favorite.fromJson);
+    favoriteStatus.observeFavorites(result.list, request);
+    return result;
   }
 
-  Future<Favorite> favorite() => _entity('favorite', '', Favorite.fromJson);
+  Future<Favorite> favorite() async {
+    final request = favoriteStatus.token;
+    final result = await _entity('favorite', '', Favorite.fromJson);
+    favoriteStatus.observeFavorites(result.list, request);
+    return result;
+  }
 
   Future<ActionResponse> setFavorite(int aid) async {
+    final request = favoriteStatus.token;
     final rsp = await _invoke("set_favorite", aid);
     _evictAlbumCache(aid);
-    return decodeEntityResponse(rsp, "set_favorite", ActionResponse.fromJson);
+    final result = decodeEntityResponse(
+      rsp,
+      "set_favorite",
+      ActionResponse.fromJson,
+    );
+    if (!result.isFailure) {
+      final value = result.resolveFavoriteState(
+        previous: favoriteStatus.status(aid),
+      );
+      if (value != null) {
+        favoriteStatus.commitMutation(aid, value, request);
+      } else if (favoriteStatus.enabled) {
+        unawaited(favoriteStatus.refresh());
+      }
+    }
+    return result;
   }
 
   Future createFavoriteFolder(String name) async {
@@ -376,20 +437,36 @@ class Methods {
   Future<String> saveCdnHost(String choose) =>
       _changeRoute('save_cdn_host', choose);
 
-  Future<PreLoginResponse> preLogin() =>
-      _entity('pre_login', '', PreLoginResponse.fromJson);
+  Future<PreLoginResponse> preLogin() async {
+    favoriteStatus.resetAccount();
+    final request = favoriteStatus.token;
+    final result = await _entity('pre_login', '', PreLoginResponse.fromJson);
+    if (request.account == favoriteStatus.token.account) {
+      favoriteStatus.resetAccount(
+        signedIn: result.preLogin && result.selfInfo != null,
+      );
+    }
+    return result;
+  }
 
   Future<SelfInfo> login(String username, String password) async {
+    favoriteStatus.resetAccount();
+    final request = favoriteStatus.token;
     final rsp = await _invoke("login", {
       "username": username,
       "password": password,
     });
     _clearResponseCaches();
-    return decodeEntityResponse(rsp, "login", SelfInfo.fromJson);
+    final result = decodeEntityResponse(rsp, "login", SelfInfo.fromJson);
+    if (request.account == favoriteStatus.token.account) {
+      favoriteStatus.resetAccount(signedIn: true);
+    }
+    return result;
   }
 
   Future logout() async {
     await _invoke("logout", {});
+    favoriteStatus.resetAccount();
     _clearResponseCaches();
   }
 
@@ -816,10 +893,13 @@ class Methods {
     String typeId,
     int page,
   ) async {
-    return _entity('week_filter', {
+    final request = favoriteStatus.token;
+    final result = await _entity('week_filter', {
       "category_id": categoryId,
       "type_id": typeId,
       "page": page,
     }, WeekFilterResponse.fromJson);
+    favoriteStatus.observeList(result.list, request);
+    return result;
   }
 }

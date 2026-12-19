@@ -268,6 +268,10 @@ class _ComicListState extends State<ComicList> {
           width: constraints.maxWidth,
           height: constraints.maxHeight,
           longPressMenuItems: _longPressImageCallback(index),
+          favoriteBadgeAlignment:
+              currentPagerViewMode == PagerViewMode.titleInCover
+              ? Alignment.topRight
+              : Alignment.bottomRight,
         );
       case PagerCoverRate.rateSquare:
         return JMSquareCover(
@@ -275,6 +279,10 @@ class _ComicListState extends State<ComicList> {
           width: constraints.maxWidth,
           height: constraints.maxHeight,
           longPressMenuItems: _longPressImageCallback(index),
+          favoriteBadgeAlignment:
+              currentPagerViewMode == PagerViewMode.titleInCover
+              ? Alignment.topRight
+              : Alignment.bottomRight,
         );
     }
   }
