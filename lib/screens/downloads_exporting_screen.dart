@@ -7,17 +7,16 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/dialogs.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 
+import '../configs/export_name_mode.dart';
 import '../configs/export_path.dart';
 import '../configs/export_rename.dart';
 import '../configs/is_pro.dart';
-import 'components/content_loading.dart';
-import 'components/right_click_pop.dart';
+import 'downloads_export_shared.dart';
 
 class DownloadsExportingScreen extends StatefulWidget {
   final List<int> idList;
 
-  const DownloadsExportingScreen({Key? key, required this.idList})
-    : super(key: key);
+  const DownloadsExportingScreen({super.key, required this.idList});
 
   @override
   State<StatefulWidget> createState() => _DownloadsExportingScreenState();
@@ -27,88 +26,9 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   bool exporting = false;
   bool exported = false;
   bool exportFail = false;
-  dynamic e;
+  Object? e;
   String exportMessage = '';
   var deleteExport = false;
-
-  Widget _body() {
-    final l10n = context.l10n;
-    final proSuffix = !hasProAccess
-        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
-        : '';
-    if (exporting) {
-      return ContentLoading(
-        label: exportMessage.isEmpty
-            ? l10n.tr('正在导出', en: 'Exporting')
-            : l10n.tr(exportMessage),
-      );
-    }
-    if (exportFail) {
-      return Center(
-        child: Text(
-          '${l10n.tr('导出失败', en: 'Export failed')}\n$e\n($exportMessage)',
-        ),
-      );
-    }
-    if (exported) {
-      return Center(child: Text(l10n.tr('导出成功', en: 'Export succeeded')));
-    }
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            displayExportPathInfo(),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              title: Text(
-                l10n.tr('导出后删除下载的漫画', en: 'Delete downloads after export'),
-              ),
-              value: deleteExport,
-              onChanged: (value) {
-                setState(() {
-                  deleteExport = value;
-                });
-              },
-            ),
-            const SizedBox(height: 12),
-            _buildButtonInner(
-              _exportJmis,
-              l10n.tr('分别导出 JMI', en: 'Export JMI separately') + proSuffix,
-            ),
-            const SizedBox(height: 10),
-            _buildButtonInner(
-              _exportZips,
-              l10n.tr('分别导出 JM.ZIP', en: 'Export JM.ZIP separately') +
-                  proSuffix,
-            ),
-            const SizedBox(height: 10),
-            _buildButtonInner(
-              _exportJpegZips,
-              l10n.tr('分别导出 JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
-                  proSuffix,
-            ),
-            const SizedBox(height: 10),
-            _buildButtonInner(
-              _exportCbzsZips,
-              l10n.tr('分别导出 CBZ', en: 'Export CBZ separately') + proSuffix,
-            ),
-            const SizedBox(height: 10),
-            _buildButtonInner(
-              _exportPdf,
-              l10n.tr('分别导出 PDF', en: 'Export PDF separately') + proSuffix,
-            ),
-            const SizedBox(height: 10),
-            _buildButtonInner(
-              _exportEpubs,
-              l10n.tr('分别导出 EPUB', en: 'Export EPUB separately') + proSuffix,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildButtonInner(VoidCallback? onPressed, String text) {
     return OutlinedButton(
@@ -136,6 +56,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     final l10n = context.l10n;
     final ids = List<int>.of(widget.idList);
     final delete = deleteExport;
+    final nameMode = currentExportNameMode;
     setState(() => exporting = true);
     try {
       if (!await ensureProAccess()) {
@@ -176,7 +97,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
           rename = await displayTextInputDialog(
             context,
             title: l10n.tr('导出重命名', en: 'Export rename'),
-            src: albumName,
+            src: nameMode.defaultRenameInput(value, albumName),
           );
           if (!mounted) return;
         }
@@ -269,30 +190,47 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return rightClickPop(
-      child: buildScreen(context),
-      context: context,
-      canPop: !exporting,
-    );
-  }
-
-  Widget buildScreen(BuildContext context) {
-    return PopScope(
-      canPop: !exporting,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(context.l10n.tr('批量导出', en: 'Batch export')),
+    final l10n = context.l10n;
+    final proSuffix = !hasProAccess
+        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
+        : '';
+    return ExportActionScaffold(
+      title: l10n.tr('批量导出', en: 'Batch export'),
+      exporting: exporting,
+      exported: exported,
+      exportFail: exportFail,
+      error: e,
+      exportMessage: exportMessage,
+      deleteLabel: l10n.tr('导出后删除下载的漫画', en: 'Delete downloads after export'),
+      deleteValue: deleteExport,
+      onDeleteChanged: (value) => setState(() => deleteExport = value),
+      actions: [
+        _buildButtonInner(
+          _exportJmis,
+          l10n.tr('分别导出 JMI', en: 'Export JMI separately') + proSuffix,
         ),
-        body: _body(),
-      ),
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && exporting) {
-          defaultToast(
-            context,
-            context.l10n.tr('导出中，请稍候…', en: 'Exporting, please wait…'),
-          );
-        }
-      },
+        _buildButtonInner(
+          _exportZips,
+          l10n.tr('分别导出 JM.ZIP', en: 'Export JM.ZIP separately') + proSuffix,
+        ),
+        _buildButtonInner(
+          _exportJpegZips,
+          l10n.tr('分别导出 JPEGS.ZIP', en: 'Export JPEGS.ZIP separately') +
+              proSuffix,
+        ),
+        _buildButtonInner(
+          _exportCbzsZips,
+          l10n.tr('分别导出 CBZ', en: 'Export CBZ separately') + proSuffix,
+        ),
+        _buildButtonInner(
+          _exportPdf,
+          l10n.tr('分别导出 PDF', en: 'Export PDF separately') + proSuffix,
+        ),
+        _buildButtonInner(
+          _exportEpubs,
+          l10n.tr('分别导出 EPUB', en: 'Export EPUB separately') + proSuffix,
+        ),
+      ],
     );
   }
 }

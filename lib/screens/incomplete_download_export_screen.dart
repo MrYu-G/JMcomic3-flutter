@@ -8,16 +8,13 @@ import 'package:jmcomic3/l10n/app_localizations.dart';
 import 'package:jmcomic3/screens/components/file_actions.dart';
 import 'package:jmcomic3/screens/components/feedback.dart';
 
-import '../configs/export_path.dart';
 import '../configs/is_pro.dart';
-import 'components/content_loading.dart';
-import 'components/right_click_pop.dart';
+import 'downloads_export_shared.dart';
 
 class IncompleteDownloadExportScreen extends StatefulWidget {
   final List<int> idList;
 
-  const IncompleteDownloadExportScreen({Key? key, required this.idList})
-    : super(key: key);
+  const IncompleteDownloadExportScreen({super.key, required this.idList});
 
   @override
   State<StatefulWidget> createState() => _IncompleteDownloadExportScreenState();
@@ -28,84 +25,9 @@ class _IncompleteDownloadExportScreenState
   bool exporting = false;
   bool exported = false;
   bool exportFail = false;
-  dynamic e;
+  Object? e;
   String exportMessage = '';
   bool deleteExport = false;
-
-  Widget _body() {
-    final l10n = context.l10n;
-    final proSuffix = !hasProAccess
-        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
-        : '';
-    if (exporting) {
-      return ContentLoading(
-        label: exportMessage.isEmpty
-            ? l10n.tr('正在导出', en: 'Exporting')
-            : l10n.tr(exportMessage),
-      );
-    }
-    if (exportFail) {
-      return Center(
-        child: Text(
-          '${l10n.tr('导出失败', en: 'Export failed')}\n$e\n($exportMessage)',
-        ),
-      );
-    }
-    if (exported) {
-      return Center(child: Text(l10n.tr('导出成功', en: 'Export succeeded')));
-    }
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    Widget exportOption(VoidCallback onPressed, String label) => OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-      onPressed: onPressed,
-      child: Text(
-        label,
-        style: !hasProAccess ? TextStyle(color: muted) : null,
-        textAlign: TextAlign.center,
-      ),
-    );
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            displayExportPathInfo(),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              title: Text(
-                l10n.tr('导出后删除原文件', en: 'Delete source files after export'),
-              ),
-              value: deleteExport,
-              onChanged: (value) {
-                setState(() {
-                  deleteExport = value;
-                });
-              },
-            ),
-            const SizedBox(height: 12),
-            exportOption(
-              _exportJpegs,
-              l10n.tr('导出为文件夹', en: 'Export as folders') + proSuffix,
-            ),
-            const SizedBox(height: 10),
-            exportOption(
-              _exportPdf2,
-              l10n.tr('导出为 PDF', en: 'Export as PDF') + proSuffix,
-            ),
-            const SizedBox(height: 10),
-            exportOption(
-              _exportEpub,
-              l10n.tr('导出为 EPUB', en: 'Export as EPUB') + proSuffix,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Future<String?> _pickPath() async {
     try {
@@ -181,35 +103,50 @@ class _IncompleteDownloadExportScreenState
 
   @override
   Widget build(BuildContext context) {
-    return rightClickPop(
-      child: buildScreen(context),
-      context: context,
-      canPop: !exporting,
-    );
-  }
-
-  Widget buildScreen(BuildContext context) {
-    return PopScope(
-      canPop: !exporting,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            context.l10n.tr(
-              '批量导出（含未完成）',
-              en: 'Batch export (including unfinished downloads)',
-            ),
-          ),
-        ),
-        body: _body(),
+    final l10n = context.l10n;
+    final proSuffix = !hasProAccess
+        ? '\n${l10n.tr('（发电后使用）', en: '(Support required)')}'
+        : '';
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget exportOption(VoidCallback onPressed, String label) => OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && exporting) {
-          defaultToast(
-            context,
-            context.l10n.tr('导出中，请稍候…', en: 'Exporting, please wait…'),
-          );
-        }
-      },
+      onPressed: onPressed,
+      child: Text(
+        label,
+        style: !hasProAccess ? TextStyle(color: muted) : null,
+        textAlign: TextAlign.center,
+      ),
+    );
+    return ExportActionScaffold(
+      title: l10n.tr(
+        '批量导出（含未完成）',
+        en: 'Batch export (including unfinished downloads)',
+      ),
+      exporting: exporting,
+      exported: exported,
+      exportFail: exportFail,
+      error: e,
+      exportMessage: exportMessage,
+      deleteLabel: l10n.tr('导出后删除原文件', en: 'Delete source files after export'),
+      deleteValue: deleteExport,
+      onDeleteChanged: (value) => setState(() => deleteExport = value),
+      actions: [
+        exportOption(
+          _exportJpegs,
+          l10n.tr('导出为文件夹', en: 'Export as folders') + proSuffix,
+        ),
+        exportOption(
+          _exportPdf2,
+          l10n.tr('导出为 PDF', en: 'Export as PDF') + proSuffix,
+        ),
+        exportOption(
+          _exportEpub,
+          l10n.tr('导出为 EPUB', en: 'Export as EPUB') + proSuffix,
+        ),
+      ],
     );
   }
 }
