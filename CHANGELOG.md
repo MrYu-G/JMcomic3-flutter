@@ -1,5 +1,10 @@
 # 更新记录
 
+## v1.8.31+160 — 2026-12-22
+
+- 漫画详情页标题下方元数据栏新增总页数显示（中英文适配，缺失时自动隐藏）；更新部分后端接口。
+- Show total page count in the comic detail header metadata row (localized for Chinese and English, hidden when unavailable); update some backend interfaces.
+
 ## v1.8.30+159 — 2026-12-20
 
 - 新增「显示已收藏标记」设置开关（默认开启，位于设置 → 外观与显示），在已收藏漫画的图文卡片与封面上显示橙色书签标（标题叠加模式下位于右上角），结合列表/详情响应状态与本地收藏操作同步更新，并支持在设置中查看加载状态与手动刷新。

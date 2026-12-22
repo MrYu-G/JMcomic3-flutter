@@ -45,6 +45,7 @@ void main() {
         ..._albumFixture(),
         'update_at': input,
         'addtime': input,
+        'total_photos': input,
       });
 
       expect(comic.id, expected ?? 0);
@@ -52,6 +53,20 @@ void main() {
       expect(comic.addtime, expected);
       expect(album.updateAt, expected);
       expect(album.addtime, expected);
+      expect(
+        album.totalPhotos,
+        expected != null && expected > 0 ? expected : null,
+      );
     });
   }
+
+  test('AlbumResponse ignores zero or negative total_photos', () {
+    for (final invalid in [0, -1, '0', '-5']) {
+      final album = AlbumResponse.fromJson({
+        ..._albumFixture(),
+        'total_photos': invalid,
+      });
+      expect(album.totalPhotos, isNull);
+    }
+  });
 }

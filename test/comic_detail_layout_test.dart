@@ -78,6 +78,7 @@ AlbumResponse _album({
   List<String> tags = _tags,
   List<Series>? series,
   bool favorite = false,
+  int? totalPhotos = 48,
 }) => AlbumResponse(
   id: id,
   name: name,
@@ -109,6 +110,7 @@ AlbumResponse _album({
   isFavorite: favorite,
   updateAt: 1791442800,
   addtime: 1788764400,
+  totalPhotos: totalPhotos,
 );
 
 ViewLog _viewLog({
@@ -1016,6 +1018,33 @@ void main() {
     },
   );
 
+  testWidgets(
+    'detail header displays localized page count and hides missing counts',
+    (tester) async {
+      final fixture = await _prepare(tester);
+      fixture.album = _album(totalPhotos: 1);
+      await _mount(tester, fixture, locale: const Locale('en'));
+      expect(find.byKey(const Key('comic-detail-page-count')), findsOneWidget);
+      expect(find.textContaining('1 page'), findsOneWidget);
+      expect(find.textContaining('1 pages'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      fixture.album = _album(totalPhotos: 128);
+      await _mount(tester, fixture, locale: const Locale('en'));
+      expect(find.textContaining('128 pages'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _mount(tester, fixture, locale: const Locale('zh', 'CN'));
+      expect(find.textContaining('共 128 页'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      fixture.album = _album(totalPhotos: null);
+      await _mount(tester, fixture, locale: const Locale('zh', 'CN'));
+      expect(find.byKey(const Key('comic-detail-page-count')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final layout in [
     (
       name: 'detail-mobile-light',
@@ -1124,6 +1153,10 @@ void main() {
         );
         expect(_key(action).hitTestable(), findsOneWidget, reason: action);
       }
+      expect(find.textContaining('共 48 页'), findsOneWidget);
+      final pageCountRect = tester.getRect(_key('page-count'));
+      expect(pageCountRect.left, greaterThanOrEqualTo(0));
+      expect(pageCountRect.right, lessThanOrEqualTo(layout.size.width));
       expect(tester.takeException(), isNull);
       await _capture(tester, layout.name);
       final headerPress = await tester.startGesture(
