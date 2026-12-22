@@ -31,6 +31,7 @@ import 'show_favorite_badge.dart';
 import 'auto_clean.dart';
 import 'categories_sort.dart';
 import 'download_and_export_to.dart';
+import 'export_name_mode.dart';
 import 'export_path.dart';
 import 'export_rename.dart';
 import 'disable_recommend_content.dart';
@@ -94,6 +95,7 @@ Future initConfigs(BuildContext context) async {
     initNoAnimation(),
     initDownloadAndExportTo(),
     initExportRename(),
+    initExportNameMode(),
   ]);
   await initLogin(context);
   await initDisplayJmcode();

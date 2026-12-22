@@ -1,5 +1,10 @@
 # 更新记录
 
+## v1.8.33+162 — 2026-12-22
+
+- 新增「导出命名」设置（支持「代码 + 标题」「仅代码」「仅标题」，默认保持「代码 + 标题」），可在「设置 → 下载与导出」、批量导出页及含未完成导出页直接切换，覆盖全部导出格式，并在开启「导出时重命名」时按所选模式预填默认名称（#44）；更新部分后端接口。
+- Add an "Export naming" setting ("Code + Title", "Code only", and "Title only", defaulting to "Code + Title") accessible from Settings → Downloads & Export, Batch export, and Batch export (including unfinished downloads) across all export formats, with matching default input when "Rename on export" is enabled (#44); update some backend interfaces.
+
 ## v1.8.31+160 — 2026-12-22
 
 - 漫画详情页标题下方元数据栏新增总页数显示（中英文适配，缺失时自动隐藏）；更新部分后端接口。

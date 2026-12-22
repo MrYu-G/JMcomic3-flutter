@@ -1,10 +1,10 @@
-v1.8.31+160
+v1.8.33+162
 
 2026-12-22
 
 ## 更新内容
 
-- 漫画详情页标题下方元数据栏新增漫画总页数显示（中英文适配，页数不可用时自动隐藏），无需进入阅读器即可提前了解页数（[#43](https://github.com/MrYu-G/JMcomic3-flutter/issues/43)）。
+- 新增「导出命名」设置（支持「代码 + 标题」「仅代码」「仅标题」，默认保持「代码 + 标题」），可在「设置 → 下载与导出」、批量导出页及含未完成导出页直接切换，覆盖全部导出格式，并在开启「导出时重命名」时同步按所选模式预填默认名称（[#44](https://github.com/MrYu-G/JMcomic3-flutter/issues/44)）。
 - 更新部分后端接口。
 
 ## 反馈与建议
@@ -13,7 +13,7 @@ v1.8.31+160
 
 ## What's new
 
-- Show the comic's total page count in the detail page header metadata row (localized for Chinese and English, hidden when unavailable) so page count is visible before opening the reader ([#43](https://github.com/MrYu-G/JMcomic3-flutter/issues/43)).
+- Add an "Export naming" setting ("Code + Title", "Code only", and "Title only", defaulting to "Code + Title") accessible from Settings → Downloads & Export, Batch export, and Batch export (including unfinished downloads) across all export formats, with matching default input when "Rename on export" is enabled ([#44](https://github.com/MrYu-G/JMcomic3-flutter/issues/44)).
 - Update some backend interfaces.
 
 ## Feedback & Suggestions
