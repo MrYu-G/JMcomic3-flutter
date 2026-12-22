@@ -1,13 +1,11 @@
-v1.8.30+159
+v1.8.31+160
 
-2026-12-20
+2026-12-22
 
 ## 更新内容
 
-- 新增「显示已收藏标记」开关（默认开启，位于设置 → 外观与显示），在已收藏漫画的图文卡片与封面上展示橙色书签标（标题叠加封面模式下自动置于右上角），结合列表/详情响应与本地收藏操作同步更新，并支持在设置中手动刷新（[#39](https://github.com/MrYu-G/JMcomic3-flutter/issues/39)）。
-- 适配 Android 13+ 系统主题单色图标（Material You / 壁纸动态取色自适应图标），支持启动器按系统主题色与浅色/深色模式自动统一着色（[#40](https://github.com/MrYu-G/JMcomic3-flutter/issues/40)）。
-- 新增「请求协议」网络设置（自动 / 仅 HTTP/1.1 / 优先 HTTP/2，默认自动），优化 HTTP/1.1 与 HTTP/2 智能切换与按源站自动降级，提升弱网与代理环境下的连接稳定性；更新部分后端接口。
-- 润色全站中英文界面文案、错误提示与术语一致性，完善用户协议与免责声明。
+- 漫画详情页标题下方元数据栏新增漫画总页数显示（中英文适配，页数不可用时自动隐藏），无需进入阅读器即可提前了解页数（[#43](https://github.com/MrYu-G/JMcomic3-flutter/issues/43)）。
+- 更新部分后端接口。
 
 ## 反馈与建议
 
@@ -15,10 +13,8 @@ v1.8.30+159
 
 ## What's new
 
-- Add a "Show favorite badges" toggle (enabled by default under Settings → Appearance & Display) that displays an orange bookmark badge on favorited comic covers and info cards (top-right when titles overlay covers), coordinating list/detail response state with local favorite updates and manual refresh ([#39](https://github.com/MrYu-G/JMcomic3-flutter/issues/39)).
-- Add an Android 13+ monochrome adaptive launcher icon layer for Material You / dynamic wallpaper themed icons in light and dark modes ([#40](https://github.com/MrYu-G/JMcomic3-flutter/issues/40)).
-- Add a "Request protocol" network setting (Auto / HTTP/1.1 only / Prefer HTTP/2, defaulting to Auto) with smart HTTP/1.1 and HTTP/2 switching and automatic per-origin fallback; update some backend interfaces.
-- Polish Chinese and English UI copy, terminology consistency, error messages, and the user agreement and disclaimer.
+- Show the comic's total page count in the detail page header metadata row (localized for Chinese and English, hidden when unavailable) so page count is visible before opening the reader ([#43](https://github.com/MrYu-G/JMcomic3-flutter/issues/43)).
+- Update some backend interfaces.
 
 ## Feedback & Suggestions
 

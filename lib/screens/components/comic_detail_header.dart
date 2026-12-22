@@ -71,6 +71,7 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
     // Backend addtime represents API adddate, encoded as a UTC calendar day.
     // Historical preview metadata may contain an update date; do not reuse it.
     final published = formatPublicationDate(listingDate ?? album.addtime);
+    final pageCount = album.totalPhotos;
     final displayJmcode = currentDisplayJmcode();
 
     return LayoutBuilder(
@@ -157,6 +158,7 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
                           ),
                           if (published != null ||
                               updated != null ||
+                              pageCount != null ||
                               displayJmcode) ...[
                             const SizedBox(height: 10),
                             Wrap(
@@ -175,6 +177,18 @@ class _ComicDetailHeaderState extends State<ComicDetailHeader> {
                                     icon: Icons.schedule_outlined,
                                     text:
                                         '${context.l10n.tr('更新', en: 'Updated')} $updated',
+                                    style: metaStyle,
+                                  ),
+                                if (pageCount != null)
+                                  _DetailMeta(
+                                    key: const Key('comic-detail-page-count'),
+                                    icon: Icons.auto_stories_outlined,
+                                    text: context.l10n.tr(
+                                      '共 $pageCount 页',
+                                      en: pageCount == 1
+                                          ? '1 page'
+                                          : '$pageCount pages',
+                                    ),
                                     style: metaStyle,
                                   ),
                                 if (displayJmcode)
@@ -416,6 +430,7 @@ class _DetailMeta extends StatelessWidget {
   final TextStyle style;
 
   const _DetailMeta({
+    super.key,
     required this.icon,
     required this.text,
     required this.style,

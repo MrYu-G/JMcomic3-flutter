@@ -364,7 +364,10 @@ class AlbumResponse {
     required this.isFavorite,
     this.updateAt,
     this.addtime,
-  });
+    int? totalPhotos,
+  }) : totalPhotos = totalPhotos != null && totalPhotos > 0
+           ? totalPhotos
+           : null;
 
   late final int id;
   late final String name;
@@ -383,6 +386,7 @@ class AlbumResponse {
   late bool isFavorite;
   late final int? updateAt;
   late final int? addtime;
+  late final int? totalPhotos;
 
   /// 在线阅读的“从头开始”入口按章节 sort 选择首章，但不能原地重排 series。
   /// 章节列表还会被页面直接用于按钮展示，原地排序会让 UI 顺序和后端返回顺序意外漂移。
@@ -426,6 +430,10 @@ class AlbumResponse {
     );
     updateAt = _toNullableInt(json['update_at']);
     addtime = _toNullableInt(json['addtime']);
+    final rawTotalPhotos = _toNullableInt(json['total_photos']);
+    totalPhotos = rawTotalPhotos != null && rawTotalPhotos > 0
+        ? rawTotalPhotos
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -447,6 +455,7 @@ class AlbumResponse {
     _data['is_favorite'] = isFavorite;
     _data['update_at'] = updateAt;
     _data['addtime'] = addtime;
+    _data['total_photos'] = totalPhotos;
     return _data;
   }
 }
@@ -495,7 +504,10 @@ class ComicBasic {
     required this.image,
     this.updateAt,
     this.addtime,
-  });
+    int? totalPhotos,
+  }) : totalPhotos = totalPhotos != null && totalPhotos > 0
+           ? totalPhotos
+           : null;
 
   late final int id;
   late final String author;
@@ -504,6 +516,7 @@ class ComicBasic {
   late final String image;
   late final int? updateAt;
   late final int? addtime;
+  late final int? totalPhotos;
 
   ComicBasic.fromJson(Map<String, dynamic> json) {
     id = _toInt(json['id']);
@@ -513,6 +526,10 @@ class ComicBasic {
     image = jsonScalarText(json['image'], 'ComicBasic.image');
     updateAt = _toNullableInt(json['update_at']);
     addtime = _toNullableInt(json['addtime']);
+    final rawTotalPhotos = _toNullableInt(json['total_photos']);
+    totalPhotos = rawTotalPhotos != null && rawTotalPhotos > 0
+        ? rawTotalPhotos
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -524,6 +541,7 @@ class ComicBasic {
     _data['image'] = image;
     _data['update_at'] = updateAt;
     _data['addtime'] = addtime;
+    _data['total_photos'] = totalPhotos;
     return _data;
   }
 }
