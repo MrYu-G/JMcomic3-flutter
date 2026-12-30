@@ -463,6 +463,10 @@ void controlComicReaderForTest(String direction) {
   );
 }
 
+@visibleForTesting
+int readerZoomControllerCountForTest(GlobalKey key) =>
+    (key.currentState! as _PagedReaderState)._zoomControllers.length;
+
 abstract class _ComicReaderState extends State<_ComicReader>
     with WidgetsBindingObserver {
   late ReaderPosition _position;

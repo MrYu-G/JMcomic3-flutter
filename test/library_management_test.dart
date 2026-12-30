@@ -333,4 +333,22 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('import screen fits expanded desktop layout', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _fonts(tester);
+    await tester.pumpWidget(_app(const DownloadImportScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import a file'), findsOneWidget);
+    expect(
+      find.text('Choose a JM image ZIP, .jm.zip, .jpegs.zip or .jmi backup'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await _capture(tester, 'import-wide');
+  });
 }

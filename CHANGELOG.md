@@ -1,5 +1,14 @@
 # 更新记录
 
+## v1.8.40+169 — 2026-12-30
+
+- 下载导入现已支持 JM 图片 ZIP 归档（包括本应用导出的 `.jpegs.zip`），导入后可在下载列表中离线阅读。
+- Import JM image ZIP archives, including `.jpegs.zip` exports from JMComic3, as offline downloads.
+- 优化长章节画廊的缩放控制器回收，减少离屏资源积累和逐页重复重置，并保持连续缩放平移期间的阅读进度稳定。
+- Reduce retained zoom-controller resources in long chapter galleries, avoid repeated per-page resets, and keep continuous-reader progress stable while panning zoomed images.
+- 更新部分后端接口。
+- Update some backend interfaces.
+
 ## v1.8.33+162 — 2026-12-22
 
 - 新增「导出命名」设置（支持「代码 + 标题」「仅代码」「仅标题」，默认保持「代码 + 标题」），可在「设置 → 下载与导出」、批量导出页及含未完成导出页直接切换，覆盖全部导出格式，并在开启「导出时重命名」时按所选模式预填默认名称（#44）；更新部分后端接口。

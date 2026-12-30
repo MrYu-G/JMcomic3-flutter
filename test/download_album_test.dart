@@ -1360,7 +1360,7 @@ void main() {
     expect(restoreSelectedIdSet({3, 1, 2}, [_downloadAlbumForTest(1)]), {1});
   });
 
-  test('download import archive detection only accepts backend formats', () {
+  test('download import archive detection accepts JM ZIP and JMI formats', () {
     expect(
       detectDownloadImportArchiveKind(r'C:\exports\book.jm.zip'),
       DownloadImportArchiveKind.jmZip,
@@ -1369,7 +1369,14 @@ void main() {
       detectDownloadImportArchiveKind('/tmp/book.JMI '),
       DownloadImportArchiveKind.jmi,
     );
-    expect(detectDownloadImportArchiveKind('/tmp/book.zip'), isNull);
+    expect(
+      detectDownloadImportArchiveKind('/tmp/book.jpegs.zip'),
+      DownloadImportArchiveKind.jmZip,
+    );
+    expect(
+      detectDownloadImportArchiveKind('/tmp/book.zip'),
+      DownloadImportArchiveKind.jmZip,
+    );
     expect(detectDownloadImportArchiveKind('/tmp/book.jm.zip.tmp'), isNull);
   });
 

@@ -484,11 +484,15 @@ void main() {
           expect(tester.widget<Text>(valueFinder).data, '$total/$total');
           expect(tester.getRect(sliderFinder), originalSlider);
           expect(tester.getRect(counterFinder), originalCounter);
+          final controlsFinder = find.byKey(
+            const ValueKey('reader-bottom-controls'),
+          );
+          final bottomInset = MediaQuery.paddingOf(
+            tester.element(controlsFinder),
+          ).bottom;
           expect(
-            tester
-                .getRect(find.byKey(const ValueKey('reader-bottom-controls')))
-                .height,
-            closeTo(48, .1),
+            tester.getRect(controlsFinder).height,
+            closeTo(48 + bottomInset, .1),
           );
           expect(tester.takeException(), isNull);
           await readerCheckpoint?.call(
@@ -1029,6 +1033,40 @@ void main() {
     }
   }
 
+  for (final type in [ReaderType.gallery, ReaderType.twoPageGallery]) {
+    testWidgets('$type releases zoom controllers outside the page cache', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 600);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final key = await mountReader(
+        tester,
+        type,
+        ReaderDirection.leftToRight,
+        pageCount: 80,
+      );
+      final step = type == ReaderType.twoPageGallery ? 2 : 1;
+      for (var page = step; page < 40; page += step) {
+        jumpComicReaderForTest(key, page, animation: false);
+        await tester.pumpAndSettle();
+        expect(
+          readerZoomControllerCountForTest(key),
+          lessThan(10),
+          reason: 'Only mounted PageView slots should retain controllers',
+        );
+        expect(tester.takeException(), isNull);
+      }
+      jumpComicReaderForTest(key, 0, animation: false);
+      await tester.pumpAndSettle();
+      expect(readerZoomControllerCountForTest(key), lessThan(10));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('odd final spread and restored odd source rank stay in bounds', (
     tester,
   ) async {
@@ -1152,6 +1190,12 @@ void main() {
   testWidgets(
     'vertical pinch keeps scale and single-finger pan after handoff',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
       final key = await mountReader(
         tester,
         ReaderType.webToonFreeZoom,
