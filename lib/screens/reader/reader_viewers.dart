@@ -8,6 +8,7 @@ class _ContinuousReaderState extends _ComicReaderState {
   final _positions = zoomable.ItemPositionsListener.create();
   final _viewportKey = GlobalKey();
   final Map<int, BuildContext> _pageContexts = {};
+  Map<int, (double, double)> _lastReportedItemPositions = {};
   late final List<Size?> _sizes;
   bool _reportQueued = false;
   Timer? _settledTimer;
@@ -40,7 +41,23 @@ class _ContinuousReaderState extends _ComicReaderState {
     _reportQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _reportQueued = false;
-      if (mounted) _onCurrentChange(_visiblePage());
+      if (!mounted) return;
+      final positions = _positions.itemPositions.value;
+      final unchanged =
+          positions.length == _lastReportedItemPositions.length &&
+          positions.every((position) {
+            final previous = _lastReportedItemPositions[position.index];
+            return previous != null &&
+                previous.$1 == position.itemLeadingEdge &&
+                previous.$2 == position.itemTrailingEdge;
+          });
+      // 缩放会改变屏幕上的可见面积，但不代表连续列表发生了翻页位移。
+      if (_zoomEnabled && unchanged) return;
+      _lastReportedItemPositions = {
+        for (final position in positions)
+          position.index: (position.itemLeadingEdge, position.itemTrailingEdge),
+      };
+      _onCurrentChange(_visiblePage());
     });
   }
 
@@ -206,6 +223,34 @@ class _ContinuousReaderState extends _ComicReaderState {
 /// One lazy PhotoView gallery owns zoom/pan and page gestures for both single
 /// pages and spreads. A spread maps to its first source index; odd tails have
 /// an empty partner rather than reading past the end of the chapter.
+class _ZoomControllerLifetime extends StatefulWidget {
+  const _ZoomControllerLifetime({
+    required this.child,
+    required this.onDispose,
+    super.key,
+  });
+
+  final Widget child;
+  final VoidCallback onDispose;
+
+  @override
+  State<_ZoomControllerLifetime> createState() =>
+      _ZoomControllerLifetimeState();
+}
+
+class _ZoomControllerLifetimeState extends State<_ZoomControllerLifetime> {
+  @override
+  Widget build(BuildContext context) => widget.child;
+
+  @override
+  void dispose() {
+    final onDispose = widget.onDispose;
+    // PhotoView 的监听器位于当前子树中，等整页卸载后再释放外部控制器。
+    WidgetsBinding.instance.addPostFrameCallback((_) => onDispose());
+    super.dispose();
+  }
+}
+
 class _PagedReaderState extends _ComicReaderState {
   late final PageController _pageController;
   final Map<int, PhotoViewController> _zoomControllers = {};
@@ -244,7 +289,14 @@ class _PagedReaderState extends _ComicReaderState {
     for (final controller in _zoomControllers.values) {
       controller.dispose();
     }
+    _zoomControllers.clear();
     super.dispose();
+  }
+
+  void _releaseZoomController(int slot, PhotoViewController controller) {
+    if (!identical(_zoomControllers[slot], controller)) return;
+    _zoomControllers.remove(slot);
+    controller.dispose();
   }
 
   @override
@@ -321,13 +373,15 @@ class _PagedReaderState extends _ComicReaderState {
               backgroundDecoration: const BoxDecoration(color: Colors.black),
               scrollPhysics: const ClampingScrollPhysics(),
               onPageChanged: (slot) {
-                _onCurrentChange(slot * (_paired ? 2 : 1));
-                for (final entry in _zoomControllers.entries) {
-                  if (entry.key != slot) {
-                    entry.value.scale = 1;
-                    entry.value.position = Offset.zero;
+                final previousSlot = _current ~/ (_paired ? 2 : 1);
+                if (previousSlot != slot) {
+                  final previousController = _zoomControllers[previousSlot];
+                  if (previousController != null) {
+                    previousController.scale = 1;
+                    previousController.position = Offset.zero;
                   }
                 }
+                _onCurrentChange(slot * (_paired ? 2 : 1));
               },
               builder: (context, slot) {
                 final controller = _zoomControllers.putIfAbsent(
@@ -352,7 +406,11 @@ class _PagedReaderState extends _ComicReaderState {
                         ],
                       );
                 return PhotoViewGalleryPageOptions.customChild(
-                  child: SizedBox.fromSize(size: size, child: child),
+                  child: _ZoomControllerLifetime(
+                    key: ValueKey('reader-zoom-controller-$slot'),
+                    onDispose: () => _releaseZoomController(slot, controller),
+                    child: SizedBox.fromSize(size: size, child: child),
+                  ),
                   childSize: size,
                   minScale: 1.0,
                   initialScale: 1.0,

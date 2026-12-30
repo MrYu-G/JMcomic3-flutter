@@ -77,8 +77,8 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   l10n.tr(
-                                    '导入本应用导出的 .jm.zip、.jmi 文件，或整个备份文件夹。完成后在下载列表查看，原始文件会保留。',
-                                    en: 'Import .jm.zip or .jmi backups exported by this app, or an entire backup folder. Find imported comics in Downloads. Original files are kept.',
+                                    '导入 JM 图片 ZIP、本应用导出的 .jm.zip 和 .jpegs.zip、.jmi 文件，或整个备份文件夹。完成后在下载列表查看，原始文件会保留。',
+                                    en: 'Import JM image ZIPs, .jm.zip and .jpegs.zip archives exported by this app, .jmi files, or an entire backup folder. Find imported comics in Downloads. Original files are kept.',
                                   ),
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
@@ -124,8 +124,8 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
                               icon: Icons.file_open_outlined,
                               title: l10n.tr('从文件导入', en: 'Import a file'),
                               description: l10n.tr(
-                                '选择一个 .jm.zip 或 .jmi 备份',
-                                en: 'Choose one .jm.zip or .jmi backup',
+                                '选择 JM 图片 ZIP、.jm.zip、.jpegs.zip 或 .jmi 备份',
+                                en: 'Choose a JM image ZIP, .jm.zip, .jpegs.zip or .jmi backup',
                               ),
                               onTap: () => _import(folder: false),
                             ),
@@ -354,8 +354,8 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
       if (!folder && kind == null) {
         _status(
           l10n.tr(
-            '只支持 .jm.zip 和 .jmi 备份文件。',
-            en: 'Only .jm.zip and .jmi backup files are supported.',
+            '只支持 ZIP 和 .jmi 备份文件。',
+            en: 'Only ZIP and .jmi backup files are supported.',
           ),
           failed: true,
         );

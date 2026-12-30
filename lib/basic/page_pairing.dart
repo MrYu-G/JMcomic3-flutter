@@ -17,10 +17,12 @@ class PagePair {
 /// Builds visual slots without changing source page indices.
 /// `cover` reserves page 0 as a solo slot; subsequent pages are paired.
 /// RTL reverses visual order inside each pair while preserving indices.
-List<PagePair> buildPagePairs(int pageCount,
-    {bool cover = true, bool rtl = false, int startIndex = 0}) {
+List<PagePair> buildPagePairs(
+  int pageCount, {
+  bool cover = true,
+  bool rtl = false,
+}) {
   if (pageCount <= 0) return const [];
-  final start = startIndex.clamp(0, pageCount - 1).toInt();
   final result = <PagePair>[];
   var slot = 0;
   if (cover) {
@@ -30,14 +32,13 @@ List<PagePair> buildPagePairs(int pageCount,
   var index = cover ? 1 : 0;
   while (index < pageCount) {
     final next = index + 1 < pageCount ? index + 1 : null;
-    result.add(rtl
-        ? PagePair(slot++, left: next, right: index)
-        : PagePair(slot++, left: index, right: next));
+    result.add(
+      rtl
+          ? PagePair(slot++, left: next, right: index)
+          : PagePair(slot++, left: index, right: next),
+    );
     index += 2;
   }
-  // Keep the requested start page discoverable by callers; no hidden mutation
-  // of pairing occurs. Consumers can locate its slot with pairForPage.
-  assert(start >= 0 && start < pageCount);
   return List.unmodifiable(result);
 }
 
